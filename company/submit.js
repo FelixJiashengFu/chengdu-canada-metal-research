@@ -93,6 +93,8 @@ function installRequests({byId:$,make,t,list,ready,draft,product,description,com
         sitekey,action:'lisheng_rfq',theme:'light',language:t('zh-cn','en'),
         size:$('challenge').clientWidth<300?'compact':'flexible',
         'response-field':false,retry:'never',
+        'before-interactive-callback':()=>{if(id===cycle)verification(t('请完成左侧或上方的验证。','Complete the verification to continue.'));},
+        'after-interactive-callback':()=>{if(id===cycle)verification();},
         callback:value=>{
           if(id!==cycle)return;
           clearTimeout(timer);token=value;submit.disabled=inFlight;verification();
@@ -187,8 +189,8 @@ function installRequests({byId:$,make,t,list,ready,draft,product,description,com
     if(!good[method]){
       buyer.setCustomValidity(t('请检查联系方式和所选渠道。','Check your contact details and selected method.'));buyer.reportValidity();return;
     }
-    const [project,location,date,notes]=snapshot.fields;
-    const payload={project,location,delivery:date,notes,rows:snapshot.rows,name,contact,method,
+    const [project,destination,date,notes]=snapshot.fields;
+    const payload={project,location:destination,delivery:date,notes,rows:snapshot.rows,name,contact,method,
       language:t('zh','en'),consent:true,policy:'rfq-1',website:$('unfilled').value};
     const content=JSON.stringify(payload);
     if(lastBody!==content){lastBody=content;requestId=requestIdentifier();lastReceipt=null;}
