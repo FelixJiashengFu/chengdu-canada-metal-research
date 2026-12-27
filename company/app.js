@@ -86,7 +86,7 @@
     clearTimeout(messageTimer);
     messageTimer = setTimeout(() => {msg.hidden=true;},3200);
   }
-  for (const dialog of [list,family,byId('gallery')]) {
+  for (const dialog of [list,family,byId('gallery'),byId('card')]) {
     all('[data-close]',dialog).forEach(button => button.onclick = () => dialog.close());
     dialog.addEventListener('click',e => {
       const r = dialog.getBoundingClientRect();
@@ -185,6 +185,16 @@
   }
   byId('lang').onclick=()=>{english=!english;changeLanguage();};
   changeLanguage();
+  byId('view-card').onclick=()=>{
+    const key=t('contact','contact-en');
+    const photo=byId('contact-card');
+    const src=stationPhotos.cards?.[key] || 'assets/'+key+'.png';
+    photo.src=src;
+    photo.alt=t('立圣金属 · 付先生','Lisheng Metal · Mr. Fu')+' · +1 416 457 3476 · WeChat 18200475850';
+    byId('download-card').href=src;
+    byId('download-card').download=t('立圣金属-微信名片.png','Lisheng-Metal-Contact.png');
+    byId('card').showModal();
+  };
   byId('wechat').onclick=async()=>{
     const number=byId('wechat').querySelector('strong');
     try{await navigator.clipboard.writeText(number.textContent);}

@@ -7,6 +7,9 @@
   <meta property="og:title" content="成都立圣金属结构有限公司">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <meta name="theme-color" content="#faf9f6">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="立圣金属 · 栏杆扶手、站厅设施、金属门窗及幕墙材料。浏览产品实景，按图纸整理询价清单。">
+  <meta property="og:image" content="https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/assets/contact.png">
   <meta name="description" content="成都立圣金属结构有限公司 · 轨道交通设施与建筑金属制品。浏览不锈钢栏杆、扶手、客服中心、站内设施与工程材料，查询公司资质并联系业务人员。">
   <title>立圣金属 · 成都立圣金属结构有限公司</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
@@ -182,7 +185,11 @@
       <div class="contact-lines">
         <a href="tel:+14164573476"><span data-en="Phone">业务电话</span><strong>+1 416 457 3476</strong><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
         <button type="button" id="wechat"><span data-en="WeChat">微信号</span><strong>18200475850</strong><svg class="ic" aria-hidden="true"><use href="#copy-icon"/></svg></button>
-        <div class="contact-options"><small data-en="Tap to call or copy the WeChat ID.">点击电话拨号，点击微信号复制。</small><button type="button" id="vcard"><span data-en="Save contact">保存联系人</span><svg class="ic" aria-hidden="true"><use href="#file"/></svg></button></div>
+        <small data-en="Tap to call or copy the WeChat ID.">点击电话拨号，点击微信号复制。</small>
+        <div class="contact-options">
+          <button type="button" id="vcard"><span data-en="Save contact">保存联系人</span><svg class="ic" aria-hidden="true"><use href="#file"/></svg></button>
+          <button type="button" id="view-card" aria-haspopup="dialog"><span data-en="Share business card">分享公司名片</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
+        </div>
       </div>
     </div>
   </section>
@@ -194,6 +201,14 @@
     <a href="#top" data-en="Back to top ↑">返回顶部 ↑</a>
   </div>
 </footer>
+<dialog id="card" aria-labelledby="card-title">
+  <div class="dialog-head"><h2 id="card-title" data-en="Lisheng business card">立圣金属名片</h2><button data-close type="button" aria-label="关闭名片" data-label="Close business card"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <div class="card-pane"><img id="contact-card" alt="付先生 · 立圣金属 · +1 416 457 3476 · 微信 18200475850" width="1080" height="1440"></div>
+  <div class="dialog-foot">
+    <span data-en="Scan to open this website">扫码访问公司站</span>
+    <a id="download-card" class="primary" download="Lisheng-Metal.png"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Download PNG">保存名片</span></a>
+  </div>
+</dialog>
 <dialog id="gallery" aria-labelledby="gallery-title">
   <div class="dialog-head"><h2 id="gallery-title"></h2><button type="button" data-close aria-label="关闭相册" data-label="Close gallery"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
   <div id="picture" aria-live="polite"></div>
