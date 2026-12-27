@@ -257,10 +257,23 @@ dialog #message{position:absolute;bottom:85px}
   .mast,.tools,button,dialog,.skip,#message,footer,.request,body.printing>main,body.printing>div:not(#printout){display:none!important}
   dialog::backdrop{background:none;backdrop-filter:none}
   body.printing #printout{display:block!important}
-  #printout h1{font-size:24pt;margin-bottom:12pt}
-  #printout p{margin:6pt 0;overflow-wrap:anywhere;white-space:pre-wrap}
-  #printout article{border-top:1px solid #999;margin-top:12pt;padding-top:10pt;break-inside:avoid}
-  #printout h3{font-size:13pt}
+  #printout{font-size:10.5pt;line-height:1.6;print-color-adjust:exact}
+  #printout .print-brand,#printout .print-title{display:flex;gap:10pt;align-items:center}
+  #printout .print-brand{padding-bottom:11pt;border-bottom:2pt solid var(--accent)}
+  #printout .print-brand b{font-size:12pt}
+  #printout .print-brand p{font-size:9.5pt;color:#555}
+  #printout .print-title{justify-content:space-between;margin:20pt 0 18pt}
+  #printout h1{font-size:22pt;margin:0;line-height:1.25}
+  #printout .print-info{display:grid;grid-template-columns:1.2fr 1fr .65fr;gap:14pt;margin-bottom:18pt}
+  #printout small{color:#555;font-size:9pt}
+  #printout table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font-size:10pt}
+  #printout th,#printout td{border-bottom:1px solid #ccc;padding:8pt 5pt;vertical-align:top;overflow-wrap:anywhere}
+  #printout tr{break-inside:avoid}
+  #printout th{background:#efedea;border-top:1px solid var(--ink)}
+  #printout th:first-child{width:7%}#printout th:nth-child(2){width:29%}#printout th:last-child{width:19%}
+  #printout p{margin:3pt 0;overflow-wrap:anywhere;white-space:pre-wrap}
+  #printout h3{font-size:11pt;margin-top:18pt;break-after:avoid}
+  #printout .print-end{border-top:1px solid #999;padding-top:8pt;margin-top:23pt;color:#555;font-size:9pt}
   .wrap{width:100%}.section{padding:18pt 0}
   .hero{background:none}.hero:before,.imprint{display:none}
   .cover{min-height:0;padding:18pt 0}

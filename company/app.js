@@ -296,14 +296,31 @@
   };
   function preparePrint(){
     if(!list.open)return;
-    const p=byId('printout'),info=draft().fields;p.replaceChildren(make('h1',t('材料询价清单','Request for quotation')));
-    labels().forEach((label,i)=>p.append(make('p',label+'　'+(info[i]||'—'))));
+    const p=byId('printout'),info=draft().fields,brand=make('div',undefined,'print-brand');
+    const company=make('div');
+    company.append(make('b',t('成都立圣金属结构有限公司','Chengdu Lisheng Metal Structure Co., Ltd.')),
+      make('p',t('付先生　电话 ','Mr. Fu　Tel. ')+'+1 416 457 3476　'+t('微信 ','WeChat ')+'18200475850'));
+    brand.append(document.querySelector('.brand img').cloneNode(),company);
+    const title=make('div',undefined,'print-title');
+    title.append(make('h1',t('材料询价清单','Request for quotation')),
+      make('span',new Date().toLocaleDateString(t('zh-CN','en-CA'))));
+    p.replaceChildren(brand,title);
+    const meta=make('div',undefined,'print-info');
+    for(let i=0;i<3;i++){
+      const cell=make('div');
+      cell.append(make('small',labels()[i]),make('p',info[i]||'—'));meta.append(cell);
+    }
+    const table=make('table'),thead=table.createTHead().insertRow();
+    for(const label of ['#',t('询价项目','Item'),t('规格与图号','Specification / drawing'),t('数量','Quantity')]){
+      const cell=make('th',label);cell.scope='col';thead.append(cell);
+    }
+    const body=table.createTBody();
     rows.forEach((r,i)=>{
-      const block=make('article');
-      block.append(make('h3',(i+1)+'. '+product(r.id).name()+'　'+description(r)),make('p',r.spec||'—'));
-      p.append(block);
+      const row=body.insertRow();
+      for(const value of [i+1,product(r.id).name(),r.spec||'—',description(r)])row.insertCell().textContent=value;
     });
-    p.append(make('p',t('本单用于询价，供货与交付条件须另行确认。','For quotation only. Confirm supply and delivery terms separately.')));
+    p.append(meta,table,make('h3',labels()[3]),make('p',info[3]||'—'));
+    p.append(make('p',t('本单用于询价，供货与交付条件须另行确认。','For quotation only. Confirm supply and delivery terms separately.'),'print-end'));
     document.body.classList.add('printing');
   }
   byId('print').onclick=()=>{if(ready()) window.print();};
