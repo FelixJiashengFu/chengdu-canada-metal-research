@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta property="og:title" content="成都立圣金属结构有限公司">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://lisheng-rfq.molastria.workers.dev https://challenges.cloudflare.com">
   <meta name="theme-color" content="#faf9f6">
   <meta property="og:type" content="website">
   <meta property="og:description" content="立圣金属 · 栏杆扶手、站厅设施、金属门窗及幕墙材料。浏览产品实景，按图纸整理询价清单。">
@@ -15,6 +15,7 @@
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="station.css">
+  <link rel="stylesheet" href="submit.css">
 </head>
 <body id="top">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -47,7 +48,7 @@
     </nav>
     <div class="tools">
       <button type="button" id="lang" class="lang" aria-label="Switch to English" data-label="切换为中文"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg><span data-en="中">EN</span></button>
-      <button type="button" data-open-list class="quote-link"><svg class="ic" aria-hidden="true"><use href="#bag"/></svg><span data-en="RFQ list">询价清单</span><b class="badge" hidden>0</b></button>
+      <button type="button" data-open-list class="quote-link"><svg class="ic" aria-hidden="true"><use href="#bag"/></svg><span data-en="Get a quote">在线询价</span><b class="badge" hidden>0</b></button>
       <button class="hamburger" type="button" id="menu-toggle" aria-label="菜单" data-label="Menu" aria-controls="navigation" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#menu"/></svg></button>
     </div>
   </div>
@@ -180,7 +181,7 @@
     <div class="wrap call">
       <div><p class="kicker" lang="en">Contact</p><h2 data-en="Contact Mr. Fu">联系付先生</h2>
         <p data-en="For quotations, share your drawings, material quantities and delivery location with Mr. Fu by WeChat or phone.">产品选型、图纸沟通或项目询价，请准备规格、数量和交货地点，通过电话或微信联系。</p>
-        <button type="button" class="primary" data-open-list><span data-en="Open RFQ list">打开询价清单</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button type="button" class="primary" data-open-list><span data-en="Request a quotation">提交项目询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
       <div class="contact-lines">
         <a href="tel:+14164573476"><span data-en="Phone">业务电话</span><strong>+1 416 457 3476</strong><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
@@ -234,6 +235,7 @@
   <div class="dialog-head"><h2 id="rfq-title" data-en="Request for quotation">材料询价清单</h2><button type="button" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
   <div class="dialog-body">
     <p class="privacy" data-en="Copy your list and send it to Mr. Fu on WeChat (18200475850). Save a draft before closing. Nothing is sent automatically.">复制清单后可发给付先生（微信 18200475850）。网站不会自动发送，关闭页面前请保存草稿。</p>
+    <p class="live-intro" data-en="Add items, then provide a contact and confirm your request. Your draft stays in this tab until you submit.">添加产品后，下一步填写联系方式并确认提交。确认前清单只保留在当前页面。</p>
     <div class="fields">
       <label><span data-en="Project">项目名称</span><input id="project" maxlength="100" autocomplete="off" placeholder="可选" data-ph="Optional"></label>
       <label><span data-en="Delivery location">交货地点</span><input id="location" maxlength="130" autocomplete="off" placeholder="城市或工地" data-ph="City or site"></label>
@@ -256,11 +258,60 @@
     <button type="button" id="copy" class="outline" data-en="Copy">复制清单</button>
     <button type="button" id="print" class="outline" data-en="Print">打印</button>
     <button type="button" id="export" class="primary"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Export CSV">导出 CSV</span></button>
+    <button id="continue-submit" type="button" class="primary" aria-haspopup="dialog" disabled><span data-en="Next · Contact details">下一步 · 提交询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
   </div>
 </dialog>
+<dialog id="checkout" aria-labelledby="checkout-title">
+  <div class="dialog-head">
+    <h2 id="checkout-title" data-en="Confirm your request">确认询价</h2>
+    <button type="button" id="leave-checkout" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button>
+  </div>
+  <form id="checkout-form" autocomplete="on">
+    <div class="dialog-body">
+      <details class="request-summary"><summary id="summary-title"></summary><div id="summary-items"></div></details>
+      <div class="buyer">
+        <label class="buyer-name"><span data-en="Your name">联系人称呼</span><input id="buyer-name" name="name" required maxlength="60" autocomplete="name" placeholder="请填写称呼" data-ph="How should we address you?"></label>
+        <label><span data-en="Reply by">联系渠道</span><select id="buyer-method">
+          <option value="phone" data-en="Phone">电话</option>
+          <option value="wechat" data-en="WeChat">微信</option>
+          <option value="email" data-en="Email">邮箱</option>
+        </select></label>
+        <label><span id="contact-label">回电号码</span><input id="buyer-contact" name="contact" type="tel" required maxlength="160" autocomplete="tel"></label>
+      </div>
+      <input id="unfilled" name="website" tabindex="-1" type="text" aria-hidden="true" autocomplete="off" hidden>
+      <div class="policy">
+        <label><input id="consent" required type="checkbox"><span data-en="I agree that Lisheng may use this contact information and request to prepare a quotation and follow up with me.">我同意立圣使用本次提供的联系方式和询价内容，为我报价并联系我。</span></label>
+        <p data-en="Requests are stored in an encrypted Cloudflare database outside mainland China for 90 days. The WeChat alert only includes a reference, item count and sign-in link. Do not include confidential drawings, payment details or ID numbers.">询价信息加密存放于中国大陆境外的 Cloudflare 数据库，保留 90 天。微信只提醒单号、条目数和后台入口。请勿填写证件号、付款信息或保密图纸。</p>
+      </div>
+      <div class="verify-row">
+        <div id="challenge"></div>
+        <p id="challenge-note" role="status"></p><button type="button" class="retry-check" id="reload-check" data-en="Retry verification" hidden>重新验证</button>
+      </div>
+      <p class="submission-error" id="submission-error" role="alert" hidden></p>
+      <p class="manual-option"><span data-en="Need another way to send? WeChat">也可直接联系付先生，微信</span> 18200475850　<a href="tel:+14164573476">+1 416 457 3476</a></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="text-link" id="edit-list" data-en="Back to list">返回修改</button>
+      <button type="submit" id="send-inquiry" class="primary" disabled><span data-en="Submit request">确认提交询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </form>
+  <div id="receipt" hidden>
+    <div class="receipt-mark"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 13 5 5 11-12"/></svg></div>
+    <h3 tabindex="-1" data-en="Request received">询价已登记</h3>
+    <p data-en="Lisheng has received your request. Please keep the reference below for follow-up. This is not a confirmed purchase.">立圣已收到您的询价。请保存下方编号，方便后续沟通。本次提交不产生采购合同。</p>
+    <strong id="reference-number"></strong>
+    <p id="received-at"></p>
+    <div class="receipt-actions">
+      <button type="button" id="copy-number" class="outline" data-en="Copy reference">复制单号</button>
+      <button type="button" id="finish" class="primary" data-en="Done">完成</button>
+    </div>
+  </div>
+</dialog>
+
 <div id="printout"></div>
 <div id="message" role="status" aria-live="polite" hidden></div>
 <script src="station.js"></script>
-<script src="app.js"></script>
+<script src="submit.js"></script>
+<script src="app.js?v=rfq1"></script>
 </body>
 </html>
