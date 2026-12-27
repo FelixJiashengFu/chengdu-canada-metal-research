@@ -1,0 +1,40 @@
+<div id="calculator" class="js">
+<div class="presets" role="group" aria-label="载入默认项目">
+ <button class="preset" data-case="A" aria-pressed="false"><b>A</b>小型分包<span>2 人 · 12 周</span></button>
+ <button class="preset" data-case="B" aria-pressed="true"><b>B</b>混合班组<span>6 人 · 24 周</span></button>
+ <button class="preset" data-case="C" aria-pressed="false"><b>C</b>包工包料<span>16 人 · 40 周</span></button>
+</div>
+<div class="formula">
+ <div class="inputs">
+  <div class="sub"><h2>调整假设</h2><button id="restore" class="textbtn">恢复本档</button></div>
+  <div id="mainfields" class="fieldgrid"></div>
+  <details open><summary>工资和派驻</summary><div id="labourfields" class="fieldgrid"></div></details>
+  <details><summary>开工前一次性支出</summary><div id="fixedfields" class="fieldgrid"></div></details>
+  <details><summary>每四周经营支出</summary><div id="runfields" class="fieldgrid"></div></details>
+  <details><summary>回款、留置、税与风险</summary><div id="riskfields" class="fieldgrid"></div></details>
+  <p class="fine">金额均为加元。每周按 40 小时，无加班。比例用百分数填写。例如 10 代表 10%。</p>
+ </div>
+ <div class="results" aria-live="polite">
+  <p id="badnumber" role="alert" hidden></p>
+  <div id="answer">
+   <div class="amounts"><div class="principal"><span>建议可用资金 · 含税金缓冲</span><b id="totalcash"></b></div>
+    <div><span>目标税前报价</span><b id="target"></b></div><div><span>按所用报价的预计利润</span><b id="profit"></b></div></div>
+   <div class="chartbox"><h3>累计经营现金</h3><p class="fine" id="chartnote"></p>
+   <svg id="plot" viewBox="0 0 540 248" role="img" aria-label="按日显示累计经营净现金和最大现金缺口"></svg>
+   <div id="plotlegend" class="fine"></div></div>
+   <dl id="figures" class="figures"></dl>
+   <p class="fine" id="calcwarn"></p>
+  </div>
+ </div>
+</div>
+<div class="under" id="summaryfields"></div>
+<div id="moneytable"><div class="sub"><h2>回款压力比较</h2><button class="btn" id="savecsv">导出本次流水 CSV</button></div>
+<div class="tablewrap" tabindex="0"><table class="numeric"><thead><tr><th>开票后天数</th><th>首次到账</th><th>基础峰值</th><th>含质押及准备</th><th>含税金缓冲</th></tr></thead><tbody id="delays"></tbody></table></div>
+<details class="ledger"><summary>逐笔现金流水</summary><div class="tablewrap" tabindex="0"><table class="numeric"><thead><tr><th>项目日</th><th>事项</th><th>支出</th><th>实收</th><th>累计现金</th><th>待收留置</th></tr></thead><tbody id="ledger"></tbody></table></div></details></div>
+</div>
+<div class="method">
+<h2>怎样读数</h2>
+<p>固定工期，调整有效工时比例会改变单位成本，不会凭空减少工资。另填客户报价时，按该数计算利润和进度款，目标售价仍作为参照。切换规模将重置该页输入。</p>
+<p>第 0 天先付动员等费用及首周成本，每 28 天按相同金额开票。假设同日先到账后付当周账款，留置款在完工后指定日期和最后进度款之后两者较晚时释放。未另模拟税款退款、违约停工和跨日银行冻结。</p>
+<p>建议可用资金＝经营缺口峰值＋冻结现金＋风险准备＋税金缓冲。后者用开票至收款间超过 28 天的部分向上取整折算期数，乘每期非留置账款和所填税率，最多按所有期计。非居民服务预扣按整笔适用服务测算，属于现金减少，未作为最终利润成本。只有部分服务适用时请按合同分项另算。</p>
+<p>请对照 <a href="#c13">税务判断</a>、<a href="#c14">原始假设</a> 和 <a href="#c15">逐步复算</a> 使用。省级法定留置、应税福利、开票与预扣义务须单独核实。</p></div>

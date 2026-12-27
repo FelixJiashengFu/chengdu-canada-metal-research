@@ -38,5 +38,6 @@
 
 - [208 项执行检查表](data/checklist.csv) 和 [来源登记表](data/sources.csv)。CSV 使用 UTF-8，若本地表格软件乱码，请按 UTF-8 导入。编号形式为章节号和序号。
 - [三档输入](data/scenarios.csv)、[九档复算结果](data/baseline.csv)、[360 条现金流事件](data/cashflows.csv) 和 [LMIA 统计](data/lmia-72106.csv)。
+- 空白 CSV 台账可从网页中直接下载，也可在此取用 [项目放行](templates/project.csv)、[人员资格](templates/worker.csv)、[变更索赔](templates/variation.csv)、[收款追踪](templates/collection.csv)。
 - [复核说明与数据口径](methods/README.md)。仓库内只含法规摘要、自编内容、统计分组和官方链接，不含真实员工档案、客户图纸或第三方整份出版物。
 - 本研究是决策和询价底稿。所有价格场景均为假设。地点、招标、移民身份、工艺和资格未确认前，不作准入、审批或盈利保证。
