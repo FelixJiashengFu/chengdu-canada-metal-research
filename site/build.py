@@ -1,0 +1,59 @@
+"""Build isolated public or members-only static sites. No network or third-party packages."""
+from argparse import ArgumentParser
+from pathlib import Path
+from tools.catalog import SITE, GUIDE, REPORT, pages, read
+from tools.company import standalone, ROOT as COMPANY
+from tools.library import build_library
+from tools.readers import guide_reader, study_reader
+
+
+def shared():
+    return {
+        '.nojekyll': b'',
+        'assets/brand.svg': (SITE/'brand.svg').read_bytes(),
+        'assets/portal.css': read(SITE/'portal.css')+'\n'+read(SITE/'responsive.css'),
+        **{'assets/'+name+'.webp': (SITE/'assets'/f'{name}.webp').read_bytes()
+           for name in ['toronto','profiles','welding']},
+    }
+
+
+def private_site():
+    out=shared()
+    study=read(REPORT/'index.html')
+    downloads,more=build_library(out)
+    out['index.html'],out['assets/search-index.js']=pages(study,downloads,more)
+    out['assets/portal.js']='\n'.join(read(SITE/key) for key in ['feature.js','portal.js','search.js'])
+    out['assets/rail.webp']=(COMPANY/'assets/station/rail-joint.webp').read_bytes()
+    out['research/index.html']=study_reader(study)
+    out['guide/index.html']=guide_reader(read(GUIDE/'index.html'))
+    out['company/index.html']=standalone()
+    return out
+
+
+def save(out, directory):
+    if directory.exists() and any(directory.iterdir()):
+        raise ValueError('Use a new or empty output directory to keep builds separate.')
+    for name,content in out.items():
+        path=directory/name
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with path.open('xb') as handle:
+            handle.write(content if isinstance(content,bytes) else content.encode('utf-8'))
+    print(len(out),'files written to',directory)
+
+
+if __name__=='__main__':
+    parser=ArgumentParser(description=__doc__)
+    parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--edition',choices=['public','private','company','checkout'],required=True)
+    args=parser.parse_args()
+    if args.edition=='public':
+        from tools.overview import public_site
+        files=public_site(shared())
+    elif args.edition=='company':
+        files={'index.html':standalone(),'.nojekyll':b''}
+    elif args.edition=='checkout':
+        from tools.checkout import checkout_files
+        files=checkout_files(private_site())
+    else:
+        files=private_site()
+    save(files,args.out)

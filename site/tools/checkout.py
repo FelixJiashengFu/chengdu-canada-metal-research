@@ -1,0 +1,33 @@
+"""Make the repository itself usable as a members-only, double-clickable download."""
+from .catalog import ROOT, REPORT
+from .library import MAIN, EXTRA
+
+
+def checkout_files(private):
+    # Reuse the existing XLSX, PDFs, photos and CSV files rather than committing duplicates.
+    routes = {
+        'research/index.html':'site/generated/research.html',
+        'guide/index.html':'site/generated/guide.html',
+        'assets/portal.js':'site/generated/portal.js',
+        'assets/portal.css':'site/generated/portal.css',
+        'assets/search-index.js':'site/generated/search-index.js',
+        'assets/toronto.webp':'site/assets/toronto.webp',
+        'assets/brand.svg':'site/brand.svg',
+        'assets/rail.webp':'site/company/assets/station/rail-joint.webp',
+        'company/index.html':'site/company/index.html',
+    }
+    for package,rel,*_ in MAIN+EXTRA:
+        path=package/rel
+        name=('study-' if package==REPORT else 'guide-')+path.name
+        routes['library/'+name]=path.relative_to(ROOT).as_posix()
+    def localize(document):
+        for old,new in routes.items():
+            document=document.replace(old,new)
+        return document
+    output={'index.html':localize(private['index.html'])}
+    for key in ['assets/portal.js','assets/search-index.js']:
+        output[routes[key]]=localize(private[key])
+    output[routes['assets/portal.css']]=private['assets/portal.css'].replace('url(','url(../assets/')
+    for key in ['research/index.html','guide/index.html']:
+        output[routes[key]]=private[key].replace('href="../index.html"', 'href="../../index.html"')
+    return output

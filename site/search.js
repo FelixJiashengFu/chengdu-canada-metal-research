@@ -1,0 +1,137 @@
+'use strict';
+(() => {
+  const $=id=>document.getElementById(id);
+  const all=(selector,root=document)=>[...root.querySelectorAll(selector)];
+  const make=(tag,text,cls)=>{
+    const el=document.createElement(tag);
+    if(text!==undefined)el.textContent=text;
+    if(cls)el.className=cls;
+    return el;
+  };
+  const dialog=$('lookup'),query=$('query'),out=$('results'),status=$('search-status');
+  const categories=['全部','企业','研究','手册','检查项','来源'];
+  const shortcuts=[
+    ['企业','六省企业名录','按省份、业务和证据状态筛选','research/index.html#directory'],
+    ['研究','七类材料对照','西江河采购需求与六省产品资料','research/index.html#mapping-3'],
+    ['手册','焊工资格与经验认定','工程手册 · 第 10 章','guide/index.html#c10'],
+    ['检查项','项目执行检查单','按办理阶段和进度筛选','guide/index.html#tasks'],
+    ['手册','项目资金测算','报价、回款与垫资峰值','guide/index.html#finance'],
+    ['来源','企业调查来源索引','按网址、公司或编号检索','research/index.html#sources'],
+    ['来源','工程手册资料索引','按机构、主题或编号检索','guide/index.html#sources']
+  ];
+  let records,scope='全部',matches=[],shown=0,waitingForEnter=false;
+  const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[\s’'‘\u0060，、.…/()&·_\-–—]+/g,'');
+  function prepareIndex(){
+    if(records||!Array.isArray(window.portalIndex))return;
+    records=window.portalIndex.map(([type,title,info,url,extra,id])=>({
+      type,title,info,url,code:normalize(id),key:normalize(title),index:normalize([title,info,extra,id].join(' '))
+    }));
+    window.portalIndex=undefined;
+  }
+  function hit(type,title,info,url){
+    const link=make('a',undefined,'hit');link.href=url;
+    const words=make('span');
+    words.append(make('b',title),make('small',info));
+    link.append(make('i',type),words,document.querySelector('.go .ic').cloneNode(true));
+    link.onclick=()=>dialog.close();
+    return link;
+  }
+  function nextResults(){
+    const nodes=document.createDocumentFragment();
+    for(const r of matches.slice(shown,shown+30))nodes.append(hit(r.type,r.title,r.info,r.url));
+    shown+=nodes.childElementCount;
+    const more=$('load-more');
+    if(more)more.remove();
+    const first=nodes.firstChild;
+    out.append(nodes);
+    if(shown<matches.length){
+      const button=make('button','显示更多结果　'+shown+' / '+matches.length);
+      button.type='button';button.id='load-more';button.onclick=nextResults;
+      out.append(button);
+    }
+    if(more&&first)first.focus();
+  }
+  function search(){
+    for(const b of all('#scopes button'))b.setAttribute('aria-pressed',String(b.textContent===scope));
+    out.replaceChildren();out.scrollTop=0;
+    const raw=query.value.trim(),key=normalize(raw);
+    if(!key){
+      status.textContent='快捷入口';
+      for(const item of shortcuts)if(scope==='全部'||item[0]===scope)out.append(hit(...item));
+      return;
+    }
+    prepareIndex();
+    if(!records&&document.readyState!=='complete'){
+      status.textContent='正在载入本地搜索索引…';
+      return;
+    }
+    if(!records){
+      status.textContent='搜索索引尚未就绪，请稍后重试。各资料入口仍可直接打开。';
+      for(const item of shortcuts)out.append(hit(...item));
+      return;
+    }
+    const parts=raw.split(/\s+/).map(normalize).filter(Boolean);
+    matches=records.filter(r=>(scope==='全部'||r.type===scope)&&parts.every(q=>r.index.includes(q)));
+    for(const r of matches)r.rank=r.code===key?0:r.key===key?1:r.key.startsWith(key)?2:r.key.includes(key)?3:4;
+    matches.sort((a,b)=>a.rank-b.rank);
+    shown=0;
+    status.textContent='找到 '+matches.length.toLocaleString('zh-CN')+' 条结果';
+    if(!matches.length){
+      out.append(make('p','换一个城市、产品或编号试试。多个关键词用空格分开。','empty'));
+      if(scope!=='全部'){
+        const button=make('button','在全部资料中查找');button.onclick=()=>{scope='全部';search();query.focus();};
+        out.append(button);
+      }
+      return;
+    }
+    nextResults();
+  }
+  for(const name of categories){
+    const b=make('button',name);b.type='button';
+    b.onclick=()=>{scope=name;search();};
+    $('scopes').append(b);
+  }
+  function open(filter='全部'){
+    scope=filter;query.value='';waitingForEnter=false;search();dialog.showModal();query.focus();
+    requestAnimationFrame(prepareIndex);
+  }
+  function finishLoading(){
+    if(!dialog.open||!query.value.trim())return;
+    search();
+    if(waitingForEnter&&records)out.querySelector('a')?.click();
+    waitingForEnter=false;
+  }
+  window.addEventListener('load',finishLoading,{once:true});
+  for(const b of all('[data-search]'))b.onclick=()=>open(b.dataset.search||'全部');
+  query.addEventListener('input',e=>{waitingForEnter=false;if(!e.isComposing)search();});
+  query.addEventListener('compositionend',search);
+  $('dismiss').onclick=()=>dialog.close();
+  dialog.addEventListener('click',e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.isComposing)return;
+    if(!dialog.open){
+      const slash=e.key==='/'&&!e.metaKey&&!e.altKey&&!e.ctrlKey;
+      const shortcut=e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey);
+      if((slash||shortcut)&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();open();}
+      return;
+    }
+    if(e.target===query && e.key==='Enter'){
+      e.preventDefault();
+      if(query.value.trim()&&!records){waitingForEnter=document.readyState!=='complete';return;}
+      out.querySelector('a')?.click();return;
+    }
+    if(e.key==='Escape'&&e.target===query){e.preventDefault();dialog.close();return;}
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    const links=all('a,button',out);
+    if(!links.length)return;
+    e.preventDefault();
+    const i=links.indexOf(document.activeElement);
+    if(e.key==='ArrowDown')links[Math.min(links.length-1,i+1)].focus();
+    else if(i>0)links[i-1].focus();
+    else query.focus();
+  });
+})();

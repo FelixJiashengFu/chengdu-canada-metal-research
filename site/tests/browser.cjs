@@ -1,0 +1,287 @@
+/* Run against a public and/or private build with Node 20+, Playwright and installed Chrome. */
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const {resolve,sep,extname}=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {createServer}=require('node:http');
+const [publicPath,privatePath,channel='chrome']=process.argv.slice(2);
+const errors=[];
+const viewports=[320,390,768,1024,1440];
+const mime={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.pdf':'application/pdf','.csv':'text/csv'};
+const prefix='/chengdu-canada-metal-research/';
+async function serve(folder){
+  const base=resolve(folder);
+  const server=createServer(async(req,res)=>{
+    try{
+      const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+      assert(path.startsWith(prefix));
+      const file=resolve(base,path.slice(prefix.length)+(path.endsWith('/')?'index.html':''));
+      assert(file.startsWith(base+sep));
+      const body=await fs.readFile(file);
+      res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'});
+      res.end(body);
+    }catch{res.writeHead(404);res.end();}
+  });
+  await new Promise(done=>server.listen(0,'127.0.0.1',done));
+  return [server,'http://127.0.0.1:'+server.address().port+prefix];
+}
+async function visit(browser,url,width=1440){
+  const page=await browser.newPage({viewport:{width,height:width<500?844:950},reducedMotion:'reduce',acceptDownloads:true});
+  page.setDefaultTimeout(7000);
+  page.on('pageerror',e=>errors.push([page.url(),e.message]));
+  page.on('console',m=>{if(['error','warning'].includes(m.type()))errors.push([page.url(),m.text().slice(0,240)]);});
+  page.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')errors.push([r.url(),r.failure()]);});
+  page.on('response',r=>{if(r.status()>=400)errors.push([r.url(),r.status()]);});
+  page.on('dialog',d=>d.accept());
+  page.on('request',r=>{
+    if(r.url().startsWith('http')&&!r.url().startsWith('http://127.0.0.1:'))errors.push(['nonlocal',r.url()]);
+  });
+  await page.goto(url);await page.evaluate(()=>document.fonts.ready);
+  return page;
+}
+async function fit(page,label){
+  const spill=await page.evaluate(()=>{
+    const doc=document.documentElement;
+    const diff=doc.scrollWidth-doc.clientWidth;
+    const dialogs=[...document.querySelectorAll('dialog[open],dialog[open]>.dialog-body')];
+    return [diff,...dialogs.map(d=>d.scrollWidth-d.clientWidth)];
+  });
+  assert(Math.max(...spill)<=1,label+' viewport overflow '+spill);
+}
+async function download(page,id){
+  const [item]=await Promise.all([page.waitForEvent('download'),page.locator(id).click()]);
+  assert.equal(await item.failure(),null);
+  return fs.readFile(await item.path(),'utf-8');
+}
+async function navigation(page){
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('.skip').evaluate(el=>el===document.activeElement),true);
+  const mobile=page.locator('.menu,.hamburger').first();
+  if(await mobile.isVisible()){
+    await mobile.click();
+    assert.equal(await mobile.getAttribute('aria-expanded'),'true');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('header nav a').first().evaluate(el=>el===document.activeElement),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await mobile.getAttribute('aria-expanded'),'false');
+  }
+}
+async function overview(browser,base){
+  for(const width of viewports){
+    const p=await visit(browser,base,width);
+    await navigation(p);
+    assert.equal(await p.locator('h1').count(),1);
+    for(let i=0;i<3;i++){
+      assert.equal(await p.locator('.page:visible').count(),1);
+      await fit(p,'overview '+width+' '+i);
+      await p.locator('#next').click();
+    }
+    assert.equal(await p.locator('#position').textContent(),'01');
+    const stats=[['',400],['G',178],['P',116],['W',89],['T',17]];
+    for(const [value,n] of stats){
+      await p.locator('#business').selectOption(value);
+      assert.equal((await p.locator('.region-link b').allTextContents()).reduce((a,b)=>a+(+b),0),n);
+      assert.equal(await p.locator('.region-link').count(),6);
+    }
+    await p.locator('.region-link[data-prov="PE"]').click();
+    assert.equal(await p.locator('#breakdown button').count(),4);
+    assert.deepEqual(await p.locator('#breakdown b').allTextContents(),['5','1','5','0']);
+    await p.locator('#breakdown button').first().click();
+    assert.equal(await p.locator('#business').inputValue(),'G');
+    await p.locator('#reset-map').click();
+    await p.locator('.region[data-prov="ON"]').focus();
+    await p.keyboard.press('Enter');
+    assert.match(await p.locator('#mix-name').textContent(),/189/);
+    await p.locator('#lang').click();
+    assert.match(await p.locator('#mix-name').textContent(),/Ontario/);
+    assert.match(await p.locator('.corporate').getAttribute('href'),/lang=en/);
+    await p.locator('#close-mix').click();
+    for(let i=0;i<3;i++){
+      await p.locator('#previous').click();
+      await fit(p,'overview EN '+width+' '+i);
+    }
+    await p.locator('#lang').click();
+    assert.match(await p.locator('.corporate').getAttribute('href'),/company\/(index.html)?$/);
+    assert.equal(await p.locator('a[download]').count(),0);
+    assert.equal(await p.locator('#members a').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research');
+    if(width===1440)console.log('Overview header tree:',(await p.locator('header').ariaSnapshot()).slice(0,470));
+    await p.close();
+  }
+  console.log('OK public overview, aggregates, 3 topics and keyboard at',viewports);
+}
+async function company(browser,url){
+  for(const width of viewports){
+    const p=await visit(browser,url,width);
+    await navigation(p);
+    await fit(p,'company '+width);
+    assert.equal(await p.locator('.album').count(),6);
+    assert.equal(await p.locator('.contact-lines a').getAttribute('href'),'tel:+14164573476');
+    assert.equal(await p.locator('#wechat strong').textContent(),'18200475850');
+    const card=await download(p,'#vcard');
+    assert(card.includes('TEL;TYPE=WORK,VOICE:+14164573476')&&card.includes('NOTE:WeChat 18200475850'));
+    await p.locator('#view-card').click();
+    await p.locator('#contact-card').evaluate(img=>img.decode());
+    await fit(p,'Contact card '+width);
+    const [png]=await Promise.all([p.waitForEvent('download'),p.locator('#download-card').click()]);
+    assert.equal(png.suggestedFilename(),'立圣金属-微信名片.png');
+    assert.equal((await fs.stat(await png.path())).size,625353);
+    await p.keyboard.press('Escape');
+    await p.locator('#hero-next').click();await p.locator('#hero-prev').click();
+    await p.locator('#all-photos').click();
+    await fit(p,'gallery '+width);
+    if(width===1440){
+      const seen=new Set();
+      for(let i=0;i<29;i++){
+        seen.add(await p.locator('#shot-title').textContent());
+        assert.equal(await p.locator('#number').textContent(),(i+1)+' / 29');
+        const rect=await p.locator('#picture svg').boundingBox();
+        assert(rect.width>120 && rect.height>100);
+        await p.keyboard.press('ArrowRight');
+      }
+      assert.equal(seen.size,29);
+      await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#number').textContent(),'29 / 29');
+    }
+    await p.locator('#add-photo').click();
+    await p.locator('#gallery [data-open-list]').click();
+    assert.equal(await p.locator('.rfq-line').count(),1);
+    await fit(p,'RFQ '+width);
+    await p.locator('#project').fill('Demo, "A"');
+    await p.locator('.line-fields input').first().fill('=demo');
+    await p.locator('[inputmode=decimal]').fill('-2');
+    await p.locator('#export').click();
+    assert.equal(await p.locator('[inputmode=decimal]').evaluate(el=>el.validity.valid),false);
+    await p.locator('[inputmode=decimal]').fill('2.125');
+    await p.locator('#insert').click();
+    const draft=await download(p,'#save');
+    assert.equal(JSON.parse(draft).rows.length,2);
+    const csv=await download(p,'#export');
+    assert(csv.includes("'=demo")&&csv.includes('2.125')&&csv.includes('Demo, ""A""'));
+    await p.locator('#clear').click();
+    assert.equal(await p.locator('.rfq-line').count(),0);
+    await p.locator('#draft-file').setInputFiles({name:'sample.json',mimeType:'application/json',buffer:Buffer.from(draft)});
+    await p.locator('.rfq-line').first().waitFor();
+    assert.equal(await p.locator('.rfq-line').count(),2);
+    await p.locator('#draft-file').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"bad":true}')});
+    await p.locator('#message').filter({hasText:'原清单已保留'}).waitFor();
+    assert.equal(await p.locator('.rfq-line').count(),2);
+    await p.keyboard.press('Escape');
+    await p.locator('#lang').click();
+    await fit(p,'company EN '+width);
+    await p.locator('#view-card').click();
+    await p.locator('#contact-card').evaluate(img=>img.decode());
+    assert.equal(await p.locator('#download-card').getAttribute('download'),'Lisheng-Metal-Contact.png');
+    await p.keyboard.press('Escape');
+    await p.locator('[data-group=steel]').click();
+    await p.locator('#family-items article button').first().click();
+    await p.locator('#family [data-open-list]').click();
+    assert.equal(await p.locator('.rfq-line').count(),3);
+    await fit(p,'RFQ EN '+width);
+    const csvEN=await download(p,'#export');
+    assert.match(csvEN,/Hot-dip galvanized plates/);
+    if(width===1440){
+      const tree=await p.locator('#list').ariaSnapshot();
+      assert.match(tree,/Request for quotation/);assert.match(tree,/Export CSV/);
+      console.log('Company RFQ tree:',tree.slice(0,355));
+    }
+    await p.keyboard.press('Escape');
+    await p.locator('#lang').click();
+    await p.locator('#projects details').nth(1).locator('summary').click();
+    assert(await p.locator('#projects details').nth(1).locator('.record').isVisible());
+    await p.close();
+  }
+  console.log('OK company, 29 gallery views, saved contact, input validation, drafts, two languages and CSV at',viewports);
+}
+async function members(browser,base){
+  for(const width of viewports){
+    const p=await visit(browser,base+'index.html',width);
+    await fit(p,'members '+width);
+    await p.locator('#business').selectOption('G');
+    await p.locator('.region-link[data-prov="ON"]').click();
+    await p.locator('#companyRows tbody tr').first().waitFor();
+    assert.match(await p.locator('#resultCount').textContent(),/^81 条/);
+    await fit(p,'directory '+width);
+    await p.locator('#query').fill('does-not-exist-anywhere-123456');
+    assert.equal(await p.locator('#export').isDisabled(),true);
+    await p.locator('#reset').click();
+    assert.match(await p.locator('#resultCount').textContent(),/^400 条/);
+    await p.locator('[data-pick]').nth(0).check();
+    await p.locator('[data-pick]').nth(1).check();
+    await p.locator('#tray-compare').click();
+    await p.locator('#profile[open]').waitFor();
+    assert.match(await p.locator('#modalTitle').textContent(),/并排对照/);
+    await fit(p,'compare '+width);
+    await p.keyboard.press('Escape');
+    await p.locator('.portal-home').click();
+    await p.locator('#lookup').waitFor({state:'attached'});
+    await p.keyboard.press('/');
+    await p.locator('#query').fill('C01');
+    await p.locator('#scopes button').last().click();
+    const duplicates=await p.locator('#results .hit small').allTextContents();
+    assert(duplicates.some(s=>s.includes('企业调查 · C01'))&&duplicates.some(s=>s.includes('工程手册 · C01')));
+    await p.locator('#scopes button').first().click();
+    await p.locator('#query').fill('ON-003');await p.keyboard.press('Enter');
+    await p.locator('#profile[open]').waitFor();
+    assert.match(await p.locator('#modalTitle').textContent(),/Alumicor/);
+    await p.keyboard.press('Escape');
+    await p.locator('.portal-home').click();
+    await p.locator('.materials td a').nth(1).click();
+    await p.locator('#companyRows tbody tr').first().waitFor();
+    assert.equal(await p.locator('#product').inputValue(),'M2');
+    assert.equal(await p.locator('#level').inputValue(),'2');
+    await p.locator('.portal-home').click();
+    await p.locator('#references button').click();
+    await p.locator('#query').fill('S0001');await p.keyboard.press('Enter');
+    await p.locator('#sourceRows tbody tr').first().waitFor();
+    assert.equal(await p.locator('#srcq').inputValue(),'S0001');
+    assert.equal(await p.locator('#sourceRows tbody tr').count(),1);
+    await p.locator('.portal-home').click();
+    await p.locator('.totals a').nth(2).click();
+    await p.locator('#tasks:visible').waitFor();
+    await fit(p,'tasks '+width);
+    assert.equal(await p.locator('article.task').count(),208);
+    await p.locator('.task .tick').first().check();
+    assert.equal(await p.locator('#done-count').textContent(),'1 / 208');
+    const json=JSON.parse(await download(p,'#export'));
+    assert.equal(json.items[0].status,'done');
+    await p.locator('#topnav a[href="#finance"]').click();
+    const sum=await p.locator('#totalcash').textContent();
+    await p.locator('#v-days').fill('65');
+    assert.notEqual(await p.locator('#totalcash').textContent(),sum);
+    await fit(p,'finance '+width);
+    await p.locator('#topnav a[href="#report"]').click();
+    await p.locator('#finder').click();
+    await p.locator('#keyword').fill('焊工');
+    assert(await p.locator('#found .hit').count()>0);
+    await p.keyboard.press('Escape');
+    await p.close();
+  }
+  console.log('OK private directory, filters, comparison, search, company/source links, 208 checks, export and cash calculation');
+}
+(async()=>{
+  const browser=await chromium.launch({channel,headless:true});
+  const servers=[];
+  try{
+    if(publicPath&&publicPath!=='-'){
+      const [server,base]=await serve(publicPath);servers.push(server);
+      await overview(browser,base);await company(browser,base+'company/');
+    }
+    if(privatePath&&privatePath!=='-'){
+      const isCheckout=await fs.access(resolve(privatePath,'site/generated/guide.html')).then(()=>true,()=>false);
+      if(isCheckout){
+        await members(browser,pathToFileURL(resolve(privatePath)).href+'/');
+      }else{
+        const [server,base]=await serve(privatePath);servers.push(server);
+        await members(browser,base);
+        await company(browser,pathToFileURL(resolve(privatePath,'company/index.html')).href);
+      }
+    }
+    assert.deepEqual(errors,[]);
+    console.log('OK no console, script, load or unexpected remote request errors');
+  }finally{
+    if(errors.length)console.error(errors.slice(0,10));
+    await browser.close();
+    for(const server of servers)server.close();
+  }
+})().catch(e=>{console.error(e);process.exitCode=1;});

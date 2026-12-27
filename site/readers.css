@@ -1,0 +1,78 @@
+/* Keep the archival HTML intact. These rules only apply to the bundled copies. */
+:root{
+  --ink:#102a46;--navy:#143958;--fg:#2d4258;--sea:#145b86;--teal:#155d89;
+  --rust:#b72530;--clay:#923d25;--cloth:#f1f5f9;--ecru:#fff;--sheet:#eff3f5;--sky:#e6eef7;
+  --paper:#fff;--lite:#eaf2fa;--muted:#516579;--dim:#55697a;--line:#d7e0e7;
+  --sans:"Helvetica Neue",Arial,"PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --serif:var(--sans)
+}
+.portal-home{display:flex;align-items:center;gap:9px;flex:none;color:var(--ink);white-space:nowrap;text-decoration:none;font-weight:750;font-size:18px;line-height:1.2;letter-spacing:.035em}
+.portal-home small{display:block;color:var(--muted);font-size:11px;margin-top:4px;font-weight:500;letter-spacing:.03em;line-height:1.4}
+.portal-home:hover,.portal-home:hover small{color:var(--rust);text-decoration:none}
+.mast .portal-home{margin-right:auto}
+.head-inner>.portal-home{flex-basis:var(--side)}
+.mast,.sitehead{background:white;box-shadow:0 1px 0 #15304c0d}
+#primary a.current,#primary a:hover{border-color:var(--rust);color:var(--ink)}
+#topnav a,#primary a{font-size:15px}
+.eyebrow,.over,.side small,.capline,.kicker{color:var(--rust)}
+.hero h1,#pageTitle{font-weight:740;letter-spacing:-.025em}
+#pageTitle{font-size:clamp(40px,4.25vw,64px);line-height:1.25}
+.eyebrow i{border-color:var(--rust)}
+.map{background:#eef5f9;border-top:0}
+.atlas [data-prov=ON] .land{fill:#123655}
+.atlas [data-prov=QC] .land{fill:#275c82}
+.atlas [data-prov=NL] .land{fill:#b1ccde}
+.atlas [data-prov=NS] .land{fill:#73a7c7}
+.atlas [data-prov=NB] .land{fill:#8cb8cf}
+.atlas [data-prov=PE] .land{fill:#bad4e3}
+.atlas .region:hover .land,.atlas .region:focus-visible .land{fill:var(--rust)}
+.supplement{background:#f2f6fa;border-left:3px solid var(--navy);margin:24px 0 0;padding:14px 18px;font-size:14px}
+.supplement a{margin-left:4px;font-weight:600}
+#toc a[aria-current]{background:#faf0f0}
+#toc a span,.paper-index a span,.tasknum{color:#5d7186}
+.btn.deep,.btn.primary{background:var(--navy);border-color:var(--navy)}
+.hero .btn.deep,.hero .btn.primary{background:#c52832;border-color:#c52832}
+.btn.primary:hover,.hero .btn.deep:hover{background:#1b5079;border-color:#1b5079}
+.deck{font-size:clamp(16px,1.4vw,19px)}
+.plate{mix-blend-mode:multiply}
+.plate span{background:var(--sheet)}
+article p,article li{line-height:1.95}
+.selection-tray{position:sticky;bottom:16px;z-index:4;width:max-content;max-width:100%;margin:12px auto 0;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:18px;background:white;border:1px solid var(--line);box-shadow:0 2px 22px #10283f24;font-size:14px;border-radius:4px}
+#tray-clear{font-size:13px;color:var(--muted)}
+.return-filter{text-align:right;font-size:14px;margin-top:12px}
+.selection-tray button{font-variant-numeric:tabular-nums}
+#tray-compare:disabled{opacity:1;background:#e1e7ed;color:#485e73;border-color:transparent}
+.tray-link:hover,.selection-tray a:hover,#tray-clear:hover{color:var(--rust)}
+.modalhead{background:#f1f5f9}
+.modalhead h2{overflow-wrap:anywhere}
+#directory:focus,#sources:focus{outline:none}
+select,input,button{font-family:var(--sans)}
+@media(max-width:1100px){
+  #primary a,#topnav a{font-size:14px}
+  .portal-home{font-size:17px}
+  .portal-home img{width:34px;height:34px}
+}
+@media(max-width:1000px){
+  .head-inner>.portal-home{flex-basis:auto}
+}
+@media(max-width:920px){
+  .mast .portal-home{min-height:56px}
+  #pageTitle{font-size:clamp(34px,4.5vw,43px)}
+}
+@media(max-width:710px){
+  #pageTitle{font-size:clamp(34px,9vw,51px)}
+  .selection-tray{bottom:8px;font-size:13px;gap:9px;padding:6px 6px 6px 12px}
+  .selection-tray button{white-space:nowrap}
+  #tray-clear{padding:0;font-size:12px}
+  .supplement{font-size:13px}
+}
+@media(max-width:390px){
+  .head-inner>.portal-home{font-size:15px;gap:5px}
+  .head-inner .portal-home img{width:29px;height:29px}
+  .portal-home small{font-size:10px}
+  .selection-tray{font-size:12px}
+  #primary a{font-size:13px}
+}
+@media print{
+  .selection-tray,.return-filter,.supplement{display:none!important}
+}

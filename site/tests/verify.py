@@ -1,0 +1,114 @@
+"""Offline checks for privacy boundaries, map totals, bundled links and consistency."""
+from collections import Counter
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+import sys
+from urllib.parse import urljoin, urlsplit
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from build import private_site,shared
+from tools.catalog import REPORT,read
+from tools.overview import public_site,validate_public
+from tools.company import PHOTOS
+
+class Document(HTMLParser):
+    def __init__(self,text):
+        super().__init__()
+        self.ids=Counter()
+        self.links=[]
+        self.downloads=[]
+        self.icons=set()
+        self.external=set()
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if 'id' in a: self.ids[a['id']]+=1
+        if tag=='use': self.icons.add(a['href'][1:])
+        if 'download' in a and 'href' in a: self.downloads.append(a['href'])
+        for key in ('href','src'):
+            url=a.get(key)
+            if not url or url.startswith('data:'):continue
+            if url.startswith(('https://','http://')):
+                assert tag=='a', ('non-local resource',url)
+                self.external.add(urlsplit(url).hostname)
+            elif url.startswith('tel:'):
+                assert url=='tel:+14164573476'
+            else: self.links.append(url)
+
+
+def check_links(package,is_private):
+    docs={key:Document(value) for key,value in package.items() if key.endswith('.html')}
+    for path,doc in docs.items():
+        duplicates=[key for key,v in doc.ids.items() if v!=1]
+        assert not duplicates,(path,'duplicate IDs',duplicates)
+        assert doc.icons<=set(doc.ids),(path,'icons',doc.icons-set(doc.ids))
+        if not is_private:assert not doc.downloads
+        for link in doc.links:
+            url=urlsplit(urljoin('https://local.test/project/'+path,link))
+            assert url.path.startswith('/project/')
+            name=url.path[9:]
+            if name.endswith('/'):name+='index.html'
+            assert name in package,(path,link,'missing file',name)
+            anchor=url.fragment.split('?')[0]
+            if anchor and anchor!='mix' and not re.fullmatch(r'(ON|QC|PE|NB|NS|NL)-\d{3}',anchor):
+                assert anchor in docs[name].ids,(path,name,anchor,'unknown anchor')
+    for path,css in [(k,v) for k,v in package.items() if k.endswith('.css')]:
+        for ref in re.findall(r'url\(([^)]+)\)',css):
+            assert (Path(path).parent / ref.strip('"\'')).as_posix() in package,(path,ref)
+    if is_private:
+        assert len(docs['index.html'].downloads)==18
+        objects=json.loads(package['assets/search-index.js'].split('=',1)[1].rstrip(';\n'))
+        kinds=Counter(obj[0] for obj in objects if obj[-1]!='tasks')
+        assert kinds['企业']==400 and kinds['检查项']==208 and kinds['来源']==1636,kinds
+        companies={r['id'] for r in json.loads(read(REPORT/'data/research.json'))['rows']}
+        for kind,_,_,link,*_ in objects:
+            dest=urlsplit(link)
+            assert dest.path in docs
+            token=dest.fragment.split('?')[0]
+            assert not token or token in docs[dest.path].ids or token in companies,(kind,link)
+    else:
+        assert set(docs)=={'index.html','company/index.html'}
+        assert docs['index.html'].external=={'github.com','www.naturalearthdata.com'}
+        assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com'}
+    print('Verified',len(docs),'pages and',sum(len(d.links) for d in docs.values()),'internal references')
+
+
+def check_aggregates(package):
+    stats=json.loads(re.search(r'id="regional-data" type="application/json">([^<]+)|type="application/json" id="regional-data">([^<]+)',package['index.html']).group(1) or
+                     re.search(r'type="application/json" id="regional-data">([^<]+)',package['index.html'])[1])
+    assert set(stats)=={'','G','P','W','T'}
+    totals=stats['']
+    assert totals['count']==400 and totals['groups']==357
+    assert totals['provinces']==dict(ON=189,QC=125,NS=30,NB=27,PE=11,NL=18)
+    for key,stat in stats.items():
+        assert set(stat)=={'count','groups','provinces'}
+        assert sum(stat['provinces'].values())==stat['count']
+        assert all(type(n) is int and n>=0 for n in stat['provinces'].values())
+    for p,count in totals['provinces'].items():
+        assert sum(stats[k]['provinces'][p] for k in 'GPWT')==count
+
+
+def main():
+    public=public_site(shared())
+    members=private_site()
+    check_links(public,False)
+    check_links(members,True)
+    check_aggregates(public)
+    check_aggregates(members)
+    assert len(PHOTOS)==24
+    assert not (set(public) & {'library','research','guide','assets/search-index.js'})
+    for key,payload in [('library/study-report.pdf',b'test'),('assets/search-index.js','test'),
+                        ('company/draft.json','test'),('company/index.html','<a href="private.xlsx">File</a>'),
+                        ('index.html','ON-001'),('index.html','123456789012345678')]:
+        check={**public,key:payload}
+        try:validate_public(check)
+        except ValueError:continue
+        raise AssertionError('Publication guard failed at '+key)
+    print('OK inventory, isolation, public data shape, province totals and member search targets')
+
+
+if __name__=='__main__':main()

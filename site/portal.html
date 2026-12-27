@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#102942">
+  <meta name="description" content="以成都立圣的材料采购为线索，查阅加拿大东部六省企业档案、工程承包与焊工准入手册、检查单和资金测算工具。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>中加金属研究 · 六省企业名录与工程准入手册</title>
+  <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="assets/toronto.webp">
+  <link rel="stylesheet" href="assets/portal.css">
+</head>
+<body id="home">
+<a class="skip" href="#main">跳至内容</a>
+@ICONS@
+<header class="sitehead">
+  <div class="wrap bar">
+    <a class="brand" href="#home"><img width="46" height="46" src="assets/brand.svg" alt=""><span>中加金属研究<small lang="en">CN–CA METAL RESEARCH</small></span></a>
+    <nav id="primary" aria-label="主要导航">
+      <a href="#home" aria-current="location">研究概览</a>
+      <a href="#provinces">六省企业</a>
+      <a href="#procurement">采购对照</a>
+      <a href="#handbook">工程手册</a>
+      <a href="#library">资料下载</a>
+    </nav>
+    <div class="tools">
+      <button type="button" class="search-launch" aria-label="全站搜索" data-search aria-haspopup="dialog">@ICON_SEARCH@<span>搜索</span><kbd>/</kbd></button>
+      <a class="corporate" href="company/index.html" target="_blank" rel="noopener">立圣金属 @ICON_NE@</a>
+      <button type="button" class="menu" id="menu" aria-label="主菜单" aria-expanded="false" aria-controls="primary">@ICON_MENU@</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section id="feature" aria-label="专题研究" aria-roledescription="轮播">
+    <h1 class="visually-hidden">中加金属与工程研究</h1>
+    <div class="slides">
+      <article class="page active toronto" aria-labelledby="slide1">
+        <div class="wrap cover">
+          <p class="tagline"><span>市场调研</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
+          <h2 id="slide1">加拿大东部六省<br>金属与幕墙市场研究</h2>
+          <p class="deck">以成都立圣的采购清单为起点，查找六省同类企业，<br class="wide">对照产品范围、供应角色与工程准入条件。</p>
+          <div class="buttons">
+            <a class="btn strong" href="research/index.html#directory">查阅企业名录 @ICON_ARR@</a>
+            <a class="btn glass" href="research/index.html">@ICON_BOOK@ 阅读研究报告</a>
+          </div>
+        </div>
+      </article>
+      <article class="page profiles" aria-labelledby="slide2" hidden>
+        <div class="wrap cover">
+          <p class="tagline"><span>采购调查</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
+          <h2 id="slide2">成都立圣<br>采购与材料对照</h2>
+          <p class="deck">查阅西江河项目的七项材料需求，区分成交与评审推荐，<br class="wide">按材料筛选有同类产品记录的企业。</p>
+          <div class="buttons">
+            <a class="btn strong" href="#procurement">逐项对照材料 @ICON_ARR@</a>
+            <a class="btn glass" href="research/index.html#bids">@ICON_BOOK@ 查看采购证据</a>
+          </div>
+        </div>
+      </article>
+      <article class="page welding" aria-labelledby="slide3" hidden>
+        <div class="wrap cover">
+          <p class="tagline"><span>工程实务</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
+          <h2 id="slide3">加拿大工程承包<br>与焊工准入手册</h2>
+          <p class="deck">从设立公司到工程回款，按项目阶段核对手续，<br class="wide">用不同的工期和账期测算周转资金。</p>
+          <div class="buttons">
+            <a class="btn strong" href="guide/index.html">打开工程手册 @ICON_ARR@</a>
+            <a class="btn glass" href="guide/index.html#finance">@ICON_CALC@ 试算项目资金</a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="wrap switchbar">
+      <div class="switch" role="group" aria-label="切换专题">
+        <span class="paging"><b id="position">01</b><i></i>03</span>
+        <button type="button" id="previous" aria-label="上一个专题">@ICON_PREV@</button>
+        <button type="button" id="next" aria-label="下一个专题">@ICON_NEXT@</button>
+      </div>
+    </div>
+    <p id="slide-status" class="visually-hidden" role="status"></p>
+  </section>
+  <nav class="metrics" aria-label="研究数据与工具快捷入口">
+    <div class="wrap totals">
+      <a href="#provinces">@ICON_MAP@<span><b>@PROVINCES@</b>覆盖省份</span></a>
+      <a href="research/index.html#directory">@ICON_FIRM@<span><b>@RECORDS@</b>分省企业档案</span></a>
+      <a href="guide/index.html#tasks">@ICON_LIST@<span><b>@CHECKS@</b>工程检查项</span></a>
+      <a href="#references">@ICON_DOCS@<span><b>@REFERENCES@</b>来源索引条目</span></a>
+    </div>
+  </nav>
+  <section id="provinces" class="wrap chapter territory" aria-labelledby="regions-heading">
+    <div class="heading">
+      <div><p class="label" lang="en">Regional directory</p><h2 id="regions-heading">六省企业分布</h2></div>
+      <a href="research/index.html#directory" class="go">完整企业名录 @ICON_ARR@</a>
+    </div>
+    <div class="distribution">
+      <figure>
+        @MAP@
+        <figcaption><span>按省查看档案 · 颜色深浅表示记录数</span><a href="research/index.html#methods-7">Natural Earth ↗</a></figcaption>
+      </figure>
+      <div class="comparisons">
+        <div class="chart-top">
+          <div><h3>各省收录情况</h3><p id="sample" aria-live="polite">共 @RECORDS@ 条记录 · @GROUPS@ 个经营组合</p></div>
+          <label><span class="visually-hidden">按业务方向筛选省份分布</span><select id="business"><option value="">全部业务方向</option>@SECTORS@</select></label>
+        </div>
+        <div class="bars" id="bars">@BARS@</div>
+        <div class="chart-info">
+          <span>同一经营组合跨省时分别计入各省。</span>
+          <a id="see-filter" href="research/index.html#directory">查看名单 @ICON_ARR@</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="procurement" class="panel" aria-labelledby="product-heading">
+    <div class="wrap chapter">
+      <div class="heading">
+        <div><p class="label" lang="en">Procurement</p><h2 id="product-heading">立圣采购与产品对照</h2></div>
+        <a class="go" href="research/index.html#mapping">对照方法 @ICON_ARR@</a>
+      </div>
+      <div class="procurement">
+        <div class="evidence">
+          <h3>三项采购记录</h3>
+          <p>公开公告确认了一笔材料包成交，另外两项披露了评审推荐顺序。成交金额不代表实际回款。</p>
+          <a href="research/index.html#bids-1"><time>2022.10</time><strong>成都西江河 · 幕墙与门窗</strong><span class="awarded">已成交</span>@ICON_NEXT@</a>
+          <a href="research/index.html#bids-3"><time>2024.06</time><strong>成都 13 号线 · 隔离网</strong><span>第三推荐</span>@ICON_NEXT@</a>
+          <a href="research/index.html#bids-4"><time>2026.01</time><strong>天津 8 号线 · 客服中心</strong><span>第一推荐</span>@ICON_NEXT@</a>
+          <a class="company" href="company/index.html" target="_blank" rel="noopener"><img src="assets/rail.webp" alt="" loading="lazy" width="128" height="84"><div><b>成都立圣金属结构有限公司</b><span>产品实景、企业资质与业务联系</span></div>@ICON_NE@</a>
+        </div>
+        <div class="materials">
+          <div class="row-title"><h3>西江河项目材料清单</h3><a href="research/index.html#bids-2">查公告需求 @ICON_NE@</a></div>
+          <table>
+            <caption class="visually-hidden">七项材料的采购需求及六省同类记录数</caption>
+            <thead><tr><th scope="col">材料</th><th scope="col">公告需求量</th><th scope="col">同类档案</th></tr></thead>
+            <tbody>@PRODUCTS@</tbody>
+          </table>
+          <p class="fine">点击数量查看对应档案。“同类”表示有相近产品资料，规格和交付能力需另核。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="handbook" class="wrap chapter">
+    <div class="heading">
+      <div><p class="label" lang="en">Field guide</p><h2>工程承包与焊工准入</h2></div>
+      <a class="go" href="guide/index.html">阅读手册 @ICON_ARR@</a>
+    </div>
+    <div class="manual">
+      <div class="workshop">
+        <div class="work-tools">
+          <a href="guide/index.html#tasks">@ICON_CLIP@<div><strong>执行检查单</strong><span>按阶段核对 @CHECKS@ 项手续</span></div>@ICON_ARR@</a>
+          <a href="guide/index.html#finance">@ICON_CALC@<div><strong>项目资金测算</strong><span>试算报价、垫资和回款</span></div>@ICON_ARR@</a>
+        </div>
+      </div>
+      <div class="chapters">@CHAPTERS@</div>
+    </div>
+  </section>
+  <section class="panel" id="library" aria-labelledby="library-title">
+    <div class="wrap chapter">
+      <div class="heading">
+        <div><p class="label" lang="en">Library</p><h2 id="library-title">资料下载</h2></div>
+        <span class="published">资料基准日　@DISPLAY_DATE@ UTC</span>
+      </div>
+      <div class="files">@DOWNLOADS@</div>
+      <details class="more-files"><summary>更多数据表与空白台账 @ICON_PLUS@</summary>
+        <div class="files">@MORE@</div>
+      </details>
+      <div id="references">
+        <h3>查阅来源</h3>
+        <div class="index-links">
+          <a href="research/index.html#sources">企业调查 · @STUDY_COUNT@ 条 @ICON_NE@</a>
+          <a href="guide/index.html#sources">工程手册 · @GUIDE_COUNT@ 条 @ICON_NE@</a>
+          <button type="button" data-search="来源">@ICON_SEARCH@ 搜索全部来源</button>
+        </div>
+      </div>
+      <p class="fine">来源按两个索引分别计数，可能包含同一机构的不同入口。魁省登记摘编遵循 CC BY-NC-SA 4.0，限非商业使用。<a href="research/index.html#methods-7">查看完整署名与使用条件</a></p>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap base">
+    <p><b>中加金属研究</b><span>成都 · 加拿大东部六省</span></p>
+    <a href="research/index.html#methods">研究方法与局限</a>
+    <a href="company/index.html" target="_blank" rel="noopener">立圣金属 @ICON_NE@</a>
+    <a href="#home">回到顶部 @ICON_UP@</a>
+  </div>
+  <div class="wrap disclaimer">本页整理公开信息及企业提供资料。加拿大企业为业务对照样本，未据此确认合作关系。工程算例均为假设，应用前请复核当地规定和合同条款。专题封面为 AI 示意图。</div>
+</footer>
+<dialog id="lookup" aria-labelledby="search-title">
+  <div class="query-head">
+    <h2 id="search-title" class="visually-hidden">全站搜索</h2>
+    @ICON_SEARCH@
+    <input type="search" id="query" placeholder="搜索企业、城市、手册章节、检查项或来源编号" aria-label="搜索关键词" autocomplete="off" maxlength="120" autofocus>
+    <button type="button" class="close" id="dismiss" aria-label="关闭搜索">@ICON_CLOSE@</button>
+  </div>
+  <div id="scopes" role="group" aria-label="搜索范围"></div>
+  <p id="search-status" role="status"></p>
+  <div id="results"></div>
+</dialog>
+<script id="regional-data" type="application/json">@REGIONS@</script>
+<script src="assets/portal.js"></script>
+<script src="assets/search-index.js" defer></script>
+</body>
+</html>
