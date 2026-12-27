@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#222729">
+<title>询价收单台 · 成都立圣金属结构有限公司</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/admin/style.css">
+<script src="/admin/app.js" type="module"></script>
+</head>
+<body>
+<header><div class="bar wrap">
+  <a class="brand" href="/admin/" aria-label="立圣金属收单台">
+    <svg viewBox="0 0 60 54" width="43" height="39" aria-hidden="true"><path d="M2 40 19 4h11L14 38h18l-5 11H2z" fill="#b54b1b"/><path d="M34 4h24l-5.1 11H37.3l-2.9 6h15.8l-13 28H31l4.8-10.6 3.2-7H19.6l4.8-10.3Z" fill="#242729"/></svg>
+    <span>立圣金属<small>LISHENG METAL</small></span>
+  </a>
+  <span class="tag">业务收单台</span>
+  <nav hidden id="menu">
+    <button type="button" id="inbox-link">询价单</button>
+    <button type="button" id="settings-link">微信与登录</button>
+    <button type="button" id="logout">退出</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <p id="busy">正在载入收单台…</p>
+  <div id="login" class="access" hidden>
+    <p class="eyebrow">仅限业务人员</p><h1>登录收单台</h1>
+    <p class="sub">输入开通时保存的登录码，查看询价和微信提醒状态。</p>
+    <form id="sign-in">
+      <label>管理登录码<input id="login-code" autocomplete="current-password" type="password" required minlength="40" maxlength="60" placeholder="请输入或粘贴登录码"></label>
+      <button class="primary" type="submit">登录</button>
+    </form>
+    <p class="note">个人设备登录状态最长保留 14 天。请勿在公用设备上保存登录码。</p>
+    <a class="quiet" rel="noopener noreferrer" href="https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/">返回公司网站 ↗</a>
+  </div>
+  <div id="activate" class="access" hidden>
+    <p class="eyebrow">首次使用</p><h1>开通立圣收单台</h1>
+    <p class="sub">请先保存下面的管理登录码，之后换设备或退出时需要它。只有持码人能登录查看客户资料及设置微信通知。</p>
+    <label>专属登录码<input id="first-code" class="code" type="password" autocomplete="off" readonly></label>
+    <div class="between"><button class="text reveal" data-field="first-code">显示登录码</button><button data-copy="first-code" class="text">复制登录码</button></div>
+    <label class="check"><input type="checkbox" id="saved">我已在安全位置保存登录码，且不会将它发送到聊天或客户群。</label>
+    <button class="primary" id="start" disabled>开通并绑定微信 →</button>
+    <p class="note">激活入口仅可使用一次。进入后，用付先生的微信扫码绑定通知。</p>
+  </div>
+  <section id="orders" hidden>
+    <div class="heading"><div><p class="eyebrow">客户询价</p><h1>收单台</h1></div><button class="outline" id="refresh">刷新订单</button></div>
+    <div class="summary" id="summary">
+      <button data-status=""><b id="total">0</b>近 90 天收单</button>
+      <button data-status="new"><b id="fresh">0</b>待跟进</button>
+      <button data-status="attention"><b id="attention">0</b>通知待处理</button>
+    </div>
+    <button id="channel" class="strip"></button>
+    <div class="filters">
+      <form id="find"><input id="ref" type="search" aria-label="按询价编号搜索" placeholder="输入询价编号或末尾几位" maxlength="26"><button class="outline" type="submit">查找</button></form>
+      <select id="filter" aria-label="按处理状态筛选">
+        <option value="">全部询价</option><option value="new">待跟进</option><option value="following">跟进中</option>
+        <option value="quoted">已报价</option><option value="closed">已结束</option><option value="attention">通知待处理</option>
+      </select>
+    </div>
+    <p class="note">点开单号查看联系人及清单。系统在收单满 90 天后清理记录，请及时导出需留存的资料。</p>
+    <div id="rows"></div>
+    <button class="outline" id="more" hidden>载入更多</button>
+  </section>
+  <section id="settings" hidden>
+    <div class="heading"><div><p class="eyebrow">通知设置</p><h1>付先生的微信</h1></div><button class="outline" id="back">返回收单台</button></div>
+    <div class="layout">
+      <div class="box">
+        <p class="status" id="channel-state" role="status"></p>
+        <div id="connect-ui">
+          <h2>1　用接收通知的微信扫码</h2>
+          <p>在电脑上打开 Server酱，请付先生用本人的微信扫码，按提示关注「方糖 Connect」。在电脑上点「生成」，再点「复制 Key，然后返回」。</p>
+          <a class="primary link" id="connect" rel="noreferrer">前往 Server酱 绑定微信 ↗</a>
+          <details id="fallback">
+            <summary>未能自动返回，手动填写 AppKey</summary>
+            <p>已点「复制 Key」可直接粘贴到下方。还没生成的，请在 Server酱「Key 与在线测试」中展开「应用子密钥」，为立圣新建一枚。不要粘贴账号主密钥或登录码。</p>
+            <label>专用 AppKey<input id="manual" type="password" autocomplete="off" maxlength="210" placeholder="应用子密钥"></label>
+            <a class="text" href="https://sct.ftqq.com/sendkey/" target="_blank" rel="noopener noreferrer">打开密钥管理页 ↗</a>
+          </details>
+          <h2>2　验证付先生能收到提醒</h2>
+          <p id="ready">回到这里后，点击发送微信验证码。验证码只填在本页，不要发给任何人。</p>
+          <button id="send" class="outline" disabled>发送微信验证码</button>
+          <p id="pair-error" class="pair-error" hidden role="alert"></p>
+          <form id="confirm-form" hidden>
+            <label>微信收到的 6 位数字<input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required pattern="[0-9]{6}" placeholder="10 分钟内有效"></label>
+            <button class="primary" type="submit">确认绑定并启用自动通知</button>
+          </form>
+        </div>
+        <div id="connected" hidden>
+          <p>新单入库后，系统会向已验证的微信服务号推送编号及条目数。点开消息里的后台链接，登录后查看详情。</p>
+          <div class="channel-test">
+            <h2>验证微信通知</h2>
+            <p id="check-note" role="status"></p>
+            <button id="send-test" class="outline" type="button">发送系统测试</button>
+            <button id="check-status" class="text" type="button">刷新测试状态</button>
+          </div>
+          <button id="replace" class="outline">更换接收微信</button>
+          <button class="text" id="disconnect">解除绑定</button>
+        </div>
+      </div>
+      <aside>
+        <h2>通知说明</h2>
+        <p>免费账户通常每天 5 次，验证也消耗额度。限额或渠道不可用时，询价仍会保存。可在「通知待处理」中跟进。</p>
+        <p>微信接口受理不代表本人已读。若消息被折叠，请在微信中查看「方糖 Connect」并检查免打扰设置。</p>
+        <p>更换微信须重新验证，确认前仍使用旧渠道。首次绑定完成后，系统也会处理之前待通知的订单。</p>
+        <a class="text" target="_blank" href="https://sct.ftqq.com/docs/getting-started/faq/" rel="noopener noreferrer">额度及常见问题 ↗</a>
+        <div class="rule"></div>
+        <h2>管理登录码</h2>
+        <p>需要让其他设备退出时，重新生成登录码并保存。微信接收设置保持不变。</p>
+        <button class="outline" id="renew">更换登录码</button>
+      </aside>
+    </div>
+  </section>
+</main>
+<dialog id="order" aria-labelledby="reference">
+  <div class="dialog-head"><h2 id="reference"></h2><button data-close>关闭 ×</button></div>
+  <div class="dialog-body" id="body"></div>
+  <div class="dialog-foot">
+    <select id="order-state" aria-label="修改跟进进度"><option value="new">待跟进</option><option value="following">跟进中</option><option value="quoted">已报价</option><option value="closed">已结束</option></select>
+    <button class="outline" id="save-csv">导出 CSV</button>
+    <button class="primary" id="update">保存状态</button>
+  </div>
+</dialog>
+<dialog id="rotate" aria-labelledby="change-title">
+  <div class="dialog-head"><h2 id="change-title">更换管理登录码</h2><button data-close>取消</button></div>
+  <div class="dialog-body">
+    <p>确认更换后旧码作废，其他设备会退出。请先妥善保存新登录码。</p>
+    <label>新登录码<input id="new-code" class="code" type="password" autocomplete="off" readonly></label>
+    <div class="between"><button class="text reveal" data-field="new-code">显示登录码</button><button data-copy="new-code" class="text">复制登录码</button></div>
+  </div>
+  <div class="dialog-foot"><button id="do-rotate" class="primary">已保存，确认更换</button></div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+</body>
+</html>

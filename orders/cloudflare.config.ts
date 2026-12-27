@@ -1,0 +1,29 @@
+import { bindings, defineConfig, triggers } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'lisheng-rfq',
+    compatibilityDate: '2026-12-27',
+    entrypoint: './src/index.mjs',
+    workersDev: true,
+    previewUrls: false,
+    placement: { mode: 'smart' },
+    // The notification provider uses a credential in its URL. Do not record outbound spans.
+    observability: {
+      enabled: true, redactQueryString: true,
+      logs: { enabled: true, invocationLogs: false },
+      traces: { enabled: false }
+    },
+    triggers: [triggers.scheduled({ schedule: '*/5 * * * *' })],
+    env: {
+      DB: bindings.d1({name:'lisheng-rfq',id:'bbbf59e5-f3c9-4f9c-b750-c39daf949283'}),
+      SHOP_ORIGIN: bindings.text('https://felixjiashengfu.github.io'),
+      INBOX_ORIGIN: bindings.text('https://lisheng-rfq.molastria.workers.dev'),
+      TURNSTILE_SECRET: bindings.secret(),
+      DATA_KEY: bindings.secret(),
+      RATE_KEY: bindings.secret(),
+      SETUP_HASH: bindings.secret(),
+      SETUP_EXPIRES: bindings.secret()
+    }
+  }
+});

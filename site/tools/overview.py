@@ -8,7 +8,7 @@ from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, en
 from .company import ROOT as COMPANY, PHOTOS, CARDS
 
 REPO = 'https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
-COMPANY_FILES = ('mark.svg','style.css','station.css','station.js','app.js','assets/materials.webp',
+COMPANY_FILES = ('mark.svg','style.css','station.css','station.js','app.js','submit.js','submit.css','assets/materials.webp',
                  *(f'assets/{key}.png' for key in CARDS),
                  *(f'assets/station/{name}.webp' for name in PHOTOS))
 PUBLIC_PATHS = frozenset({
@@ -46,6 +46,7 @@ def validate_public(out):
         raise ValueError('Pages file list mismatch: '+str(set(out)^PUBLIC_PATHS))
     forbidden=re.compile(
         r'(?:[A-Z]:[\\/]Users[\\/]|wxid_|xwechat_files|codex-clipboard|\.rar\b|\.xlsx?\b|\.pdf\b|\.csv\b|'
+        r'SCT\d{1,16}TA-|TURNSTILE_SECRET|DATA_KEY|SETUP_HASH|RATE_KEY|#setup=|/api/admin/|'
         r'身份证|银行卡|开户许可|个人身份|(?:\b(?:QC|ON|NB|NS|PE|NL)-\d{3}\b)|'
         r'(?<![0-9])\d{17}[\dXx](?!\d)|research\.json|search-index|[<>]script[^>]*\bsrc="https?://)',re.I)
     for name,body in out.items():
@@ -93,7 +94,28 @@ def public_site(out):
     for name in COMPANY_FILES:
         path=COMPANY/name
         out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png')) else read(path)
-    out['company/index.html']=read(COMPANY/'index.html').replace(
-        '<meta name="robots" content="noindex,nofollow">','<meta property="og:title" content="成都立圣金属结构有限公司">')
+    out['company/index.html']=online_company()
     validate_public(out)
     return out
+
+
+def online_company():
+    html=read(COMPANY/'index.html')
+    replacements={
+        '<meta name="robots" content="noindex,nofollow">':'<meta property="og:title" content="成都立圣金属结构有限公司">',
+        "script-src 'self' 'unsafe-inline';":"script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com;",
+        "connect-src 'none'":"connect-src https://lisheng-rfq.molastria.workers.dev https://challenges.cloudflare.com",
+        '<link rel="stylesheet" href="station.css">':'<link rel="stylesheet" href="station.css">\n  <link rel="stylesheet" href="submit.css">',
+        '<!-- ONLINE_INTRO -->':'<p class="live-intro" data-en="Add items, then provide a contact and confirm your request. Your draft stays in this tab until you submit.">添加产品后，下一步填写联系方式并确认提交。确认前清单只保留在当前页面。</p>',
+        '<!-- ONLINE_BUTTON -->':'<button id="continue-submit" type="button" class="primary" aria-haspopup="dialog" disabled><span data-en="Next · Contact details">下一步 · 提交询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>',
+        '<!-- ONLINE_CONFIRM -->':read(COMPANY/'submit.html'),
+        '<!-- ONLINE_SCRIPT -->':'<script src="submit.js"></script>',
+        '<span data-en="RFQ list">询价清单</span>':'<span data-en="Get a quote">在线询价</span>',
+        '<span data-en="Open RFQ list">打开询价清单</span>':'<span data-en="Request a quotation">提交项目询价</span>',
+        '<script src="app.js"></script>':'<script src="app.js?v=rfq1"></script>',
+    }
+    for token,value in replacements.items():
+        if html.count(token)!=1:
+            raise ValueError('Company page template changed at '+token)
+        html=html.replace(token,value)
+    return html

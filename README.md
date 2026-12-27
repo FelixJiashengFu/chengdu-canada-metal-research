@@ -12,7 +12,8 @@
 |找一条证据|按 `/` 或 `Ctrl+K` 搜索名称、城市、编号，如 `ON-003`、`Québec`、`S0001`。同号来源会标出所属研究。|
 |检查项目条件|展开手册目录，进入目标章节、208 项执行检查单或资金测算。测算预设为假设场景。|
 |导出与交接|在资料下载区获取报告、核查册、工作簿和 CSV。阅读及核查进度只在页面内存中保存，关闭前请导出 JSON，勿提交填好的记录。|
-|向立圣询价|公司站的产品实景可以加入清单。清单支持复制、下载和打印，需自行交给业务联系人。|
+|向立圣询价|在[公司站在线询价](https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/#inquiry)，添加产品、填写联系方式并确认提交，收到编号后留存。离线版只提供本地清单、下载和打印。|
+|处理客户询价|在[业务收单台](https://lisheng-rfq.molastria.workers.dev/admin/)登录后查看清单、更新跟进状态或配置付先生的微信提醒。仓库权限不包含后台登录权限。|
 
 ## 内容与访问
 
@@ -20,4 +21,4 @@
 - **成员**　`main` 保持私有。首页汇集 [六省企业调查](research/lisheng-eastern-canada-20261227/README.md) 和 [工程承包与焊工准入手册](canada-construction-entry/README.md)。原始资料是 2026 年 12 月 27 日 UTC 的公开来源研究快照，公司后补资料单独列示。
 - **资料使用**　400 条分省记录涉及 357 个经营组合。收录不代表合作或已核实供货。索引条目可能包含同一机构的不同入口。魁省登记摘编遵循 CC BY-NC-SA 4.0。详见[来源和再利用条件](research/lisheng-eastern-canada-20261227/ATTRIBUTION.md)。
 
-[网站维护与构建](site/README.md) · [图片与标识说明](site/ASSETS.md)
+[网站维护与构建](site/README.md) · [网站收单与微信通知](orders/README.md) · [图片与标识说明](site/ASSETS.md)

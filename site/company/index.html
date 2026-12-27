@@ -234,6 +234,7 @@
   <div class="dialog-head"><h2 id="rfq-title" data-en="Request for quotation">材料询价清单</h2><button type="button" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
   <div class="dialog-body">
     <p class="privacy" data-en="Copy your list and send it to Mr. Fu on WeChat (18200475850). Save a draft before closing. Nothing is sent automatically.">复制清单后可发给付先生（微信 18200475850）。网站不会自动发送，关闭页面前请保存草稿。</p>
+    <!-- ONLINE_INTRO -->
     <div class="fields">
       <label><span data-en="Project">项目名称</span><input id="project" maxlength="100" autocomplete="off" placeholder="可选" data-ph="Optional"></label>
       <label><span data-en="Delivery location">交货地点</span><input id="location" maxlength="130" autocomplete="off" placeholder="城市或工地" data-ph="City or site"></label>
@@ -256,11 +257,14 @@
     <button type="button" id="copy" class="outline" data-en="Copy">复制清单</button>
     <button type="button" id="print" class="outline" data-en="Print">打印</button>
     <button type="button" id="export" class="primary"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Export CSV">导出 CSV</span></button>
+    <!-- ONLINE_BUTTON -->
   </div>
 </dialog>
+<!-- ONLINE_CONFIRM -->
 <div id="printout"></div>
 <div id="message" role="status" aria-live="polite" hidden></div>
 <script src="station.js"></script>
+<!-- ONLINE_SCRIPT -->
 <script src="app.js"></script>
 </body>
 </html>

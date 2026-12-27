@@ -1,0 +1,61 @@
+import admin from '../admin/index.html?raw';
+import script from '../admin/app.js?raw';
+import styles from '../admin/style.css?raw';
+import {fail,json,Problem} from './common.mjs';
+import {manage} from './manager.mjs';
+import {receive} from './intake.mjs';
+import {maintain} from './notify.mjs';
+
+const pages=new Map([
+  ['/admin/',[admin,'text/html']],
+  ['/admin/app.js',[script,'text/javascript']],
+  ['/admin/style.css',[styles,'text/css']]
+]);
+function asset(body,type) {
+  return new Response(body,{headers:{
+    'content-type':type+'; charset=utf-8','cache-control':'private, no-store',
+    'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'",
+    'permissions-policy':'microphone=(), camera=(), geolocation=()',
+    'referrer-policy':'no-referrer','x-frame-options':'DENY','x-content-type-options':'nosniff',
+    'x-robots-tag':'noindex, nofollow, noarchive'
+  }});
+}
+export async function handler(request,env,ctx) {
+  const url=new URL(request.url);
+  const path=url.pathname,method=request.method;
+  const origin=request.headers.get('origin');
+  const publicForm=path==='/api/inquiries'&&origin===env.SHOP_ORIGIN;
+  const cors={'access-control-allow-origin':env.SHOP_ORIGIN,'vary':'Origin'};
+  let response;
+  try{
+    if(method==='GET'&&(path==='/'||path==='/admin')){return Response.redirect(url.origin+'/admin/',302);}
+    if(method==='GET'&&pages.has(path)){return asset(...pages.get(path));}
+    if(method==='GET'&&path==='/api/health'){return json({status:'ok',version:1});}
+    if(publicForm&&method==='OPTIONS'){
+      return new Response(null,{status:204,headers:{...cors,'access-control-allow-methods':'POST',
+        'access-control-allow-headers':'content-type','access-control-max-age':'600'}});
+    }
+    if(method!=='POST'){fail(404,'missing');}
+    if(path==='/api/inquiries'){
+      if(!publicForm){fail(403,'origin');}
+      response=await receive(request,env,ctx);
+    }else if(path.startsWith('/api/admin/')){
+      if(origin!==url.origin || request.headers.get('x-lisheng-console')!=='1'){fail(403,'origin');}
+      response=await manage(request,env,ctx,path.slice(11));
+    }else {fail(404,'missing');}
+  }catch(error){
+    if(error?.constructor===Problem){response=json({error:error.message},error.status);}
+    else{
+      console.error(JSON.stringify({event:'rfq_operation_failed',surface:publicForm?'intake':'manager'}));
+      response=json({error:'unavailable'},503);
+    }
+  }
+  if(publicForm){for(const [key,value] of Object.entries(cors)){response.headers.set(key,value);}}
+  return response;
+}
+export default {
+  fetch:handler,
+  async scheduled(_event,env,ctx){
+    ctx.waitUntil(maintain(env).catch(()=>console.error('rfq_maintenance_failed')));
+  }
+};

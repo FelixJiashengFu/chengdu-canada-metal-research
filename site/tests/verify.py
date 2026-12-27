@@ -99,9 +99,19 @@ def main():
     check_links(members,True)
     check_aggregates(public)
     check_aggregates(members)
+    assert 'company/submit.js' in public and 'company/submit.css' in public
+    assert 'id="consent" required type="checkbox"' in public['company/index.html']
+    assert 'id="send-inquiry"' in public['company/index.html']
+    assert '/api/inquiries' in public['company/submit.js']
+    assert not any('/submit.' in name or name.startswith('orders/') for name in members)
+    for token in ('/api/inquiries','/api/admin/','id="send-inquiry"','challenges.cloudflare.com'):
+        assert token not in members['company/index.html'],token
     assert len(PHOTOS)==24
     assert not (set(public) & {'library','research','guide','assets/search-index.js'})
     for key,payload in [('library/study-report.pdf',b'test'),('assets/search-index.js','test'),
+                        ('orders/admin/index.html','test'),('company/submit.js','SCT123TA-demo'),
+                        ('company/index.html','#setup=demo'),('company/submit.js','/api/admin/status'),
+                        ('company/submit.js','TURNSTILE_SECRET'),('orders/schema.sql','test'),
                         ('company/draft.json','test'),('company/index.html','<a href="private.xlsx">File</a>'),
                         ('index.html','ON-001'),('index.html','123456789012345678')]:
         check={**public,key:payload}

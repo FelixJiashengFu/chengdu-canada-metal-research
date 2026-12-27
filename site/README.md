@@ -50,4 +50,10 @@ GitHub Pages 当前只从专用 `gh-pages` 分支根目录发布。该分支不�
 - [公司站中文入口](https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/)
 - [公司站英文入口](https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/?lang=en)
 
-公司站的询价数据保留在标签页内。JSON 草稿用于恢复，CSV 用于交换，复制和打印供线下沟通。资料没有自动上传或发送功能。草稿保存在用户选择的本地位置，不应提交至仓库。
+## 询价入口
+
+公开公司站可直接打开[中文询价单](https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/#inquiry)或[英文询价单](https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/?lang=en#inquiry)。客户在清单中添加产品，进入确认页填写联系方式并同意用途后才能提交。提交成功会返回可复制的询价编号。验证服务不可用时，可返回清单复制后交给联系人。
+
+`overview.py` 仅在 `public` 构建中装配提交页、样式、脚本和联网限制。脚本只在指定的 GitHub Pages 路径启用。更改公开域名时需同时调整来源白名单、页面连接策略、Turnstile 域名和链接测试。客户资料、微信应用密钥、后台入口邀请和员工登录码不写入静态文件。服务配置见[后台说明](../orders/README.md)。
+
+成员版和单文件版均保留离线编辑。JSON 草稿用于恢复，CSV 用于交换，复制和打印供线下沟通。草稿保存在用户选择的本地位置，不应提交至仓库。

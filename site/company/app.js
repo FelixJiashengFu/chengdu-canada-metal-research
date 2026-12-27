@@ -103,6 +103,7 @@
     }
     byId('insert').disabled = rows.length >= maxLines;
     for (const id of ['copy','print','export']) byId(id).disabled = !rows.length;
+    if (byId('continue-submit')) byId('continue-submit').disabled = !rows.length;
   }
   function add(id,spec='') {
     if (rows.length >= maxLines) {notify(t('一份清单最多 100 行。','A list is limited to 100 lines.')); return false;}
@@ -266,6 +267,9 @@
   };
   const labels=()=>[t('项目名称','Project'),t('交货地点','Delivery location'),t('期望交期','Requested date'),t('其他要求','Other requirements')];
   const description=r=>(r.quantity||t('待定','TBD'))+' '+unitName(r.unit);
+  if(typeof installRequests==='function'){
+    installRequests({byId,make,t,list,ready,draft,product,description,notify,complete:()=>{dirty=false;}});
+  }
   function textList(){
     const d=draft();
     return [t('材料询价清单','Request for quotation'),...labels().map((label,i)=>label+'　'+(d.fields[i]||'—')),'',
