@@ -11,6 +11,7 @@ const stationPhotos = {
   },
   albums:[
     {
+      cover:1,
       title:['栏杆与扶手','Railings & handrails'],
       note:['玻璃栏板、楼梯扶手与无障碍坡道','Glass balustrades, stair rails and accessible ramps'],
       shots:[
@@ -71,8 +72,8 @@ const stationPhotos = {
         ['storage','3 29 1053 770','R11','不锈钢防汛备品柜','Stainless steel flood equipment cabinets'],
         ['flood','30 40 1160 768','R11','防汛备品存放区','Flood equipment storage area'],
         ['threshold','11 4 1000 286','R12','地面预留槽细节','Recessed floor channel'],
-        ['floor','438 4 423 248','R12','线性嵌槽','Linear floor joint'],
-        ['floor','872 4 442 248','R12','地面检修盖板','Flush access cover']
+        ['floor','438 4 392 248','R12','线性嵌槽','Linear floor joint'],
+        ['floor','872 4 390 248','R12','地面检修盖板','Flush access cover']
       ]
     }
   ]
@@ -84,7 +85,7 @@ function installGallery({byId,all,make,t,add,notify,product}) {
   const shots=albums.flatMap(album=>album.shots.map(([file,box,id,zh,en])=>({
     file,box,id,title:()=>t(zh,en),album
   })));
-  const featured=['stairs','desk','outdoor','braille'].map(file=>shots.find(p=>p.file===file));
+  const featured=['braille','stairs','outdoor'].map(file=>shots.find(p=>p.file===file));
   let heroIndex=0, current=0, set=shots;
   function picture(p,fit=false) {
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -98,7 +99,8 @@ function installGallery({byId,all,make,t,add,notify,product}) {
     if(fit){
       const [,,width,height]=p.box.split(' ').map(Number);
       svg.style.aspectRatio=width+'/'+height;
-      svg.style.width='min(100%, calc(var(--photo-height) * '+(width/height)+'))';
+      // Small source crops stop at 1.3x so they stay crisp.
+      svg.style.width='min(100%, '+Math.round(width*1.3)+'px, calc(var(--photo-height) * '+(width/height)+'))';
     }
     svg.append(img);
     return svg;
@@ -107,7 +109,7 @@ function installGallery({byId,all,make,t,add,notify,product}) {
     heroIndex=(heroIndex+shift+featured.length)%featured.length;
     const p=featured[heroIndex];
     byId('focal-photo').replaceChildren(picture(p));
-    byId('hero-index').textContent=String(heroIndex+1).padStart(2,'0');
+    byId('hero-index').textContent=(heroIndex+1)+' / '+featured.length;
     byId('hero-caption').textContent=p.title();
   }
   function showPhoto(shift=0) {
@@ -127,14 +129,16 @@ function installGallery({byId,all,make,t,add,notify,product}) {
     container.replaceChildren();
     for(const album of albums){
       const items=shots.filter(p=>p.album===album);
-      const card=make('button',undefined,'album');
+      // The first album leads the grid; cover picks the shot that holds up at that size.
+      const start=album.cover||0;
+      const card=make('button',undefined,album===albums[0]?'album lead':'album');
       card.type='button';card.setAttribute('aria-haspopup','dialog');
       const frame=make('span',undefined,'photo-frame');
-      frame.append(picture(items[0]),make('span',items.length+t(' 张',' photos'),'photo-count'));
+      frame.append(picture(items[start]));
       const line=make('span',undefined,'category-name');
-      line.append(make('strong',t(...album.title)),document.querySelector('.category-name .ic').cloneNode(true));
+      line.append(make('strong',t(...album.title)),make('span',items.length+t(' 张',' photos'),'photo-count'));
       card.append(frame,line,make('span',t(...album.note),'detail'));
-      card.onclick=()=>open(items);
+      card.onclick=()=>open(items,start);
       container.append(card);
     }
   }
