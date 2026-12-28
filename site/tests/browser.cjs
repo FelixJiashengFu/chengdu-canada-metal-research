@@ -187,16 +187,6 @@ async function details(p,width){
     for(let k=0;k<n;k++){await p.locator('#closeup-list button').nth(k).click();assert.equal(await p.locator('.dot[aria-pressed=true]').innerText(),String(k+1));}
   }
   assert.equal(points,22);
-  const fact=n=>p.locator('#estimate-result .facts dd').nth(n).innerText(),main=()=>p.locator('.est-main').innerText();
-  await p.locator('[data-tool=rail]').click();
-  await p.locator('#est-len').fill('3.6');await p.locator('#est-gap').fill('1.2');assert.match(await main(),/^4 /);
-  await p.locator('#est-len').fill('3.7');assert.match(await main(),/^5 /);assert.equal(await fact(1),'0.925 m');
-  await p.locator('[data-tool=glass]').click();
-  await p.locator('#est-w').fill('1500');await p.locator('#est-h').fill('3000');await p.locator('#est-th').fill('12');assert.match(await main(),/^135\.0 kg/);
-  await p.locator('[data-tool=tube]').click();
-  await p.locator('#est-a').fill('100');await p.locator('#est-b').fill('50');await p.locator('#est-th').fill('4');assert.equal(await main(),'8.92 kg/m');
-  await p.locator('#est-th').fill('25');assert(await p.locator('.est-error').isVisible());
-  await p.locator('#est-th').fill('4');await fit(p,'estimate '+width);
 }
 async function company(browser,url){
   for(const width of viewports){
@@ -213,16 +203,18 @@ async function company(browser,url){
     await p.locator('#sign-plaque').click();
     await p.locator('#plaque-frame[open]').waitFor();
     await p.keyboard.press('Escape');
-    assert.equal(await p.locator('.contact-lines a').getAttribute('href'),'tel:+14164573476');
+    assert.deepEqual(await p.locator('.contact-lines a').evaluateAll(els=>els.map(a=>[a.getAttribute('href'),a.querySelector('strong').textContent])),
+      [['tel:+8618200475850','+86 182 0047 5850'],['tel:+14164573476','+1 416 457 3476']]);
+    assert.equal(await p.locator('#estimate').count(),0);
     assert.equal(await p.locator('#wechat strong').textContent(),'18200475850');
     const card=await download(p,'#vcard');
-    assert(card.includes('TEL;TYPE=WORK,VOICE:+14164573476')&&card.includes('NOTE:WeChat 18200475850'));
+    assert(card.includes('TEL;TYPE=CELL,VOICE:+8618200475850')&&card.includes('TEL;TYPE=WORK,VOICE:+14164573476')&&card.includes('NOTE:WeChat 18200475850'));
     await p.locator('#view-card').click();
     await p.locator('#contact-card').evaluate(img=>img.decode());
     await fit(p,'Contact card '+width);
     const [png]=await Promise.all([p.waitForEvent('download'),p.locator('#download-card').click()]);
     assert.equal(png.suggestedFilename(),'立圣金属-微信名片.png');
-    assert.equal((await fs.stat(await png.path())).size,625353);
+    assert.equal((await fs.stat(await png.path())).size,(await fs.stat(resolve(__dirname,'../company/assets/contact.png'))).size);
     await p.keyboard.press('Escape');
     await p.locator('#hero-next').click();await p.locator('#hero-prev').click();
     await p.locator('#all-photos').click();

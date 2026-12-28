@@ -1,4 +1,4 @@
-/* Detail sheets, close-ups and estimates. Uses the colours and spacing already set in style.css and profile.css. */
+/* Detail sheets, close-ups and gallery tools. Uses the colours and spacing already set in style.css and profile.css. */
 .link{color:var(--copper);font-size:14px;font-weight:550;text-decoration:underline;text-underline-offset:4px;min-height:32px;padding:0}
 .link:hover{color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -42,7 +42,7 @@
 .sheet-photo svg,.sheet-hero svg{display:block;width:100%;height:100%;transition:transform .35s}
 .sheet-photo:hover svg,.sheet-hero:hover svg{transform:scale(1.04)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 24px;margin:0}
-#sheet .facts div,.estimate .facts div{display:block;border-top:2px solid var(--ink);padding:9px 0 0}
+#sheet .facts div{display:block;border-top:2px solid var(--ink);padding:9px 0 0}
 .facts dt{font-size:13px}
 .facts dd{font-size:18px;line-height:1.45;font-weight:550;font-variant-numeric:tabular-nums}
 .catalogue-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
@@ -98,8 +98,8 @@ progress::-moz-progress-bar{background:var(--accent)}
 .tender{margin-bottom:16px}
 
 /* Close-ups */
-#closeup .section-title,#estimate .section-title{margin-bottom:20px}
-#closeup-progress,.estimate-intro{font-size:14px;color:var(--soft);max-width:30em;text-wrap:balance}
+#closeup .section-title{margin-bottom:20px}
+#closeup-progress{font-size:14px;color:var(--soft);max-width:30em;text-wrap:balance}
 .closeup{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:clamp(24px,3.4vw,54px);margin-top:20px;align-items:start}
 #closeup-photo{position:relative;background:#26323b;width:100%;max-height:72vh}
 #closeup-photo>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -116,29 +116,6 @@ progress::-moz-progress-bar{background:var(--accent)}
 #closeup-list button:hover{color:var(--copper)}
 #closeup-list button[aria-pressed=true]{font-weight:600}
 #closeup-list button[aria-pressed=true] i{background:var(--accent);border-color:var(--accent);color:#fff}
-
-/* Estimates */
-.estimate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.62fr);gap:clamp(24px,4vw,64px);margin-top:22px;border-top:2px solid var(--ink);padding-top:24px;align-items:start}
-#estimate-fields{display:grid;gap:14px}
-.with-unit{position:relative;display:block;margin:0!important}
-.with-unit input{padding-right:46px;font-size:18px;font-variant-numeric:tabular-nums}
-.with-unit input[aria-invalid=true]{border-color:#b3261e;box-shadow:inset 0 0 0 1px #b3261e}
-.with-unit i{position:absolute;right:14px;top:50%;translate:0 -50%;font-style:normal;color:var(--soft);font-size:14px}
-#estimate-result{min-height:25em}
-#estimate-result>*+*{margin-top:18px}
-.est-main{display:block;font-size:clamp(34px,3.6vw,54px);line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.est-error{background:#fbeceb;padding:14px 18px;border-left:3px solid #b3261e}
-#estimate-result svg:not(.ic){display:block;width:100%;height:auto;max-height:210px;background:var(--tint)}
-#estimate-result .pane{fill:#a9cdd8;opacity:.55}
-#estimate-result .post{fill:#4d585e}
-#estimate-result .railing{stroke:#2b363c;stroke-width:6;stroke-linecap:round}
-#estimate-result .ground{stroke:#9ca6a9;stroke-width:2}
-#estimate-result text{font:13px var(--sans);fill:var(--soft)}
-.pandas{background:var(--tint);padding:14px 18px}
-.pandas>div{font-size:30px;line-height:1.3;min-height:1.3em}
-.pandas i{font-style:normal;display:inline-block;clip-path:inset(0 calc(100% - var(--share,100%)) 0 0)}
-.pandas b{font-size:18px;margin-left:8px}
-.pandas p{font-size:14px;color:var(--soft)}
 
 /* Gallery and list helpers */
 .gallery-tools{display:flex;align-items:center;gap:16px;padding:8px 28px;background:#1b2024;color:#fff}
@@ -166,15 +143,13 @@ progress::-moz-progress-bar{background:var(--accent)}
 #family-items .link{margin-top:4px}
 @media(hover:none){.dot{width:36px;height:36px;margin:-18px 0 0 -18px}}
 @media(max-width:940px){
-  .closeup,.estimate{grid-template-columns:minmax(0,1fr)}
+  .closeup{grid-template-columns:minmax(0,1fr)}
   #closeup-photo{max-height:none}
   #closeup-text{min-height:0}
-  #estimate-fields{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
-  #estimate-result{min-height:0}
 }
 @media(max-width:680px){
-  #closeup .section-title,#estimate .section-title{display:block}
-  #closeup-progress,.estimate-intro{margin-top:8px;font-size:13px}
+  #closeup .section-title{display:block}
+  #closeup-progress{margin-top:8px;font-size:13px}
   .dot{width:30px;height:30px;margin:-15px 0 0 -15px;font-size:13px;box-shadow:0 0 0 3px #ffffff59,0 1px 6px #0006}
   #closeup-photo{margin-inline:-5.87%;width:auto}
   .milestones{grid-auto-flow:row;gap:0;margin:14px 0}
@@ -196,7 +171,15 @@ progress::-moz-progress-bar{background:var(--accent)}
   #sheet-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
   #sheet-actions button{padding-inline:8px;text-align:center;white-space:normal}
   .chip,.filter-chip{font-size:13px;padding-inline:11px}
-  .estimate{padding-top:18px}
 }
-@media print{#closeup,#estimate,.tender,.pick-more{display:none!important}}
+/* Phone numbers for China and North America line up in both languages. */
+.contact-lines strong{white-space:nowrap}
+.contact-lines small{text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+html[lang^=en] .contact-lines>:is(a,button)>span{flex:none;width:7.2em}
+@media(max-width:360px){
+  .contact-lines>:is(a,button){gap:6px}
+  .contact-lines strong{font-size:16px}
+  .contact-lines>:is(a,button)>span{font-size:13px}
+}
+@media print{#closeup,.tender,.pick-more{display:none!important}}
 #sheet-body .text-link,#closeup-text .text-link{white-space:normal;text-align:left;justify-content:flex-start}

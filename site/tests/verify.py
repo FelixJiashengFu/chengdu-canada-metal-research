@@ -36,7 +36,7 @@ class Document(HTMLParser):
                 assert tag=='a', ('non-local resource',url)
                 self.external.add(urlsplit(url).hostname)
             elif url.startswith('tel:'):
-                assert url=='tel:+14164573476'
+                assert url in ('tel:+8618200475850','tel:+14164573476'),url
             else: self.links.append(url)
 
 

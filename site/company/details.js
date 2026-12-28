@@ -88,7 +88,6 @@ function installDetails({byId:$,all,make,t,add,notify,product,materials,projects
         const rules=note.std.map(key=>{const div=make('div');div.append(make('p',say(codeNotes[key].text)),cite(codeNotes[key].refs));return div;});
         body.append(block(t('标准与依据','Codes and sources'),...rules,make('p',t('摘自公开页面，供核对图纸时参考。实际要求以项目设计和当地主管部门为准。','Read from public pages to help compare drawings. The project design and local authority govern.'),'sheet-fine')));
       }
-      if(note.tool)body.append(button(t('用算量工具估重量','Estimate the weight'),'text-link',()=>{sheet.close();showTool(note.tool);$('estimate').scrollIntoView();}));
       const used=projects.filter(row=>row[7].split(' ').includes(id));
       if(used.length)body.append(block(t('列有同类产品的工程','Projects listing this type'),list(used.map(row=>button(t(row[2],row[3]),'link',()=>openProject(row[0]))),'plain')));
       const near=materials.filter(m=>m.group===item.group&&m.id!==id).slice(0,4);
@@ -251,90 +250,6 @@ function installDetails({byId:$,all,make,t,add,notify,product,materials,projects
     const n=closeUps[view].points.length;e.preventDefault();showPoint((point+(e.key==='ArrowRight'?1:-1)+n)%n,true);
   });
 
-  // Quantity helpers. Geometry and density only, with the assumptions printed beside each answer.
-  let tool='rail';
-  const tools={
-    rail:{fields:[['len','总长','Total length','m',12,.5,500],['gap','立柱最大间距','Maximum post spacing','m',1.2,.3,3],['high','栏杆高度','Rail height','mm',1100,300,2000]],
-      solve({len,gap,high}){
-        const bays=Math.max(1,Math.ceil(len/gap-1e-9)),step=len/bays,area=len*high/1000;
-        return {main:t((bays+1)+' 根立柱',(bays+1)+' posts'),rows:[[t('分成','Bays'),t(bays+' 跨',String(bays))],[t('实际间距','Actual spacing'),step.toFixed(3)+' m'],[t('立面面积','Elevation area'),area.toFixed(2)+' m²']],
-          note:high<1070?t('低于两国条文中常见的 1,070–1,100 mm。用在临空处时请先问设计单位。','Below the 1,070–1,100 mm found in both countries’ codes. Ask the designer before using it at a drop.'):t('按直线段、两端都有立柱计算。转角、门口和扶手延伸段另加，结构强度由设计单位复核。','Assumes one straight run with a post at each end. Add for corners, gates and extensions. Strength is for the designer to check.'),
-          spec:t('总长 '+len+' m，高 '+high+' mm，约 '+(bays+1)+' 根立柱，间距 '+step.toFixed(2)+' m','Length '+len+' m, height '+high+' mm, about '+(bays+1)+' posts at '+step.toFixed(2)+' m'),id:'R1',qty:len,unit:'m',draw:railDrawing(len,high,bays)};
-      }},
-    glass:{fields:[['w','宽','Width','mm',1500,100,6000],['h','高','Height','mm',1100,100,6000],['th','玻璃总厚','Total glass thickness','mm',12,3,60],['n','片数','Panes','',10,1,5000,1]],
-      solve({w,h,th,n}){
-        const area=w*h/1e6,one=area*th*2.5,all=one*n;
-        return {main:one.toFixed(1)+t(' kg / 片',' kg each'),rows:[[t('单片面积','Area per pane'),area.toFixed(3)+' m²'],[t('合计面积','Total area'),(area*n).toFixed(2)+' m²'],[t('合计重量','Total weight'),weight(all)]],
-          note:t('按每毫米厚 2.5 kg/m² 计算，夹胶片重量很小，未计入。例如 6+6 夹胶玻璃的总厚填 12。','Uses 2.5 kg/m² per millimetre. The interlayer is light and left out. For 6+6 laminated glass, enter 12.'),
-          spec:t('宽 '+w+' × 高 '+h+' mm，玻璃总厚 '+th+' mm，共 '+n+' 片',w+' × '+h+' mm, '+th+' mm glass in total, '+n+' panes'),id:'M4',qty:+(area*n).toFixed(3),unit:'m²',draw:pandas(one,t('单片','One pane')),fun:one};
-      }},
-    tube:{fields:[['a','截面宽','Width','mm',100,10,600],['b','截面高','Depth','mm',50,10,600],['th','壁厚','Wall thickness','mm',4,.5,30],['len','每根长度','Length each','m',6,.1,24],['n','根数','Pieces','',20,1,5000,1]],
-      check:({a,b,th})=>th*2<Math.min(a,b)||t('壁厚的两倍要小于截面的短边。','Twice the wall thickness must be less than the shorter side.'),
-      solve({a,b,th,len,n}){
-        const metre=(a*b-(a-2*th)*(b-2*th))*7850/1e6,one=metre*len;
-        return {main:metre.toFixed(2)+' kg/m',rows:[[t('单根重量','Weight each'),one.toFixed(1)+' kg'],[t('总长','Total length'),(len*n).toFixed(1)+' m'],[t('合计重量','Total weight'),weight(one*n)]],
-          note:t('按钢密度 7,850 kg/m³ 和直角截面计算。实际圆角管略轻，结算以检尺或过磅为准。','Uses 7,850 kg/m³ and square corners. Real tubes with rounded corners weigh slightly less. Settle on measured or scale weight.'),
-          spec:t('矩管 '+a+'×'+b+'×'+th+' mm，每根 '+len+' m，共 '+n+' 根','Tube '+a+'×'+b+'×'+th+' mm, '+len+' m each, '+n+' pieces'),id:'M2',qty:+(one*n/1000).toFixed(3),unit:'t',draw:pandas(one*n,t('合计','Total'))};
-      }}
-  };
-  const values={rail:{},glass:{},tube:{}};
-  const weight=kg=>kg>=1000?(kg/1000).toFixed(2)+' t':kg.toFixed(1)+' kg';
-  const svgNode=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-  function railDrawing(len,high,bays){
-    const shown=Math.min(bays,24),w=640,h=190,svg=svgNode('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':t('栏杆立面示意','Railing elevation')});
-    const step=(w-40)/shown,rise=48+Math.max(0,Math.min(1,(high-300)/1700))*92,base=h-24,top=base-rise;
-    for(let i=0;i<shown;i++)svg.append(svgNode('rect',{x:20+i*step+6,y:top+13,width:Math.max(2,step-12),height:Math.max(8,rise-22),class:'pane'}));
-    for(let i=0;i<=shown;i++)svg.append(svgNode('rect',{x:20+i*step-2.5,y:top,width:5,height:rise,class:'post'}));
-    svg.append(svgNode('line',{x1:12,x2:w-12,y1:top,y2:top,class:'railing'}),svgNode('line',{x1:0,x2:w,y1:base,y2:base,class:'ground'}));
-    const label=svgNode('text',{x:w/2,y:h-5,'text-anchor':'middle'});label.textContent=bays>shown?t('图中只画前 '+shown+' 跨','First '+shown+' bays shown'):t('示意图，高度比例已放大','Sketch, height exaggerated');svg.append(label);
-    return svg;
-  }
-  // A friendly scale: an adult giant panda is taken as 100 kg.
-  function pandas(kg,label){
-    const count=kg/100,box=make('div',undefined,'pandas'),row=make('div');
-    const whole=Math.min(12,Math.floor(count)),part=count-Math.floor(count);
-    row.setAttribute('aria-hidden','true');
-    const face=share=>{const s=make('i','🐼');s.style.setProperty('--share',share*100+'%');return s;};
-    for(let i=0;i<whole;i++)row.append(face(1));
-    if(whole<12&&(part>.04||!whole))row.append(face(Math.max(.08,part)));
-    if(count>12)row.append(make('b','×'+Math.round(count).toLocaleString('en-CA')));
-    box.append(row,make('p',label+t('约等于 ',' is about ')+(count<10?count.toFixed(1):Math.round(count).toLocaleString('en-CA'))+t(' 只大熊猫，按每只 100 kg 计。',' giant pandas at 100 kg each.')));
-    return box;
-  }
-  function calculate(){
-    const spec=tools[tool],data={},out=$('estimate-result');let bad='';
-    for(const [key,zh,en,unit,start,min,max,whole] of spec.fields){
-      const input=$('est-'+key),n=Number(input.value);values[tool][key]=input.value;
-      const wrong=input.value.trim()===''||!Number.isFinite(n)||n<min||n>max||Boolean(whole&&!Number.isInteger(n));
-      input.setAttribute('aria-invalid',String(wrong));
-      if(wrong&&!bad)bad=t(zh+'请填 '+min+' 到 '+max+(whole?' 之间的整数':' 之间的数')+(unit?'，单位 '+unit:'')+'。',en+': enter a '+(whole?'whole number':'number')+' from '+min+' to '+max+(unit?' '+unit:'')+'.');
-      data[key]=n;
-    }
-    if(!bad&&spec.check){const ok=spec.check(data);if(ok!==true)bad=ok;}
-    out.replaceChildren();
-    if(bad){out.append(make('p',bad,'est-error'));return;}
-    const r=spec.solve(data),facts=make('dl',undefined,'facts');
-    for(const [k,v] of r.rows){const d=make('div');d.append(make('dt',k),make('dd',v));facts.append(d);}
-    const put=button(t('把结果写进询价清单','Put this in my RFQ list'),'primary',()=>{
-      if(add(r.id,r.spec,r.qty>0?String(r.qty):'',r.unit)){weldSparks(put);notify(product(r.id).name()+t('已连同数量加入清单',' added with quantity'));}
-    });
-    out.append(make('strong',r.main,'est-main'),facts,r.draw,make('p',r.note,'sheet-fine'),put);
-  }
-  function showTool(name){
-    tool=name;all('#estimate-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===name)));
-    $('estimate-fields').replaceChildren(...tools[name].fields.map(([key,zh,en,unit,start,min,max,whole])=>{
-      const label=make('label'),input=make('input'),wrap=make('span',undefined,'with-unit');
-      input.id='est-'+key;input.type='text';input.inputMode=whole?'numeric':'decimal';input.autocomplete='off';input.maxLength=8;input.value=values[name][key]??start;
-      input.oninput=calculate;wrap.append(input,make('i',unit));label.append(make('span',t(zh,en)),wrap);return label;
-    }));
-    calculate();
-  }
-  function drawTools(){
-    $('estimate-tabs').replaceChildren(...[['rail','栏杆分跨','Railing bays'],['glass','玻璃重量','Glass weight'],['tube','矩管重量','Tube weight']].map(([key,zh,en])=>{
-      const b=button(t(zh,en),'filter-chip',()=>showTool(key));b.dataset.tool=key;return b;
-    }));
-    showTool(tool);
-  }
   $('choose-another').onclick=()=>openCatalogue();
-  return {openProduct,openProject,openCatalogue,refresh(){drawCloseUps();drawTools();if(sheet.open&&redraw)present(redraw,{keep:true});}};
+  return {openProduct,openProject,openCatalogue,refresh(){drawCloseUps();if(sheet.open&&redraw)present(redraw,{keep:true});}};
 }

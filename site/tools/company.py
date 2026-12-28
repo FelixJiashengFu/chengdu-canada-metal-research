@@ -7,8 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / 'company'
 CARDS = {
-    'contact':'890bf2cb2eea96742b618aa518e7a782b8fa793acb46b6642cf3e3af9d6f5b76',
-    'contact-en':'69f4525caca6df47920f191b20fe7fc2f5c44c425a13cc9a2cdbaecee800a493',
+    'contact':'05c75ab72da5d92024ea2bb0734b327858ddf08e237a7e04867f956205a923a8',
+    'contact-en':'94edef2f6c1db28298bcdadd71039e4124a7580c5c31802f0da30738b236640c',
 }
 LEGACY_PHOTOS = (
     'rail-joint canopy portal-face portal seat seat-front guard flood storage threshold '
