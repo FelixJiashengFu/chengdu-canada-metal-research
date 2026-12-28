@@ -83,15 +83,15 @@
   </section>
   <nav class="metrics" aria-label="研究规模" data-label="Survey coverage">
     <div class="wrap totals">
-      <a href="#provinces">@ICON_MAP@<span><b>6</b><span data-en="Provinces">覆盖省份</span></span></a>
-      <a href="#provinces">@ICON_FIRM@<span><b>@RECORDS@</b><span data-en="Regional profiles">分省企业档案</span></span></a>
-      <a href="#topics">@ICON_LIST@<span><b>@CHECKS@</b><span data-en="Project checks">工程检查项</span></span></a>
-      <a href="#members">@ICON_DOCS@<span><b>@REFERENCES@</b><span data-en="Source entries">来源索引条目</span></span></a>
+      <a href="#provinces"><span><b>6</b><span data-en="Provinces">覆盖省份</span></span></a>
+      <a href="#provinces"><span><b>@RECORDS@</b><span data-en="Regional profiles">分省企业档案</span></span></a>
+      <a href="#topics"><span><b>@CHECKS@</b><span data-en="Project checks">工程检查项</span></span></a>
+      <a href="#members"><span><b>@REFERENCES@</b><span data-en="Source entries">来源索引条目</span></span></a>
     </div>
   </nav>
-  <section id="provinces" class="wrap chapter territory">
+  <section id="provinces" class="chapter territory"><div class="wrap">
     <div class="heading">
-      <div><p class="label" lang="en">Regional overview</p><h2 data-en="Profiles by province">六省企业分布</h2></div>
+      <h2 data-en="Profiles by province">六省企业分布</h2>
       <label class="sector-label"><span data-en="Sector">业务方向</span><select id="business" aria-label="业务方向" data-label="Business sector">
         <option value="" data-en="All sectors">全部业务方向</option>
         <option value="G" data-en="Façades &amp; windows">幕墙与门窗</option>
@@ -118,33 +118,30 @@
       <div class="mix-heading"><h3 id="mix-name"></h3><button type="button" id="close-mix" aria-label="收起省份详情" data-label="Close provincial details">@ICON_CLOSE@</button></div>
       <div id="breakdown"></div>
     </div>
-  </section>
-  <section id="topics" class="panel">
-    <div class="wrap chapter">
-      <div class="heading">
-        <div><p class="label" lang="en">Research topics</p><h2 data-en="Research scope">研究专题</h2></div>
-        <a class="go" href="company/" data-company><span data-en="Visit Lisheng">走进立圣金属</span> @ICON_NE@</a>
-      </div>
-      <div class="stories">
-        <article>
-          <img width="2172" height="724" src="assets/profiles.webp" alt="" loading="lazy">
-          <h3 data-en="Procurement and material comparison">企业采购与材料对照</h3>
-          <p data-en="The seven material lines in a Chengdu tender provide a basis for comparing façade systems, components and processing. Documented product similarity does not establish a business relationship.">从成都西江河项目的七类材料入手，区分整套幕墙系统、单项材料和加工服务。企业按公开的产品资料对照，未据此认定合作关系。</p>
-        </article>
-        <article>
-          <img width="2172" height="724" src="assets/welding.webp" alt="" loading="lazy">
-          <h3 data-en="Canadian contracting and trade qualifications">工程承包与焊工准入</h3>
-          <p data-en="A 17-chapter guide connects business registration, bids and contracts with welder qualifications, site entry and project finance. Each project needs its own local review.">手册按工程推进顺序分为 17 章，涵盖公司设立、投标签约、焊工资格、进场和资金测算。实际办理前需按项目所在地复核。</p>
-        </article>
-      </div>
+  </div></section>
+  <section id="topics" class="chapter">
+    <div class="wrap heading">
+      <h2 data-en="Research scope">研究专题</h2>
+      <a class="go" href="company/" data-company><span data-en="Visit Lisheng">走进立圣金属</span> @ICON_NE@</a>
+    </div>
+    <div class="stories">
+      <article>
+        <img width="2172" height="724" src="assets/profiles.webp" alt="" loading="lazy">
+        <h3 data-en="Procurement and material comparison">企业采购与材料对照</h3>
+        <p data-en="The seven material lines in a Chengdu tender provide a basis for comparing façade systems, components and processing. Documented product similarity does not establish a business relationship.">从成都西江河项目的七类材料入手，区分整套幕墙系统、单项材料和加工服务。企业按公开的产品资料对照，未据此认定合作关系。</p>
+      </article>
+      <article>
+        <img width="2172" height="724" src="assets/welding.webp" alt="" loading="lazy">
+        <h3 data-en="Canadian contracting and trade qualifications">工程承包与焊工准入</h3>
+        <p data-en="A 17-chapter guide connects business registration, bids and contracts with welder qualifications, site entry and project finance. Each project needs its own local review.">手册按工程推进顺序分为 17 章，涵盖公司设立、投标签约、焊工资格、进场和资金测算。实际办理前需按项目所在地复核。</p>
+      </article>
     </div>
   </section>
-  <section class="wrap access" id="members">
-    <div><h2>@ICON_LOCK@<span data-en="Member resources">成员资料</span></h2>
-      <p data-en="The full report, company directory and checklists are available to members of the private GitHub repository. Sign in with an authorized account.">完整报告、企业名录和核查清单仅供私有仓库成员访问。请使用已有权限的 GitHub 账号登录。</p>
-    </div>
+  <section class="access" id="members"><div class="wrap">
+    <h2>@ICON_LOCK@<span data-en="Member resources">成员资料</span></h2>
+    <p data-en="The full report, company directory and checklists are available to members of the private GitHub repository. Sign in with an authorized account.">完整报告、企业名录和核查清单仅供私有仓库成员访问。请使用已有权限的 GitHub 账号登录。</p>
     <a class="btn" href="@REPO@" target="_blank" rel="noreferrer noopener"><span data-en="Open repository">进入私有仓库</span>@ICON_NE@</a>
-  </section>
+  </div></section>
 </main>
 <footer>
   <div class="wrap base">

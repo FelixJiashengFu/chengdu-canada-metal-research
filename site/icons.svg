@@ -15,21 +15,5 @@
     <symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8m-8 5h.01m4 0h.01m4 0h.01M8 15h.01m4 0h.01M16 15v3m-8 0h.01m4 0h.01"/></symbol>
     <symbol id="clip" viewBox="0 0 24 24"><path d="M8 5H4v17h16V5h-4M8 3h8v4H8zM8 12l3 3 5-5"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M3 15v5h18v-5m-9-13v13m-5-5 5 5 5-5"/></symbol>
-    <symbol id="map" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M13 11 4 15v28l13-5 14 5 13-5V10l-9 4M17 25v13m14-10v15"/>
-      <path class="accent" d="M33 13c0 6.4-9 16-9 16s-9-9.6-9-16a9 9 0 1 1 18 0Z"/><circle class="accent" cx="24" cy="13" r="3.3"/></g>
-    </symbol>
-    <symbol id="firm" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M3 43h42M7 43V13l20-8v38M27 18l14 5v20M13 18v2m7-5v2m-7 9v2m7-5v2m-7 9v2m7-5v2"/>
-      <path class="accent" d="M33 27h2m-2 5h2m-2 5h2"/></g>
-    </symbol>
-    <symbol id="list" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M15 8H9q-2 0-2 2v31q0 2 2 2h28q2 0 2-2V10q0-2-2-2h-6M18 5h11v7H18zM24 19h8m-8 7h8m-8 7h8"/>
-      <path class="accent" d="m13 19 2 2 4-5m-6 10 2 2 4-5m-6 10 2 2 4-5"/></g>
-    </symbol>
-    <symbol id="docs" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M13 38V5h19l9 9v24H13ZM31 5v10h10M7 11v33h28M20 26h14m-14 5h9"/>
-      <path class="accent" d="M20 20h14"/></g>
-    </symbol>
   </defs>
 </svg>

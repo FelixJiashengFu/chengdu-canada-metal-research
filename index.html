@@ -32,22 +32,6 @@
     <symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8m-8 5h.01m4 0h.01m4 0h.01M8 15h.01m4 0h.01M16 15v3m-8 0h.01m4 0h.01"/></symbol>
     <symbol id="clip" viewBox="0 0 24 24"><path d="M8 5H4v17h16V5h-4M8 3h8v4H8zM8 12l3 3 5-5"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M3 15v5h18v-5m-9-13v13m-5-5 5 5 5-5"/></symbol>
-    <symbol id="map" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M13 11 4 15v28l13-5 14 5 13-5V10l-9 4M17 25v13m14-10v15"/>
-      <path class="accent" d="M33 13c0 6.4-9 16-9 16s-9-9.6-9-16a9 9 0 1 1 18 0Z"/><circle class="accent" cx="24" cy="13" r="3.3"/></g>
-    </symbol>
-    <symbol id="firm" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M3 43h42M7 43V13l20-8v38M27 18l14 5v20M13 18v2m7-5v2m-7 9v2m7-5v2m-7 9v2m7-5v2"/>
-      <path class="accent" d="M33 27h2m-2 5h2m-2 5h2"/></g>
-    </symbol>
-    <symbol id="list" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M15 8H9q-2 0-2 2v31q0 2 2 2h28q2 0 2-2V10q0-2-2-2h-6M18 5h11v7H18zM24 19h8m-8 7h8m-8 7h8"/>
-      <path class="accent" d="m13 19 2 2 4-5m-6 10 2 2 4-5m-6 10 2 2 4-5"/></g>
-    </symbol>
-    <symbol id="docs" viewBox="0 0 48 48">
-      <g stroke-width="2.2"><path d="M13 38V5h19l9 9v24H13ZM31 5v10h10M7 11v33h28M20 26h14m-14 5h9"/>
-      <path class="accent" d="M20 20h14"/></g>
-    </symbol>
   </defs>
 </svg>
 
@@ -117,15 +101,15 @@
   </section>
   <nav class="metrics" aria-label="研究数据与工具快捷入口">
     <div class="wrap totals">
-      <a href="#provinces"><svg class="ic" aria-hidden="true"><use href="#map"/></svg><span><b>6</b>覆盖省份</span></a>
-      <a href="site/generated/research.html#directory"><svg class="ic" aria-hidden="true"><use href="#firm"/></svg><span><b>400</b>分省企业档案</span></a>
-      <a href="site/generated/guide.html#tasks"><svg class="ic" aria-hidden="true"><use href="#list"/></svg><span><b>208</b>工程检查项</span></a>
-      <a href="#references"><svg class="ic" aria-hidden="true"><use href="#docs"/></svg><span><b>1,636</b>来源索引条目</span></a>
+      <a href="#provinces"><span><b>6</b>覆盖省份</span></a>
+      <a href="site/generated/research.html#directory"><span><b>400</b>分省企业档案</span></a>
+      <a href="site/generated/guide.html#tasks"><span><b>208</b>工程检查项</span></a>
+      <a href="#references"><span><b>1,636</b>来源索引条目</span></a>
     </div>
   </nav>
   <section id="provinces" class="wrap chapter territory" aria-labelledby="regions-heading">
     <div class="heading">
-      <div><p class="label" lang="en">Regional directory</p><h2 id="regions-heading">六省企业分布</h2></div>
+      <h2 id="regions-heading">六省企业分布</h2>
       <a href="site/generated/research.html#directory" class="go">完整企业名录 <svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
     </div>
     <div class="distribution">
@@ -149,7 +133,7 @@
   <section id="procurement" class="panel" aria-labelledby="product-heading">
     <div class="wrap chapter">
       <div class="heading">
-        <div><p class="label" lang="en">Procurement</p><h2 id="product-heading">立圣采购与产品对照</h2></div>
+        <h2 id="product-heading">立圣采购与产品对照</h2>
         <a class="go" href="site/generated/research.html#mapping">对照方法 <svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
       </div>
       <div class="procurement">
@@ -175,7 +159,7 @@
   </section>
   <section id="handbook" class="wrap chapter">
     <div class="heading">
-      <div><p class="label" lang="en">Field guide</p><h2>工程承包与焊工准入</h2></div>
+      <h2>工程承包与焊工准入</h2>
       <a class="go" href="site/generated/guide.html">阅读手册 <svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
     </div>
     <div class="manual">
@@ -191,12 +175,12 @@
   <section class="panel" id="library" aria-labelledby="library-title">
     <div class="wrap chapter">
       <div class="heading">
-        <div><p class="label" lang="en">Library</p><h2 id="library-title">资料下载</h2></div>
+        <h2 id="library-title">资料下载</h2>
         <span class="published">资料基准日　2026.12.27 UTC</span>
       </div>
-      <div class="files"><a class="file" href="research/lisheng-eastern-canada-20261227/pdf/report.pdf" download="立圣与六省研究报告.pdf"><span class="type pdf">PDF</span><span><strong>立圣与六省研究报告</strong><em>43 页 · 正文与证据索引 · 1.2 MB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/pdf/complete-checklist.pdf" download="完整企业核查册.pdf"><span class="type pdf">PDF</span><span><strong>完整企业核查册</strong><em>592 页 · 含可勾选的公司档案 · 16.9 MB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/research.xlsx" download="企业研究工作簿.xlsx"><span class="type xlsx">XLSX</span><span><strong>企业研究工作簿</strong><em>按档案编号切换企业 · 592 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/companies.csv" download="六省企业名录.csv"><span class="type csv">CSV</span><span><strong>六省企业名录</strong><em>分省记录与证据状态 · 372 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/matrix-wide.csv" download="十项产品对照表.csv"><span class="type csv">CSV</span><span><strong>十项产品对照表</strong><em>每家一行 · 同类、部分、未核 · 98 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/checklist.csv" download="工程执行检查表.csv"><span class="type csv">CSV</span><span><strong>工程执行检查表</strong><em>责任方、材料与放行凭证 · 49 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a></div>
+      <div class="files"><a class="file" href="research/lisheng-eastern-canada-20261227/pdf/report.pdf" download="立圣与六省研究报告.pdf"><span class="type pdf">PDF</span><span><strong>立圣与六省研究报告</strong><em>43 页 · 正文与证据索引 · 1.2 MB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/pdf/complete-checklist.pdf" download="完整企业核查册.pdf"><span class="type pdf">PDF</span><span><strong>完整企业核查册</strong><em>592 页 · 含可勾选的公司档案 · 16.9 MB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/research.xlsx" download="企业研究工作簿.xlsx"><span class="type xlsx">XLSX</span><span><strong>企业研究工作簿</strong><em>按档案编号切换企业 · 592 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/companies.csv" download="六省企业名录.csv"><span class="type csv">CSV</span><span><strong>六省企业名录</strong><em>分省记录与证据状态 · 372 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/matrix-wide.csv" download="十项产品对照表.csv"><span class="type csv">CSV</span><span><strong>十项产品对照表</strong><em>每家一行 · 同类、部分、未核 · 98 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/checklist.csv" download="工程执行检查表.csv"><span class="type csv">CSV</span><span><strong>工程执行检查表</strong><em>责任方、材料与放行凭证 · 48 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a></div>
       <details class="more-files"><summary>更多数据表与空白台账 <svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
-        <div class="files"><a class="file" href="research/lisheng-eastern-canada-20261227/data/chengdu.csv" download="成都采购核对表.csv"><span class="type csv">CSV</span><span><strong>成都采购核对表</strong><em>企业身份与三项采购 · 14 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/checklist.csv" download="企业逐题核查表.csv"><span class="type csv">CSV</span><span><strong>企业逐题核查表</strong><em>每份档案 25 个问题 · 2.5 MB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/sources.csv" download="企业调查来源表.csv"><span class="type csv">CSV</span><span><strong>企业调查来源表</strong><em>企业、公告与数据入口 · 313 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/sources.csv" download="工程手册来源表.csv"><span class="type csv">CSV</span><span><strong>工程手册来源表</strong><em>文件名称、日期与链接 · 62 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/scenarios.csv" download="测算假设.csv"><span class="type csv">CSV</span><span><strong>测算假设</strong><em>三档项目条件 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/baseline.csv" download="测算结果.csv"><span class="type csv">CSV</span><span><strong>测算结果</strong><em>九种回款情景 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/cashflows.csv" download="模拟现金流水.csv"><span class="type csv">CSV</span><span><strong>模拟现金流水</strong><em>收支与留置金额 · 25 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/lmia-72106.csv" download="焊工 LMIA 统计.csv"><span class="type csv">CSV</span><span><strong>焊工 LMIA 统计</strong><em>2026 年第一、二季度 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/project.csv" download="项目放行台账.csv"><span class="type csv">CSV</span><span><strong>项目放行台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/worker.csv" download="人员资格台账.csv"><span class="type csv">CSV</span><span><strong>人员资格台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/variation.csv" download="变更索赔台账.csv"><span class="type csv">CSV</span><span><strong>变更索赔台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/collection.csv" download="收款追踪台账.csv"><span class="type csv">CSV</span><span><strong>收款追踪台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a></div>
+        <div class="files"><a class="file" href="research/lisheng-eastern-canada-20261227/data/chengdu.csv" download="成都采购核对表.csv"><span class="type csv">CSV</span><span><strong>成都采购核对表</strong><em>企业身份与三项采购 · 14 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/checklist.csv" download="企业逐题核查表.csv"><span class="type csv">CSV</span><span><strong>企业逐题核查表</strong><em>每份档案 25 个问题 · 2.5 MB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="research/lisheng-eastern-canada-20261227/data/sources.csv" download="企业调查来源表.csv"><span class="type csv">CSV</span><span><strong>企业调查来源表</strong><em>企业、公告与数据入口 · 313 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/sources.csv" download="工程手册来源表.csv"><span class="type csv">CSV</span><span><strong>工程手册来源表</strong><em>文件名称、日期与链接 · 61 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/scenarios.csv" download="测算假设.csv"><span class="type csv">CSV</span><span><strong>测算假设</strong><em>三档项目条件 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/baseline.csv" download="测算结果.csv"><span class="type csv">CSV</span><span><strong>测算结果</strong><em>九种回款情景 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/cashflows.csv" download="模拟现金流水.csv"><span class="type csv">CSV</span><span><strong>模拟现金流水</strong><em>收支与留置金额 · 24 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/data/lmia-72106.csv" download="焊工 LMIA 统计.csv"><span class="type csv">CSV</span><span><strong>焊工 LMIA 统计</strong><em>2026 年第一、二季度 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/project.csv" download="项目放行台账.csv"><span class="type csv">CSV</span><span><strong>项目放行台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/worker.csv" download="人员资格台账.csv"><span class="type csv">CSV</span><span><strong>人员资格台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/variation.csv" download="变更索赔台账.csv"><span class="type csv">CSV</span><span><strong>变更索赔台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a><a class="file" href="canada-construction-entry/templates/collection.csv" download="收款追踪台账.csv"><span class="type csv">CSV</span><span><strong>收款追踪台账</strong><em>空白模板 · 1 KB</em></span><svg class="ic" aria-hidden="true"><use href="#download"/></svg></a></div>
       </details>
       <div id="references">
         <h3>查阅来源</h3>
