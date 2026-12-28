@@ -111,7 +111,8 @@ const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.web
      const en=[390,1024].includes(width);
      await page.setViewportSize({width,height:width<700?840:960});
      await page.goto(web+base+(en?'?lang=en':''));
-     await page.locator('#all-photos').click();
+     // The first architectural photo is a WeChat enquiry. Pick an online railing for checkout.
+     await page.locator('#albums .album').first().click();
      await page.locator('#add-photo').click();
      await page.locator('#gallery [data-open-list]').click();
      await page.locator('#project').fill('Project '+width);

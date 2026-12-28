@@ -6,15 +6,17 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
-  <meta name="theme-color" content="#f5f7f8">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="description" content="成都立圣金属结构有限公司，承接轨道交通、写字楼、商场、工厂及住宅园区的不锈钢构件、玻璃护栏、门窗系统供货与安装。">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="立圣金属 · 栏杆扶手、站厅设施、金属门窗及幕墙材料。浏览产品实景，按图纸整理询价清单。">
-  <meta property="og:image" content="https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/assets/contact.png">
-  <meta name="description" content="成都立圣金属结构有限公司 · 轨道交通设施与建筑金属制品。浏览不锈钢栏杆、扶手、客服中心、站内设施与工程材料，查询公司资质并联系业务人员。">
-  <title>立圣金属 · 成都立圣金属结构有限公司</title>
+  <meta property="og:description" content="查看立圣金属的工程实拍、门窗及护栏产品，按项目清单询价。">
+  <meta property="og:image" content="https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/assets/works/storefront.webp">
+  <title>立圣金属 · 不锈钢工程与门窗系统</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="station.css">
+  <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="works.css">
 </head>
 <body id="top">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -32,6 +34,13 @@
   <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
   <symbol id="zoom" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
   <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 32 32"><rect x="6" y="3" width="20" height="22" rx="5"/><path d="M6 9h20M6 17h20M16 9v8M10 21h2m8 0h2M12 25l-4 4m12-4 4 4M14 6h4"/></symbol>
+  <symbol id="i-office" viewBox="0 0 32 32"><path d="M3 28h26M6 28V8l13-5v25m0-17 7 2v15M10 11h1m3-1h1m-5 6h1m3-1h1m-5 6h1m3-1h1M22 17h1m-1 4h1"/></symbol>
+  <symbol id="i-retail" viewBox="0 0 32 32"><path d="M5 14v14h22V14M3 12l3-7h20l3 7M3 12h26M3 12a3.25 3.25 0 0 0 6.5 0 3.25 3.25 0 0 0 6.5 0 3.25 3.25 0 0 0 6.5 0 3.25 3.25 0 0 0 6.5 0M9.5 12 11 5m5 7V5m6.5 7L21 5M10 28v-9h6v9m4-9h3v4h-3z"/></symbol>
+  <symbol id="i-plant" viewBox="0 0 32 32"><path d="M3 28V4h5l1 12 9-6v6l10-6v18zM8 21h2m5 0h2m5 0h2M3 8h5"/></symbol>
+  <symbol id="i-homes" viewBox="0 0 32 32"><path d="M3 17 13 8l10 9M6 15v13h14V15M11 28v-8h4v8M17 9V4h10v24h-3m-3-19h2m-2 4h2"/></symbol>
 </defs></svg>
 <a class="skip" href="#main" data-en="Skip to content">跳到正文</a>
 <header class="mast">
@@ -39,10 +48,11 @@
     <a class="brand" href="#top" aria-label="立圣金属 Lisheng Metal"><img width="50" height="45" src="mark.svg" alt=""><span>立圣金属<small>LISHENG METAL</small></span></a>
     <nav id="navigation" aria-label="主导航" data-label="Main navigation">
       <a href="#top" aria-current="location" data-en="Home">首页</a>
+      <a href="#applications" data-en="Sectors">工程场景</a>
       <a href="#showcase" data-en="Products">产品实景</a>
+      <a href="#portfolio" data-en="Projects">工程项目</a>
       <a href="#materials" data-en="Materials">工程材料</a>
-      <a href="#projects" data-en="Projects">项目公示</a>
-      <a href="#about" data-en="About">企业资质</a>
+      <a href="#about" data-en="About">关于立圣</a>
       <a href="#contact" data-en="Contact">联系我们</a>
     </nav>
     <div class="tools">
@@ -54,40 +64,83 @@
 </header>
 <main id="main">
   <section class="hero" aria-labelledby="main-title">
-    <div class="wrap cover">
-      <div class="overline" data-en="Chengdu Lisheng Metal Structure Co., Ltd.">成都立圣金属结构有限公司</div>
-      <h1 id="main-title"><span data-en="Transit facilities">轨道交通设施</span><span data-en="&amp; metalwork">与建筑金属制品</span></h1>
-      <p data-en="Explore railings, station counters and door fittings. Select products and prepare a request from your drawings.">查看不锈钢栏杆、站厅服务台和门窗细节，按项目图纸选配产品，整理询价清单。</p>
-      <div class="cta">
-        <a class="primary" href="#showcase"><span data-en="Explore products">查看产品实景</span><svg class="ic" aria-hidden="true"><use href="#down"/></svg></a>
-        <a class="text-link" href="#contact"><span data-en="Contact us">联系付先生</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
-      </div>
-      <div class="imprint" lang="en">Chengdu, China <i></i> Est. 2007</div>
-    </div>
     <div class="hero-photo" id="hero-photo">
-      <button type="button" class="focal-photo" id="focal-photo" aria-label="查看现场大图" data-label="View site photo"></button>
-      <div class="photo-control">
-        <div class="caption"><b id="hero-index">1 / 3</b><span id="hero-caption" aria-live="polite"></span></div>
+      <div class="focal-photo" id="hero-frame" aria-hidden="true"></div>
+      <div class="photo-control wrap">
+        <div id="slide-steps" role="group" aria-label="现场图切换" data-label="Featured photographs"></div>
+        <button type="button" class="caption" id="focal-photo" aria-haspopup="dialog" aria-label="查看现场大图"><b id="hero-index">01</b><span class="slash"></span><span id="hero-caption" aria-live="polite"></span><svg class="ic" aria-hidden="true"><use href="#zoom"/></svg></button>
         <div class="switches">
           <button type="button" id="hero-prev" aria-label="上一张现场图" data-label="Previous site photo"><svg class="ic" aria-hidden="true"><use href="#back"/></svg></button>
           <button type="button" id="hero-next" aria-label="下一张现场图" data-label="Next site photo"><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
         </div>
       </div>
     </div>
+    <div class="wrap cover">
+      <div class="overline" data-en="Chengdu Lisheng Metal Structure Co., Ltd.">成都立圣金属结构有限公司</div>
+      <h1 id="main-title"><span data-en="Stainless steelwork">不锈钢工程</span><span data-en="&amp; door systems">与门窗系统</span></h1>
+      <p data-en="We supply and install railings, custom stainless steel components, doors and windows for transit stations, offices, retail spaces and factories.">为地铁车站、写字楼、商场和工厂提供不锈钢构件、玻璃护栏及门窗系统的供货与安装服务。</p>
+      <div class="cta">
+        <a class="primary" href="#applications"><span data-en="Choose by sector">按场景选产品</span><svg class="ic" aria-hidden="true"><use href="#down"/></svg></a>
+        <a class="text-link" href="#portfolio"><span data-en="View projects">查看工程项目</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </div>
   </section>
   <noscript>产品相册、材料明细和询价清单需要启用 JavaScript。<a href="#contact">查看联系方式</a></noscript>
+  <section class="wrap section" id="applications" aria-labelledby="applications-title">
+    <div class="sector-head">
+      <div><p class="kicker" lang="en">Applications</p><h2 id="applications-title" data-en="Find your sector">工程场景</h2></div>
+      <div id="scene-tabs" role="tablist" aria-label="按使用场景选型" data-label="Project sector"></div>
+    </div>
+    <div id="scene-panel" role="tabpanel" tabindex="0">
+      <figure>
+        <button type="button" id="scene-image" aria-haspopup="dialog"></button>
+        <figcaption><span id="scene-cap"></span><svg class="ic" aria-hidden="true"><use href="#zoom"/></svg></figcaption>
+      </figure>
+      <div class="scopy">
+        <h3 id="scene-title"></h3>
+        <p id="scene-description"></p>
+        <h4 data-en="Select one or more items">选择所需产品，可多选</h4>
+        <div id="choices"></div>
+        <div class="scene-actions">
+          <button type="button" class="primary" id="use-scene"><span id="use-label"></span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" class="text-link" data-open-list id="choose-another"><span data-en="All products">全部产品</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
   <section id="showcase" class="wrap section">
     <div class="section-title">
-      <h2 data-en="Products in use">产品实景</h2>
+      <div><p class="kicker" lang="en">On site</p><h2 data-en="Products on site">产品实景</h2></div>
       <button type="button" class="text-link" id="all-photos"><span data-en="All photos">浏览全部实拍</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
     </div>
+    <div class="series-title">
+      <h3 data-en="Architectural doors and railings">建筑门窗与护栏</h3>
+      <span data-en="5 site photographs">5 张工程实拍</span>
+    </div>
+    <div class="work-grid" id="work-gallery"></div>
+    <div class="series-title station-head">
+      <h3 data-en="Station equipment and fittings">车站设施与构件</h3>
+      <span data-en="6 albums · 42 photographs">6 组 · 42 张实拍</span>
+    </div>
     <div id="albums" class="albums"></div>
-    <p class="fine" data-en="Site photography supplied by Lisheng. The gallery illustrates product applications independently of the procurement notices below.">现场照片由立圣提供，用于展示产品和使用场景。下方项目公示按各自公告单独列示。</p>
+    <p class="fine" data-en="Open a photograph to add its product and caption to your quotation list. Dimensions, materials and hardware can be specified for your project.">点击照片查看大图，可将产品和图注加入询价清单。材质、尺寸及五金配置按项目需要填写。</p>
+  </section>
+  <section id="portfolio" class="portfolio" aria-labelledby="portfolio-h">
+    <div class="wrap section">
+      <div class="section-title">
+        <div><p class="kicker" lang="en">Selected projects</p><h2 id="portfolio-h" data-en="Selected projects">工程项目</h2></div>
+        <div class="query"><svg class="ic" aria-hidden="true"><use href="#find"/></svg><input id="project-query" type="search" maxlength="50" placeholder="搜索城市、项目或产品" data-ph="City, project or product" aria-label="搜索项目" data-label="Search projects" autocomplete="off"><button type="button" id="clear-project-query" aria-label="清除搜索" data-label="Clear search" hidden><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
+      </div>
+      <div class="filter-row"><div id="project-filters" role="group" aria-label="项目类型" data-label="Project type"></div><span id="record-count" role="status"></span></div>
+      <ul id="project-items"></ul>
+      <div id="no-records" hidden><p data-en="No projects match. Try another name or category.">没有匹配的项目，请试试其他关键词或分类。</p><button type="button" id="clear-filters" class="outline" data-en="Show all projects">查看全部项目</button></div>
+      <p class="portfolio-note" data-en="For a similar project, add the product to your list and specify dimensions, quantity and delivery location.">需要同类产品时，可点击“同类询价”，填写尺寸、数量和交货地点。</p>
+    </div>
   </section>
   <section class="wrap section" id="materials">
     <div class="section-title">
-      <h2 data-en="Building materials">工程材料</h2>
-      <button type="button" class="text-link" data-open-list><span data-en="Prepare a request">编制询价单</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <div><p class="kicker" lang="en">Materials</p><h2 data-en="Building materials">工程材料</h2></div>
+      <button type="button" class="text-link" data-open-list><span data-en="Prepare a request">整理询价单</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
     </div>
     <div class="categories">
       <button type="button" class="category" data-group="steel" aria-haspopup="dialog">
@@ -116,11 +169,12 @@
   <section id="projects" class="band">
     <div class="wrap section split">
       <div>
-        <h2 data-en="Procurement notices">项目公示</h2>
-        <p class="intro" data-en="Public procurement notices for construction materials and rail stations. Expand each record for its status and the original notice.">建筑材料与轨道交通项目的公开采购记录。展开查看采购内容、评审阶段和公告原文。</p>
+        <p class="kicker" lang="en">Project records</p>
+        <h2 data-en="Procurement notices">采购公示</h2>
+        <p class="intro" data-en="Public procurement notices for construction materials and rail stations. Expand each record for its status and the original notice.">以下为独立的公开采购记录。成交与评审推荐分开列示，点击项目可查看公告原文。</p>
       </div>
       <div class="records">
-        <details open>
+        <details>
           <summary><time datetime="2022-10">2022.10</time><strong data-en="Chengdu · Xijiang River project">成都 · 西江河项目</strong><span class="status won" data-en="Awarded">已成交</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
           <div class="record"><h3 data-en="Curtain wall and aluminium door and window materials">综合楼玻璃幕墙与铝合金门窗材料包</h3>
             <p data-en="Package 1 covers seven material lines. The published award to Lisheng was CNY 4,021,857.06. The notice covers the award only.">包件 1 涵盖七类材料，公告列明立圣成交金额为人民币 4,021,857.06 元。公告仅确认成交，未披露最终交付和验收情况。</p>
@@ -148,10 +202,16 @@
     </div>
   </section>
   <section id="about" class="wrap section split">
-    <div><h2 data-en="Company profile">关于立圣</h2></div>
+    <div><p class="kicker" lang="en">About Lisheng</p><h2 data-en="Company profile">关于立圣</h2>
+      <figure class="store-sign">
+        <img src="assets/works/storefront.webp" width="1304" height="1206" loading="lazy" alt="立圣金属门店，横招写有钣金、护栏、展柜，右侧竖牌为成都立圣金属结构有限公司" data-alt="Lisheng storefront with its company name on the vertical plaque to the right of the entrance">
+        <figcaption data-en="Storefront · AI-assisted front view">立圣金属门店 · AI 辅助正面示意</figcaption>
+        <button type="button" id="sign-plaque" aria-haspopup="dialog" data-en="Enlarge plaque">放大查看竖牌</button>
+      </figure>
+    </div>
     <div class="about-content">
       <h3 data-en="Chengdu Lisheng Metal Structure Co., Ltd.">成都立圣金属结构有限公司</h3>
-      <p data-en="Founded in Chengdu in 2007, Lisheng sells stainless steel doors, windows and railings. Its registered business also covers architectural hardware, technical glass, metal door and window works and rail transit equipment and components.">公司成立于 2007 年，开展不锈钢门窗、栏杆等金属制品销售。营业执照载明的业务还包括建筑金属配件、技术玻璃制品、轨道交通专用设备及部件销售和金属门窗工程施工。</p>
+      <p data-en="Founded in Chengdu in 2007, Lisheng supplies and installs stainless steel components, glass railings, doors and windows. We also take enquiries for custom sheet metal and display cabinets. We work on transit facilities, offices, shopping centres, factories and residential sites.">成都立圣成立于 2007 年，主营不锈钢构件、玻璃护栏和门窗系统的销售与安装，也可咨询钣金加工与展柜定制。工程覆盖轨道交通、写字楼、商场、工厂及住宅园区。</p>
       <dl>
         <div><dt data-en="Established">成立日期</dt><dd data-en="22 October 2007">2007 年 10 月 22 日</dd></div>
         <div><dt data-en="Registered capital">注册资本</dt><dd data-en="CNY 10 million">人民币 1,000 万元</dd></div>
@@ -161,9 +221,18 @@
       <a class="source" href="https://www.gsxt.gov.cn/" rel="noopener noreferrer" target="_blank" data-en="National Enterprise Credit Information Publicity System ↗">国家企业信用信息公示系统 ↗</a>
     </div>
   </section>
+  <section id="process" class="wrap" aria-labelledby="process-title">
+    <h2 id="process-title" data-en="How we work">项目服务流程</h2>
+    <ol>
+      <li><span>01</span><h3 data-en="Review the drawings">核对图纸</h3><p data-en="Check dimensions, quantities and interfaces by floor, opening or station.">按楼层、洞口或车站核对尺寸、数量和安装接口，明确供货范围。</p></li>
+      <li><span>02</span><h3 data-en="Materials and fabrication">选材与加工</h3><p data-en="Confirm material grades and finishes, check suppliers and track materials through fabrication.">确认材质、饰面与节点做法，筛选供应商，跟踪材料来源和加工过程。</p></li>
+      <li><span>03</span><h3 data-en="Delivery and installation">配送与安装</h3><p data-en="Coordinate delivery and installation with site access, scheduling and safety requirements.">按进场条件安排运输和安装，协调工期变化，落实现场安全和文明施工要求。</p></li>
+      <li><span>04</span><h3 data-en="Inspection and follow-up">交付与跟进</h3><p data-en="Check finished work against the project brief and follow up on technical questions.">按项目要求进行交付前检查，由专人跟进使用和维护中的技术问题。</p></li>
+    </ol>
+  </section>
   <section class="wrap section split qualifications" id="qualifications">
     <div>
-      <h2 data-en="Qualifications">资质与认证</h2>
+      <p class="kicker" lang="en">Qualifications</p><h2 data-en="Qualifications">资质与认证</h2>
       <p class="intro" data-en="Dates and scopes are transcribed from company documents. Check current status with the issuer, including any required surveillance audits.">以下为公司证书载明的范围及日期。实时状态与年度监督审核结果请向发证机构核实。</p>
     </div>
     <div class="credentials">
@@ -177,8 +246,8 @@
   </section>
   <section class="request" id="contact">
     <div class="wrap call">
-      <div><h2 data-en="Contact Mr. Fu">联系付先生</h2>
-        <p data-en="For quotations, share your drawings, material quantities and delivery location with Mr. Fu by WeChat or phone.">产品选型、图纸沟通或项目询价，请准备规格、数量和交货地点，通过电话或微信联系。</p>
+      <div><p class="kicker" lang="en">Contact</p><h2 data-en="Contact Mr. Fu">联系付先生</h2>
+        <p data-en="Tell us what you need, where it will be installed and the expected quantity. Include a drawing number if available. You can also contact Mr. Fu by phone or WeChat.">请说明使用位置、规格、数量和交货地点。有图纸可注明图号，其他定制需求可直接联系付先生。</p>
         <button type="button" class="primary" data-open-list><span data-en="Open RFQ list">打开询价清单</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
       <div class="contact-lines">
@@ -187,7 +256,7 @@
         <small data-en="Tap to call or copy the WeChat ID.">点击电话拨号，点击微信号复制。</small>
         <div class="contact-options">
           <button type="button" id="vcard"><span data-en="Save contact">保存联系人</span><svg class="ic" aria-hidden="true"><use href="#file"/></svg></button>
-          <button type="button" id="view-card" aria-haspopup="dialog"><span data-en="Share business card">分享公司名片</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
+          <button type="button" id="view-card" aria-haspopup="dialog"><span data-en="Business card">查看名片</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
         </div>
       </div>
     </div>
@@ -196,15 +265,25 @@
 <footer>
   <div class="wrap base">
     <span>成都立圣金属结构有限公司</span>
-    <span data-en="Chengdu Lisheng Metal Structure Co., Ltd.">轨道交通设施与建筑金属制品</span>
+    <span data-en="Doors, railings and stainless steelwork">不锈钢工程与门窗系统</span>
     <a href="#top" data-en="Back to top ↑">返回顶部 ↑</a>
   </div>
 </footer>
+<dialog id="plaque-frame" aria-labelledby="plaque-title">
+  <div class="dialog-head">
+    <h2 id="plaque-title" data-en="Entrance plaque">门店入口竖牌</h2>
+    <button data-close type="button" aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button>
+  </div>
+  <svg class="plaque-view" viewBox="1030 617 270 568" role="img" aria-labelledby="plaque-title">
+    <image id="plaque-image" width="1304" height="1206"/>
+  </svg>
+  <p data-en="Detail of the AI-assisted storefront view">门店正面示意局部 · AI 辅助制作</p>
+</dialog>
 <dialog id="card" aria-labelledby="card-title">
   <div class="dialog-head"><h2 id="card-title" data-en="Lisheng business card">立圣金属名片</h2><button data-close type="button" aria-label="关闭名片" data-label="Close business card"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
   <div class="card-pane"><img id="contact-card" alt="付先生 · 立圣金属 · +1 416 457 3476 · 微信 18200475850" width="1080" height="1440"></div>
   <div class="dialog-foot">
-    <span data-en="Scan to open this website">扫码访问公司站</span>
+    <span data-en="Scan to open the company website">扫码访问公司官网</span>
     <a id="download-card" class="primary" download="Lisheng-Metal.png"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Download PNG">保存名片</span></a>
   </div>
 </dialog>
@@ -230,9 +309,9 @@
   <div class="dialog-foot"><button type="button" class="text-link" data-close data-en="Browse more">继续浏览</button><button type="button" data-open-list class="primary"><span data-en="View RFQ list">查看询价清单</span><span class="badge">0</span></button></div>
 </dialog>
 <dialog id="list" aria-labelledby="rfq-title">
-  <div class="dialog-head"><h2 id="rfq-title" data-en="Request for quotation">材料询价清单</h2><button type="button" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <div class="dialog-head"><h2 id="rfq-title" data-en="Request for quotation">工程询价清单</h2><button type="button" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
   <div class="dialog-body">
-    <p class="privacy" data-en="Copy your list and send it to Mr. Fu on WeChat (18200475850). Save a draft before closing. Nothing is sent automatically.">复制清单后可发给付先生（微信 18200475850）。网站不会自动发送，关闭页面前请保存草稿。</p>
+    <p class="privacy" id="wechat-route" role="status" data-en="Send the full list to Mr. Fu on WeChat (18200475850). Select Review for WeChat to check and copy it.">请将整份清单通过微信发给付先生（18200475850）。点击“微信询价”核对并复制清单。</p>
     <!-- ONLINE_INTRO -->
     <div class="fields">
       <label><span data-en="Project">项目名称</span><input id="project" maxlength="100" autocomplete="off" placeholder="可选" data-ph="Optional"></label>
@@ -241,7 +320,7 @@
     </div>
     <div id="lines"></div>
     <div id="choose">
-      <select id="product" aria-label="选择材料" data-label="Select material"></select>
+      <select id="product" aria-label="选择询价产品" data-label="Select product"></select>
       <button id="insert" type="button" class="outline"><svg class="ic" aria-hidden="true"><use href="#plus"/></svg><span data-en="Add line">添加一行</span></button>
     </div>
     <label class="remarks"><span data-en="Other requirements">其他要求</span><textarea id="notes" rows="2" maxlength="1000" placeholder="图纸版本、包装、运输、验收或安装要求" data-ph="Drawing revision, packaging, freight, inspection or installation"></textarea></label>
@@ -255,14 +334,24 @@
   <div class="dialog-foot actions">
     <button type="button" id="copy" class="outline" data-en="Copy">复制清单</button>
     <button type="button" id="print" class="outline" data-en="Print">打印</button>
-    <button type="button" id="export" class="primary"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Export CSV">导出 CSV</span></button>
+    <button type="button" id="export" class="outline"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Export CSV">导出 CSV</span></button>
     <!-- ONLINE_BUTTON -->
+    <button type="button" id="preview-order" class="primary" disabled><span data-en="Review for WeChat">微信询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
   </div>
+</dialog>
+<dialog id="review-order" aria-labelledby="review-title">
+  <div class="dialog-head"><h2 id="review-title" data-en="Review request">核对询价清单</h2><button type="button" id="close-review" data-close aria-label="关闭" data-label="Close"><svg aria-hidden="true" class="ic"><use href="#x"/></svg></button></div>
+  <div class="dialog-body"><div class="privacy">
+    <p data-en="Copy the full list and paste it into a WeChat message to Mr. Fu. Nothing is sent automatically.">核对后，复制整份清单，粘贴到与付先生的微信对话中发送。网页不会自动发送。</p>
+    <button id="copy-wechat" type="button"><span data-en="Copy WeChat ID">复制微信号</span>　<strong>18200475850</strong></button>
+  </div><pre id="preview-text"></pre></div>
+  <div class="dialog-foot"><button type="button" class="outline" id="resume" data-en="Edit list">返回修改</button><button type="button" id="copy-final" class="primary" data-en="Copy list">复制整单</button><button type="button" id="save-text" class="outline" data-en="Save text">保存为文本</button></div>
 </dialog>
 <!-- ONLINE_CONFIRM -->
 <div id="printout"></div>
 <div id="message" role="status" aria-live="polite" hidden></div>
 <script src="station.js"></script>
+<script src="portfolio.js"></script>
 <!-- ONLINE_SCRIPT -->
 <script src="app.js"></script>
 </body>

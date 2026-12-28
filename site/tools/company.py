@@ -10,11 +10,19 @@ CARDS = {
     'contact':'890bf2cb2eea96742b618aa518e7a782b8fa793acb46b6642cf3e3af9d6f5b76',
     'contact-en':'69f4525caca6df47920f191b20fe7fc2f5c44c425a13cc9a2cdbaecee800a493',
 }
-PHOTOS = (
+LEGACY_PHOTOS = (
     'rail-joint canopy portal-face portal seat seat-front guard flood storage threshold '
     'stairs braille steps queue bins ticket desk desk-inside belt belt-hall service-door '
     'outdoor ramp floor'
 ).split()
+PHOTOS = {
+    str(n): f'assets/station/detail-{n:02}.webp'
+    for n in range(3,47) if n not in (4,9,21)
+}
+PHOTOS['canopy'] = 'assets/station/canopy.webp'
+PHOTOS.update({key:f'assets/works/{key}.webp' for key in ('grid','folding','pair','retail','atrium')})
+STOREFRONT = 'assets/works/storefront.webp'
+SHEETS = ('style','station','profile','works')
 
 
 def data_uri(path):
@@ -32,20 +40,23 @@ def data_uri(path):
 
 def standalone():
     html = (ROOT / 'index.html').read_text('utf-8')
-    css = '\n'.join((ROOT / sheet).read_text('utf-8') for sheet in ('style.css', 'station.css'))
-    css = css.replace('url(assets/materials.webp)', 'url(' + data_uri(ROOT / 'assets/materials.webp') + ')')
-    html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</style>')
-    html = html.replace('<link rel="stylesheet" href="station.css">', '')
+    for sheet in SHEETS:
+        css = (ROOT / f'{sheet}.css').read_text('utf-8')
+        if 'url(assets/materials.webp)' in css:
+            css = css.replace('url(assets/materials.webp)', 'url(' + data_uri(ROOT / 'assets/materials.webp') + ')')
+        html = html.replace(f'<link rel="stylesheet" href="{sheet}.css">', f'<style>{css}</style>')
     html = html.replace('"mark.svg"', '"' + data_uri(ROOT / 'mark.svg') + '"')
-    files = {name: data_uri(ROOT / 'assets/station' / f'{name}.webp') for name in PHOTOS}
+    html = html.replace('"'+STOREFRONT+'"', '"'+data_uri(ROOT / STOREFRONT)+'"')
+    files = {name:data_uri(ROOT / path) for name,path in PHOTOS.items()}
     station = (ROOT / 'station.js').read_text('utf-8')
-    if set(re.findall(r"\['([a-z-]+)','\d+ \d+ \d+ \d+','R\d+'", station)) != set(files):
+    shots=re.findall(r"""^\s*\[['"]?(\w+)['"]?,['"][0-9 ]+['"],['"][RD]\d+['"]""", station,re.M)
+    if sorted(shots)!=sorted(files):
         raise ValueError('Photo inventory does not match station gallery')
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'
     cards = {name:data_uri(ROOT/'assets'/f'{name}.png') for name in CARDS}
     station += '\nstationPhotos.cards=' + json.dumps(cards, separators=(',', ':')) + ';'
     app = (ROOT / 'app.js').read_text('utf-8')
-    for key, script in [('station', station), ('app', app)]:
+    for key, script in [('station', station),('portfolio', (ROOT/'portfolio.js').read_text('utf-8')),('app', app)]:
         html = html.replace(f'<script src="{key}.js"></script>', f'<script>{script}</script>')
     if re.search(r'<script src=|<link rel="stylesheet"|[a-zA-Z]:[\\/]Users[\\/]|\.rar\b|\.pdf\b', html):
         raise ValueError('Unbundled script, stylesheet, or unexpected file reference')

@@ -117,6 +117,14 @@ async function company(browser,url){
     await navigation(p);
     await fit(p,'company '+width);
     assert.equal(await p.locator('.album').count(),6);
+    assert.equal(await p.locator('.job').count(),17);
+    assert.equal(await p.locator('#product option').count(),34);
+    await p.locator('.case-link').click();
+    assert.match(await p.locator('#shot-title').innerText(),/西安南飞鸿商贸中心/);
+    await p.keyboard.press('Escape');
+    await p.locator('#sign-plaque').click();
+    await p.locator('#plaque-frame[open]').waitFor();
+    await p.keyboard.press('Escape');
     assert.equal(await p.locator('.contact-lines a').getAttribute('href'),'tel:+14164573476');
     assert.equal(await p.locator('#wechat strong').textContent(),'18200475850');
     const card=await download(p,'#vcard');
@@ -133,15 +141,15 @@ async function company(browser,url){
     await fit(p,'gallery '+width);
     if(width===1440){
       const seen=new Set();
-      for(let i=0;i<29;i++){
+      for(let i=0;i<47;i++){
         seen.add(await p.locator('#shot-title').textContent());
-        assert.equal(await p.locator('#number').textContent(),(i+1)+' / 29');
+        assert.equal(await p.locator('#number').textContent(),(i+1)+' / 47');
         const rect=await p.locator('#picture svg').boundingBox();
         assert(rect.width>120 && rect.height>100);
         await p.keyboard.press('ArrowRight');
       }
-      assert.equal(seen.size,29);
-      await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#number').textContent(),'29 / 29');
+      assert.equal(seen.size,47);
+      await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#number').textContent(),'47 / 47');
     }
     await p.locator('#add-photo').click();
     await p.locator('#gallery [data-open-list]').click();
@@ -191,7 +199,7 @@ async function company(browser,url){
     assert(await p.locator('#projects details').nth(1).locator('.record').isVisible());
     await p.close();
   }
-  console.log('OK company, 29 gallery views, saved contact, input validation, drafts, two languages and CSV at',viewports);
+  console.log('OK company, 47 gallery views, saved contact, input validation, drafts, two languages and CSV at',viewports);
 }
 async function members(browser,base){
   for(const width of viewports){

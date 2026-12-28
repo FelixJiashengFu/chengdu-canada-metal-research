@@ -1,7 +1,7 @@
 'use strict';
 
 // Only the public GitHub Pages build loads this module. Drafts remain local.
-function installRequests({byId:$,make,t,list,ready,draft,product,description,complete}){
+function installRequests({byId:$,make,t,list,ready,canSubmit,draft,product,description,complete}){
   const dialog=$('checkout'),form=$('checkout-form'),submit=$('send-inquiry'),buyer=$('buyer-contact');
   const endpoint='https://lisheng-rfq.molastria.workers.dev/api/inquiries';
   const sitekey='0x4AAAAAAHEncvWSfAd0i8Jt';
@@ -122,7 +122,7 @@ function installRequests({byId:$,make,t,list,ready,draft,product,description,com
     if(notes)box.append(make('p',t('其他要求　','Other requirements · ')+notes));
   }
   $('continue-submit').onclick=()=>{
-    if(!ready())return;
+    if(!canSubmit()||!ready())return;
     summary();contactType();message();
     $('consent').checked=false;$('receipt').hidden=true;form.hidden=false;
     $('checkout-title').textContent=t('确认询价','Confirm your request');
@@ -176,7 +176,7 @@ function installRequests({byId:$,make,t,list,ready,draft,product,description,com
   }
   form.onsubmit=async event=>{
     event.preventDefault();
-    if(inFlight||!token||!snapshot||!$('consent').checked)return;
+    if(inFlight||!token||!snapshot||!canSubmit()||!$('consent').checked)return;
     const method=$('buyer-method').value,contact=buyer.value.trim(),name=$('buyer-name').value.trim();
     if(!name){
       $('buyer-name').setCustomValidity(t('请填写您的称呼。','Enter your name.'));$('buyer-name').reportValidity();return;

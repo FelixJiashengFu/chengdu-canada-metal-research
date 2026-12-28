@@ -106,7 +106,11 @@ def main():
     assert not any('/submit.' in name or name.startswith('orders/') for name in members)
     for token in ('/api/inquiries','/api/admin/','id="send-inquiry"','challenges.cloudflare.com'):
         assert token not in members['company/index.html'],token
-    assert len(PHOTOS)==24
+    assert len(PHOTOS)==47
+    assert all('company/'+file in public for file in PHOTOS.values())
+    assert 'company/assets/works/storefront.webp' in public
+    assert 'id="copy-final"' in public['company/index.html']
+    assert 'id="wechat-route"' in public['company/index.html']
     assert not (set(public) & {'library','research','guide','assets/search-index.js'})
     for key,payload in [('library/study-report.pdf',b'test'),('assets/search-index.js','test'),
                         ('orders/admin/index.html','test'),('company/submit.js','SCT123TA-demo'),
