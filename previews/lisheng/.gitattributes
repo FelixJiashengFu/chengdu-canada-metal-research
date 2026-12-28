@@ -1,0 +1,6 @@
+*.jpg binary
+*.webp binary
+*.png binary
+*.mp4 binary
+preview.html binary linguist-generated=true
+*.svg text eol=lf
