@@ -105,7 +105,7 @@
     clearTimeout(messageTimer);
     messageTimer = setTimeout(() => {msg.hidden=true;},3200);
   }
-  for (const dialog of [list,family,byId('gallery'),byId('card'),byId('plaque-frame'),byId('review-order')]) {
+  for (const dialog of [list,family,byId('gallery'),byId('card'),byId('plaque-frame'),byId('review-order'),byId('sheet')]) {
     all('[data-close]',dialog).forEach(button => button.onclick = () => dialog.close());
     dialog.addEventListener('click',e => {
       const r = dialog.getBoundingClientRect();
@@ -155,10 +155,11 @@
         addButton.onclick = () => {
           if(add(m.id)) {
             addButton.textContent=t('已添加 · 再加一行','Added · Add another');
-            notify(m.name()+t('已加入清单',' added to list'));
+            weldSparks(addButton);notify(m.name()+t('已加入清单',' added to list'));
           }
         };
-        article.append(copy,addButton); items.append(article);
+        const more=make('button',t('用途与量尺提示','Uses and measuring tips'),'link');more.type='button';more.onclick=()=>details.openProduct(m.id);
+        copy.append(more);article.append(copy,addButton); items.append(article);
       }
       family.showModal(); items.scrollTop=0;
     };
@@ -185,33 +186,59 @@
       qty.value=row.quantity;
       unit.replaceChildren(...[...units.keys()].map(u=>new Option(unitName(u),u)));
       unit.value=row.unit;
-      spec.oninput=()=>{row.spec=spec.value;dirty=true;};
-      qty.oninput=()=>{row.quantity=qty.value;qty.setCustomValidity('');dirty=true;};
+      spec.oninput=()=>{row.spec=spec.value;dirty=true;progress();};
+      qty.oninput=()=>{row.quantity=qty.value;qty.setCustomValidity('');dirty=true;progress();};
       unit.onchange=()=>{row.unit=unit.value;dirty=true;};
       grid.append(field(t('规格与图号','Specification / drawing'),spec),field(t('数量','Quantity'),qty),field(t('单位','Unit'),unit));
-      const help=make('small',t('建议注明','Include ')+t('　','')+m.prompt(),'spec-tip');
-      help.id='tip-'+index;spec.setAttribute('aria-describedby',help.id);
+      const help=make('div',undefined,'spec-tip'),label=make('span',t('点一下补进规格','Tap to add to the specification'));
+      label.id='tip-'+index;spec.setAttribute('aria-describedby',label.id);help.append(label);
+      for(const part of m.prompt().split(t('、',', ')).flatMap(s=>s.split(t('与',' and '))).map(s=>s.trim()).filter(Boolean)){
+        const chip=make('button',part,'spec-chip');chip.type='button';
+        chip.onclick=()=>{
+          const text=(spec.value.trim()?spec.value.trim().replace(/[；;]$/,'')+t('；','; '):'')+part+t('：',': ');
+          if(text.length>300){notify(t('规格已接近 300 字，其余可写在“其他要求”。','The specification is near 300 characters. Use “Other requirements” for the rest.'));return;}
+          spec.value=text;row.spec=text;dirty=true;progress();spec.focus();
+        };
+        help.append(chip);
+      }
+      const about=make('button',t('产品说明','About this product'),'link');about.type='button';about.onclick=()=>details.openProduct(row.id);help.append(about);
       section.append(head,grid,help);lines.append(section);
     });
-    updateCount();
+    updateCount();progress();
+  }
+  // Shows what is still missing so that a buyer can finish the request in one go.
+  function progress(){
+    const box=byId('readiness');if(!box)return;
+    box.hidden=!rows.length;if(!rows.length)return;
+    const steps=[
+      [rows.every(r=>r.spec.trim()),t('每行都写了规格','Every line has a specification')],
+      [rows.every(r=>r.quantity.trim()),t('每行都有数量','Every line has a quantity')],
+      [byId('location').value.trim(),t('交货地点','Delivery location')],
+      [byId('delivery').value,t('期望交期','Requested date')]
+    ];
+    const done=steps.filter(s=>s[0]).length,missing=steps.filter(s=>!s[0]).map(s=>s[1]);
+    byId('ready-bar').value=done;
+    byId('ready-text').textContent=missing.length?t('已填 '+done+' / 4。还可以补上：',done+' of 4 filled in. Still useful: ')+missing.join(t('、',', ')):t('四项都齐了，付先生一眼就能看懂。','All four are filled in. Easy to read at a glance.');
+    if(done===4&&progress.last!==undefined&&progress.last<4)weldSparks(byId('ready-bar'));
+    progress.last=done;
   }
   function openList(){
-    document.querySelector('dialog[open]')?.close();
+    all('dialog[open]').forEach(d=>d.close());
     renderRows();list.showModal();list.querySelector('.dialog-body').scrollTop=0;
   }
   all('[data-open-list]').forEach(button=>button.onclick=openList);
-  byId('choose-another').onclick=()=>{
-    openList();byId('product').focus();byId('choose').scrollIntoView({block:'nearest'});
-  };
   byId('insert').onclick=()=>{
     if(add(byId('product').value)){
       renderRows(); const spec=lines.lastChild.querySelector('input');
       spec.focus();spec.scrollIntoView({block:'nearest'});
     }
   };
-  fields.forEach(id=>byId(id).addEventListener('input',()=>{dirty=true;}));
-  const galleryTools=installGallery({byId,all,make,t,add,notify,product});
-  const refreshPortfolio=installPortfolio({byId,all,make,t,add,notify,product,openList,...galleryTools});
+  fields.forEach(id=>byId(id).addEventListener('input',()=>{dirty=true;progress();}));
+  let details;
+  const openProduct=id=>details.openProduct(id),openProject=id=>details.openProject(id);
+  const galleryTools=installGallery({byId,all,make,t,add,notify,product,openProduct});
+  const refreshPortfolio=installPortfolio({byId,all,make,t,add,notify,product,openList,openProduct,openProject,...galleryTools});
+  details=installDetails({byId,all,make,t,add,notify,product,materials,projects:projectList,openList,...galleryTools});
   function changeLanguage() {
     for (const [node,attr,zh,en] of translations) node[attr]=t(zh,en);
     document.documentElement.lang=t('zh-Hans','en');
@@ -219,7 +246,7 @@
     const select=byId('product'),old=select.value;
     select.replaceChildren(...materials.map(m=>new Option(m.name()+(byId('continue-submit')&&!onlineProduct(m.id)?t(' · 微信询价',' · WeChat'):''),m.id)));
     if(old) select.value=old;
-    galleryTools.refresh();refreshPortfolio();currentSection();
+    galleryTools.refresh();refreshPortfolio();details.refresh();currentSection();
   }
   byId('lang').onclick=()=>{
     english=!english;changeLanguage();
@@ -234,7 +261,7 @@
     const photo=byId('contact-card');
     const src=stationPhotos.cards?.[key] || 'assets/'+key+'.png';
     photo.src=src;
-    photo.alt=t('立圣金属 · 付先生','Lisheng Metal · Mr. Fu')+' · +1 416 457 3476 · WeChat 18200475850';
+    photo.alt=t('立圣金属 · 付先生','Lisheng Metal · Mr. Fu')+t(' · 中国 +86 182 0047 5850 · 北美 +1 416 457 3476 · 微信 18200475850',' · China +86 182 0047 5850 · North America +1 416 457 3476 · WeChat 18200475850');
     byId('download-card').href=src;
     byId('download-card').download=t('立圣金属-微信名片.png','Lisheng-Metal-Contact.png');
     byId('card').showModal();
@@ -256,10 +283,11 @@
   }
   byId('vcard').onclick=()=>{
     const name=t('付先生','Mr. Fu'),org=t('成都立圣金属结构有限公司','Chengdu Lisheng Metal Structure Co., Ltd.');
-    const phone=document.querySelector('.contact-lines a').getAttribute('href').slice(4);
+    const phone=id=>byId(id).getAttribute('href').slice(4);
     const wechat=byId('wechat').querySelector('strong').textContent;
     const entries=['BEGIN:VCARD','VERSION:3.0','N:'+t('付','Fu')+';;;;','FN:'+name,
-      'ORG:'+org.replaceAll(',','\\,'),'TEL;TYPE=WORK,VOICE:'+phone,'NOTE:WeChat '+wechat,'END:VCARD',''];
+      'ORG:'+org.replaceAll(',','\\,'),'item1.TEL;TYPE=CELL,VOICE:'+phone('tel-china'),'item1.X-ABLabel:'+t('中国','China'),
+      'item2.TEL;TYPE=WORK,VOICE:'+phone('tel-america'),'item2.X-ABLabel:'+t('北美','North America'),'NOTE:WeChat '+wechat,'END:VCARD',''];
     download('Lisheng-Fu.vcf','text/vcard;charset=utf-8',entries.join('\r\n'));
   };
   function draft() {
@@ -370,7 +398,7 @@
     const p=byId('printout'),info=draft().fields,brand=make('div',undefined,'print-brand');
     const company=make('div');
     company.append(make('b',t('成都立圣金属结构有限公司','Chengdu Lisheng Metal Structure Co., Ltd.')),
-      make('p',t('付先生　电话 ','Mr. Fu　Tel. ')+'+1 416 457 3476　'+t('微信 ','WeChat ')+'18200475850'));
+      make('p',t('付先生　中国 ','Mr. Fu　China ')+'+86 182 0047 5850　'+t('北美 ','North America ')+'+1 416 457 3476　'+t('微信 ','WeChat ')+'18200475850'));
     brand.append(document.querySelector('.brand img').cloneNode(),company);
     const title=make('div',undefined,'print-title');
     title.append(make('h1',t('立圣金属 · 工程询价清单','Lisheng Metal · Request for quotation')),

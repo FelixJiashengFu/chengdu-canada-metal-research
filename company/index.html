@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="profile.css?v=f0d4b1326b">
   <link rel="stylesheet" href="works.css?v=a4c99c508a">
   <link rel="stylesheet" href="submit.css?v=8a334f6d8b">
+  <link rel="stylesheet" href="details.css?v=3321224471">
 </head>
 <body id="top">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -36,6 +37,8 @@
   <symbol id="zoom" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
   <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
   <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.2v.1"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
   <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
   <symbol id="i-metro" viewBox="0 0 32 32"><rect x="6" y="3" width="20" height="22" rx="5"/><path d="M6 9h20M6 17h20M16 9v8M10 21h2m8 0h2M12 25l-4 4m12-4 4 4M14 6h4"/></symbol>
   <symbol id="i-office" viewBox="0 0 32 32"><path d="M3 28h26M6 28V8l13-5v25m0-17 7 2v15M10 11h1m3-1h1m-5 6h1m3-1h1m-5 6h1m3-1h1M22 17h1m-1 4h1"/></symbol>
@@ -104,7 +107,7 @@
         <div id="choices"></div>
         <div class="scene-actions">
           <button type="button" class="primary" id="use-scene"><span id="use-label"></span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
-          <button type="button" class="text-link" data-open-list id="choose-another"><span data-en="All products">全部产品</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
+          <button type="button" class="text-link" id="choose-another" aria-haspopup="dialog"><span data-en="All products">全部产品</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
         </div>
       </div>
     </div>
@@ -126,6 +129,22 @@
     <div id="albums" class="albums"></div>
     <p class="fine" data-en="Open a photograph to add its product and caption to your quotation list. Dimensions, materials and hardware can be specified for your project.">点击照片查看大图，可将产品和图注加入询价清单。材质、尺寸及五金配置按项目需要填写。</p>
   </section>
+  <section id="closeup" class="band" aria-labelledby="closeup-h">
+    <div class="wrap section">
+      <div class="section-title">
+        <h2 id="closeup-h" data-en="Read a site photo">看懂一张现场照片</h2>
+        <p id="closeup-progress" role="status"></p>
+      </div>
+      <div class="chips" id="closeup-tabs" role="group" aria-label="选择照片" data-label="Choose a photograph"></div>
+      <div class="closeup">
+        <div id="closeup-photo" role="group" aria-label="照片上的看点" data-label="Details marked on the photograph"></div>
+        <div>
+          <div id="closeup-text" aria-live="polite"></div>
+          <div id="closeup-list" role="group" aria-label="看点列表" data-label="List of details"></div>
+        </div>
+      </div>
+    </div>
+  </section>
   <section id="portfolio" class="portfolio" aria-labelledby="portfolio-h">
     <div class="wrap section">
       <div class="section-title">
@@ -135,7 +154,7 @@
       <div class="filter-row"><div id="project-filters" role="group" aria-label="项目类型" data-label="Project type"></div><span id="record-count" role="status"></span></div>
       <ul id="project-items"></ul>
       <div id="no-records" hidden><p data-en="No projects match. Try another name or category.">没有匹配的项目，请试试其他关键词或分类。</p><button type="button" id="clear-filters" class="outline" data-en="Show all projects">查看全部项目</button></div>
-      <p class="portfolio-note" data-en="For a similar project, add the product to your list and specify dimensions, quantity and delivery location.">需要同类产品时，可点击“同类询价”，填写尺寸、数量和交货地点。</p>
+      <p class="portfolio-note" data-en="Select a project for its background and products. For something similar, add the product to your list with dimensions, quantity and delivery location.">点项目名称可看背景和涉及的产品。需要同类产品时，点“同类询价”，填写尺寸、数量和交货地点。</p>
     </div>
   </section>
   <section class="wrap section" id="materials">
@@ -179,6 +198,9 @@
           <summary><time datetime="2022-10">2022.10</time><strong data-en="Chengdu · Xijiang River project">成都 · 西江河项目</strong><span class="status won" data-en="Awarded">已成交</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
           <div class="record"><h3 data-en="Curtain wall and aluminium door and window materials">综合楼玻璃幕墙与铝合金门窗材料包</h3>
             <p data-en="Package 1 covers seven material lines. The published award to Lisheng was CNY 4,021,857.06. The notice covers the award only.">包件 1 涵盖七类材料，公告列明立圣成交金额为人民币 4,021,857.06 元。公告仅确认成交，未披露最终交付和验收情况。</p>
+            <ol class="milestones"><li><time>2022.09.15</time><span data-en="Requirements published">发布采购需求</span></li><li><time>2022.09.21</time><span data-en="Evaluation">评审</span></li><li><time>2022.09.27</time><span data-en="Candidate announced">候选人公示</span></li><li><time>2022.10.21</time><span data-en="Award notice">成交公告</span></li></ol>
+            <h4 data-en="Seven material lines">七类材料，点开看说明</h4>
+            <div class="chips tender"><button type="button" class="chip" data-product="M1"><span data-en="Galvanized plates">热镀锌钢板件</span><b>11.311 t</b></button><button type="button" class="chip" data-product="M2"><span data-en="Steel tubes">钢矩管</span><b>79.988 t</b></button><button type="button" class="chip" data-product="M3"><span data-en="Aluminium extrusions">铝型材</span><b>40.84 t</b></button><button type="button" class="chip" data-product="M4"><span data-en="Tempered glass">钢化玻璃类</span><b>6,011.64 m²</b></button><button type="button" class="chip" data-product="M5"><span data-en="Aluminium panels">铝单板</span><b>1,368.75 m²</b></button><button type="button" class="chip" data-product="M6"><span data-en="Floor-spring doors">铝合金地弹门</span><b>85.54 m²</b></button><button type="button" class="chip" data-product="M7"><span data-en="Windows and vents">铝门窗与气窗</span><b>560.97 m²</b></button></div>
             <small>SDGS-LY-2022-2658</small>
             <div class="refs"><a href="http://zbcg.sdhsg.com/article/92933" target="_blank" rel="noopener noreferrer" data-en="Material schedule ↗">采购清单 ↗</a><a href="http://zbcg.sdhsg.com/article/94599" target="_blank" rel="noopener noreferrer" data-en="Award notice ↗">成交公告 ↗</a></div>
           </div>
@@ -187,6 +209,7 @@
           <summary><time datetime="2024-06">2024.06</time><strong data-en="Chengdu · Metro Line 13">成都 · 轨道交通 13 号线</strong><span class="status" data-en="Ranked 3rd">第三推荐</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
           <div class="record"><h3 data-en="Barrier mesh, package 01">机电安装及装修一工区 · 隔离网 01 包</h3>
             <p data-en="Lisheng ranked third in the published bid evaluation. No award or installation is confirmed.">评审公示列立圣为第三推荐人。暂未查到立圣在该包件的成交或安装记录。</p>
+            <ol class="milestones"><li><time>2024.05.28</time><span data-en="Bids opened">开标</span></li><li><time>2024.06.04</time><span data-en="Evaluation published">评审结果公示</span></li><li><time>2024.06.06</time><span data-en="Notice period ends">公示截止</span></li></ol>
             <small>ZTBJDWGS-2024-051-02</small>
             <div class="refs"><a href="http://www.cr8gc.com/cr8ge/xwzx/cgzb/2024060409084964420/index.html" target="_blank" rel="noopener noreferrer" data-en="Evaluation notice ↗">评审公示 ↗</a></div>
           </div>
@@ -195,6 +218,7 @@
           <summary><time datetime="2026-01">2026.01</time><strong data-en="Tianjin · Metro Line 8">天津 · 地铁 8 号线</strong><span class="status" data-en="Ranked 1st">第一推荐</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
           <div class="record"><h3 data-en="Customer service kiosk at Yishan Road Station">沂山路站 · 站务客服中心</h3>
             <p data-en="The request specifies one station service unit to drawings. Lisheng ranked first in the evaluation. A contract and delivery have not been confirmed.">采购要求按图提供一套站务客服中心。评审结果列立圣为第一推荐人，尚未确认签约或交付。</p>
+            <ol class="milestones"><li><time>2025.12.24</time><span data-en="Second request">第二次询比价</span></li><li><time>2025.12.29</time><span data-en="Bids opened">开标</span></li><li><time>2026.01.04</time><span data-en="Ranking published">推荐结果公示</span></li></ol>
             <small>YC-CGJH-2506-1770</small>
             <div class="refs"><a href="https://www.crccep.cn/findNotices?columnId=InquiryAnnouncement&amp;noticeId=548240645081313280" target="_blank" rel="noopener noreferrer" data-en="Request ↗">询价公告 ↗</a><a href="https://www.crccep.cn/findNotices?columnId=LetterOfAcceptance&amp;noticeId=552203783128485888" target="_blank" rel="noopener noreferrer" data-en="Evaluation notice ↗">推荐公示 ↗</a></div>
           </div>
@@ -217,7 +241,7 @@
         <div><dt data-en="Established">成立日期</dt><dd data-en="22 October 2007">2007 年 10 月 22 日</dd></div>
         <div><dt data-en="Registered capital">注册资本</dt><dd data-en="CNY 10 million">人民币 1,000 万元</dd></div>
         <div><dt data-en="Registered office">登记地址</dt><dd data-en="Room 501, Building 3, 133 West Section 3, Second Ring Road, Jinniu District, Chengdu, China">成都市金牛区二环路西三段 133 号 3 幢 501 室</dd></div>
-        <div><dt data-en="Unified social credit code">统一社会信用代码</dt><dd>91510106667566627H</dd></div>
+        <div><dt data-en="Unified social credit code">统一社会信用代码</dt><dd>91510106667566627H <button type="button" class="link" data-copy="91510106667566627H" data-en="Copy">复制</button></dd></div>
       </dl>
       <a class="source" href="https://www.gsxt.gov.cn/" rel="noopener noreferrer" target="_blank" data-en="National Enterprise Credit Information Publicity System ↗">国家企业信用信息公示系统 ↗</a>
     </div>
@@ -225,10 +249,10 @@
   <section id="process" class="wrap" aria-labelledby="process-title">
     <h2 id="process-title" data-en="How we work">项目服务流程</h2>
     <ol>
-      <li><span>01</span><h3 data-en="Review the drawings">核对图纸</h3><p data-en="Check dimensions, quantities and interfaces by floor, opening or station.">按楼层、洞口或车站核对尺寸、数量和安装接口，明确供货范围。</p></li>
-      <li><span>02</span><h3 data-en="Materials and fabrication">选材与加工</h3><p data-en="Confirm material grades and finishes, check suppliers and track materials through fabrication.">确认材质、饰面与节点做法，筛选供应商，跟踪材料来源和加工过程。</p></li>
-      <li><span>03</span><h3 data-en="Delivery and installation">配送与安装</h3><p data-en="Coordinate delivery and installation with site access, scheduling and safety requirements.">按进场条件安排运输和安装，协调工期变化，落实现场安全和文明施工要求。</p></li>
-      <li><span>04</span><h3 data-en="Inspection and follow-up">交付与跟进</h3><p data-en="Check finished work against the project brief and follow up on technical questions.">按项目要求进行交付前检查，由专人跟进使用和维护中的技术问题。</p></li>
+      <li><span>01</span><h3><button type="button" data-step="0" aria-haspopup="dialog" data-en="Review the drawings">核对图纸</button></h3><p data-en="Check dimensions, quantities and interfaces by floor, opening or station.">按楼层、洞口或车站核对尺寸、数量和安装接口，明确供货范围。</p></li>
+      <li><span>02</span><h3><button type="button" data-step="1" aria-haspopup="dialog" data-en="Materials and fabrication">选材与加工</button></h3><p data-en="Confirm material grades and finishes, check suppliers and track materials through fabrication.">确认材质、饰面与节点做法，筛选供应商，跟踪材料来源和加工过程。</p></li>
+      <li><span>03</span><h3><button type="button" data-step="2" aria-haspopup="dialog" data-en="Delivery and installation">配送与安装</button></h3><p data-en="Coordinate delivery and installation with site access, scheduling and safety requirements.">按进场条件安排运输和安装，协调工期变化，落实现场安全和文明施工要求。</p></li>
+      <li><span>04</span><h3><button type="button" data-step="3" aria-haspopup="dialog" data-en="Inspection and follow-up">交付与跟进</button></h3><p data-en="Check finished work against the project brief and follow up on technical questions.">按项目要求进行交付前检查，由专人跟进使用和维护中的技术问题。</p></li>
     </ol>
   </section>
   <section class="wrap section split qualifications" id="qualifications">
@@ -237,11 +261,11 @@
       <p class="intro" data-en="Dates and scopes are transcribed from company documents. Check current status with the issuer, including any required surveillance audits.">以下为公司证书载明的范围及日期。实时状态与年度监督审核结果请向发证机构核实。</p>
     </div>
     <div class="credentials">
-      <div><strong data-en="Construction enterprise qualification">建筑业企业资质</strong><p data-en="Construction labour services, ungraded">施工劳务不分等级</p><small data-en="Listed expiry · 22 Apr 2027">证载有效期至 2027.04.22</small></div>
-      <div><strong data-en="Work safety licence">安全生产许可证</strong><p data-en="Construction work">许可范围为建筑施工</p><small>2025.03.10 — 2028.03.10</small></div>
-      <div><strong data-en="Quality management">质量管理体系</strong><p data-en="Sales of stainless steel doors, windows and railings">不锈钢门窗、栏杆的销售</p><small>GB/T 19001-2016 · ISO 9001:2015</small></div>
-      <div><strong data-en="Environmental management">环境管理体系</strong><p data-en="Environmental activities related to those sales and the business premises">上述销售及其场所涉及的环境管理活动</p><small>GB/T 24001-2016 · ISO 14001:2015</small></div>
-      <div><strong data-en="Occupational health and safety">职业健康安全管理体系</strong><p data-en="Occupational health and safety activities related to those sales and premises">上述销售及其场所涉及的职业健康安全管理活动</p><small>GB/T 45001-2020 · ISO 45001:2018</small></div>
+      <div><strong><button type="button" data-cred="0" aria-haspopup="dialog" data-en="Construction enterprise qualification">建筑业企业资质</button></strong><p data-en="Construction labour services, ungraded">施工劳务不分等级</p><small data-en="Listed expiry · 22 Apr 2027">证载有效期至 2027.04.22</small></div>
+      <div><strong><button type="button" data-cred="1" aria-haspopup="dialog" data-en="Work safety licence">安全生产许可证</button></strong><p data-en="Construction work">许可范围为建筑施工</p><small>2025.03.10 — 2028.03.10</small></div>
+      <div><strong><button type="button" data-cred="2" aria-haspopup="dialog" data-en="Quality management">质量管理体系</button></strong><p data-en="Sales of stainless steel doors, windows and railings">不锈钢门窗、栏杆的销售</p><small>GB/T 19001-2016 · ISO 9001:2015</small></div>
+      <div><strong><button type="button" data-cred="3" aria-haspopup="dialog" data-en="Environmental management">环境管理体系</button></strong><p data-en="Environmental activities related to those sales and the business premises">上述销售及其场所涉及的环境管理活动</p><small>GB/T 24001-2016 · ISO 14001:2015</small></div>
+      <div><strong><button type="button" data-cred="4" aria-haspopup="dialog" data-en="Occupational health and safety">职业健康安全管理体系</button></strong><p data-en="Occupational health and safety activities related to those sales and premises">上述销售及其场所涉及的职业健康安全管理活动</p><small>GB/T 45001-2020 · ISO 45001:2018</small></div>
       <p data-en="The three management system certificates list 29 Oct 2025 to 28 Oct 2028. Their scope covers sales and related activities, not product certification.">三项管理体系证书均载明 2025.10.29 至 2028.10.28，范围限于相应销售及管理活动，不代表单项产品认证。</p>
     </div>
   </section>
@@ -252,9 +276,10 @@
         <button type="button" class="primary" data-open-list><span data-en="Open RFQ list">打开询价清单</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
       <div class="contact-lines">
-        <a href="tel:+14164573476"><span data-en="Phone">业务电话</span><strong>+1 416 457 3476</strong><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
+        <a id="tel-china" href="tel:+8618200475850"><span data-en="China">中国电话</span><strong>+86 182 0047 5850</strong><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
+        <a id="tel-america" href="tel:+14164573476"><span data-en="North America">北美电话</span><strong>+1 416 457 3476</strong><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
         <button type="button" id="wechat"><span data-en="WeChat">微信号</span><strong>18200475850</strong><svg class="ic" aria-hidden="true"><use href="#copy-icon"/></svg></button>
-        <small data-en="Tap to call or copy the WeChat ID.">点击电话拨号，点击微信号复制。</small>
+        <small data-en="The China mobile number is also the WeChat ID. Tap a phone number to call, or tap the WeChat ID to copy it.">中国手机号同时是微信号。点电话直接拨号，点微信号复制。</small>
         <div class="contact-options">
           <button type="button" id="vcard"><span data-en="Save contact">保存联系人</span><svg class="ic" aria-hidden="true"><use href="#file"/></svg></button>
           <button type="button" id="view-card" aria-haspopup="dialog"><span data-en="Business card">查看名片</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
@@ -282,7 +307,7 @@
 </dialog>
 <dialog id="card" aria-labelledby="card-title">
   <div class="dialog-head"><h2 id="card-title" data-en="Lisheng business card">立圣金属名片</h2><button data-close type="button" aria-label="关闭名片" data-label="Close business card"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
-  <div class="card-pane"><img id="contact-card" alt="付先生 · 立圣金属 · +1 416 457 3476 · 微信 18200475850" width="1080" height="1440"></div>
+  <div class="card-pane"><img id="contact-card" alt="付先生 · 立圣金属 · 中国 +86 182 0047 5850 · 北美 +1 416 457 3476 · 微信 18200475850" width="1080" height="1440"></div>
   <div class="dialog-foot">
     <span data-en="Scan to open the company website">扫码访问公司官网</span>
     <a id="download-card" class="primary" download="Lisheng-Metal.png"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Download PNG">保存名片</span></a>
@@ -291,6 +316,14 @@
 <dialog id="gallery" aria-labelledby="gallery-title">
   <div class="dialog-head"><h2 id="gallery-title"></h2><button type="button" data-close aria-label="关闭相册" data-label="Close gallery"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
   <div id="picture" aria-live="polite"></div>
+  <div class="gallery-tools">
+    <div id="thumbs" role="group" aria-label="本组照片" data-label="Photographs in this set"></div>
+    <div class="zoom" role="group" aria-label="缩放" data-label="Zoom">
+      <button type="button" id="zoom-out" aria-label="缩小" data-label="Zoom out"><svg class="ic" aria-hidden="true"><use href="#minus"/></svg></button>
+      <span id="zoom-level">100%</span>
+      <button type="button" id="zoom-in" aria-label="放大" data-label="Zoom in"><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></button>
+    </div>
+  </div>
   <div class="gallery-row">
     <div><b id="shot-title"></b><p id="shot-note"></p></div>
     <div class="switches">
@@ -300,6 +333,7 @@
     </div>
   </div>
   <div class="dialog-foot">
+    <button id="about-photo" type="button" class="text-link" data-en="About this product">产品说明</button>
     <button id="add-photo" type="button" class="outline" data-en="+ Add to list">＋ 加入询价</button>
     <button type="button" data-open-list class="primary"><span data-en="View RFQ list">查看询价清单</span><span class="badge">0</span></button>
   </div>
@@ -308,6 +342,15 @@
   <div class="dialog-head"><h2 id="family-title"></h2><button type="button" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
   <div id="family-items"></div>
   <div class="dialog-foot"><button type="button" class="text-link" data-close data-en="Browse more">继续浏览</button><button type="button" data-open-list class="primary"><span data-en="View RFQ list">查看询价清单</span><span class="badge">0</span></button></div>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="dialog-head">
+    <button type="button" id="sheet-back" aria-label="返回上一页" data-label="Back" hidden><svg class="ic" aria-hidden="true"><use href="#back"/></svg></button>
+    <h2 id="sheet-title"></h2>
+    <button type="button" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button>
+  </div>
+  <div class="dialog-body" id="sheet-body" tabindex="-1"></div>
+  <div class="dialog-foot" id="sheet-actions"></div>
 </dialog>
 <dialog id="list" aria-labelledby="rfq-title">
   <div class="dialog-head"><h2 id="rfq-title" data-en="Request for quotation">工程询价清单</h2><button type="button" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
@@ -319,6 +362,7 @@
       <label><span data-en="Delivery location">交货地点</span><input id="location" maxlength="130" autocomplete="off" placeholder="城市或工地" data-ph="City or site"></label>
       <label><span data-en="Requested date">期望交期</span><input type="date" id="delivery"></label>
     </div>
+    <div id="readiness" hidden><progress id="ready-bar" max="4" value="0" aria-label="清单完整度" data-label="How complete the list is"></progress><span id="ready-text" role="status"></span></div>
     <div id="lines"></div>
     <div id="choose">
       <select id="product" aria-label="选择询价产品" data-label="Select product"></select>
@@ -375,7 +419,7 @@
         <p id="challenge-note" role="status"></p><button type="button" class="retry-check" id="reload-check" data-en="Retry verification" hidden>重新验证</button>
       </div>
       <p class="submission-error" id="submission-error" role="alert" hidden></p>
-      <p class="manual-option"><span data-en="Need another way to send? WeChat">也可直接联系付先生，微信</span> 18200475850　<a href="tel:+14164573476">+1 416 457 3476</a></p>
+      <p class="manual-option"><span data-en="Need another way to send? WeChat">也可直接联系付先生，微信</span> 18200475850<br><span data-en="China">中国</span> <a href="tel:+8618200475850">+86 182 0047 5850</a>　<span data-en="North America">北美</span> <a href="tel:+14164573476">+1 416 457 3476</a></p>
     </div>
     <div class="dialog-foot">
       <button type="button" class="text-link" id="edit-list" data-en="Back to list">返回修改</button>
@@ -397,9 +441,11 @@
 
 <div id="printout"></div>
 <div id="message" role="status" aria-live="polite" hidden></div>
-<script src="station.js?v=033f906a71"></script>
-<script src="portfolio.js?v=438b17b7e5"></script>
+<script src="station.js?v=fb1bb3dece"></script>
+<script src="portfolio.js?v=510478c701"></script>
+<script src="notes.js?v=c696023839"></script>
+<script src="details.js?v=3ca00bb82f"></script>
 <script src="submit.js?v=ad9353c9d3"></script>
-<script src="app.js?v=92367921c3"></script>
+<script src="app.js?v=b8cac4e4ab"></script>
 </body>
 </html>

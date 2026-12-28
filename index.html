@@ -43,7 +43,9 @@
     <nav id="primary" aria-label="主要导航" data-label="Main navigation">
       <a href="#home" aria-current="location" data-en="Overview">研究概览</a>
       <a href="#provinces" data-en="Provinces">六省分布</a>
-      <a href="#topics" data-en="Topics">研究专题</a>
+      <a href="#facade" data-en="Façade">幕墙拆解</a>
+      <a href="#journey" data-en="Guide">工程手册</a>
+      <a href="#terms" data-en="Terms">术语</a>
       <a href="#members" data-en="Member access">成员资料</a>
     </nav>
     <div class="tools">
@@ -64,7 +66,7 @@
           <p class="deck" data-en="A survey of six Canadian provinces, starting with the materials in a Chengdu construction tender.">从成都立圣的采购清单出发，了解加拿大东部六省<br class="wide">金属、玻璃幕墙与门窗企业的分布。</p>
           <div class="buttons">
             <a class="btn strong" href="#provinces"><span data-en="Explore the map">查看六省分布</span><svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
-            <a class="btn glass" href="#topics"><svg class="ic" aria-hidden="true"><use href="#book"/></svg><span data-en="Research topics">浏览研究专题</span></a>
+            <a class="btn glass" href="#calls"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg><span data-en="Time to call">中加电话时间</span></a>
           </div>
         </div>
       </article>
@@ -74,7 +76,7 @@
           <h2 id="slide2"><span data-en="From specifications">建筑材料采购</span><br><span data-en="to suppliers">与供应商对照</span></h2>
           <p class="deck" data-en="Compare what suppliers offer, from individual aluminium profiles and glazing to complete window systems.">一份幕墙门窗采购清单，涉及钢材、铝材与玻璃。<br class="wide">按产品和工序，区分材料商、加工方与系统供应商。</p>
           <div class="buttons">
-            <a class="btn strong" href="#topics"><span data-en="Research scope">查看研究范围</span><svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
+            <a class="btn strong" href="#facade"><span data-en="Take a façade apart">拆开一面幕墙</span><svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
             <a class="btn glass" href="company/#materials" data-company><span data-en="Materials">立圣工程材料</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
           </div>
         </div>
@@ -85,8 +87,8 @@
           <h2 id="slide3"><span data-en="Construction and">加拿大工程承包</span><br><span data-en="welder qualifications">与焊工准入</span></h2>
           <p class="deck" data-en="A project guide to tendering, staffing, trade qualifications and cash flow, from setup to final payment.">从公司设立到工程收款，梳理投标签约、人员资质、<br class="wide">工地准入和资金周转之间的关系。</p>
           <div class="buttons">
-            <a class="btn strong" href="#topics"><span data-en="About the guide">查看手册简介</span><svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
-            <a class="btn glass" href="#members"><svg class="ic" aria-hidden="true"><use href="#lock"/></svg><span data-en="Member access">成员资料</span></a>
+            <a class="btn strong" href="#journey"><span data-en="Walk through 17 chapters">沿 17 章走一遍</span><svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
+            <a class="btn glass" href="#terms"><svg class="ic" aria-hidden="true"><use href="#book"/></svg><span data-en="Look up a term">查术语</span></a>
           </div>
         </div>
       </article>
@@ -102,10 +104,10 @@
   </section>
   <nav class="metrics" aria-label="研究规模" data-label="Survey coverage">
     <div class="wrap totals">
-      <a href="#provinces"><span><b>6</b><span data-en="Provinces">覆盖省份</span></span></a>
-      <a href="#provinces"><span><b>400</b><span data-en="Regional profiles">分省企业档案</span></span></a>
-      <a href="#topics"><span><b>208</b><span data-en="Project checks">工程检查项</span></span></a>
-      <a href="#members"><span><b>1,636</b><span data-en="Source entries">来源索引条目</span></span></a>
+      <button type="button" data-fact="provinces" aria-haspopup="dialog"><span><b>6</b><span data-en="Provinces">覆盖省份</span></span></button>
+      <button type="button" data-fact="records" aria-haspopup="dialog"><span><b>400</b><span data-en="Regional profiles">分省企业档案</span></span></button>
+      <button type="button" data-fact="checks" aria-haspopup="dialog"><span><b>208</b><span data-en="Project checks">工程检查项</span></span></button>
+      <button type="button" data-fact="sources" aria-haspopup="dialog"><span><b>1,636</b><span data-en="Source entries">来源索引条目</span></span></button>
     </div>
   </nav>
   <section id="provinces" class="chapter territory"><div class="wrap">
@@ -136,30 +138,69 @@
     <div id="mix" hidden aria-live="polite">
       <div class="mix-heading"><h3 id="mix-name"></h3><button type="button" id="close-mix" aria-label="收起省份详情" data-label="Close provincial details"><svg class="ic" aria-hidden="true"><use href="#close"/></svg></button></div>
       <div id="breakdown"></div>
+      <div id="province-detail"></div>
     </div>
   </div></section>
-  <section id="topics" class="chapter">
-    <div class="wrap heading">
-      <h2 data-en="Research scope">研究专题</h2>
-      <a class="go" href="company/" data-company><span data-en="Visit Lisheng">走进立圣金属</span> <svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+  <section id="calls" class="chapter" aria-labelledby="calls-h"><div class="wrap">
+    <div class="heading">
+      <h2 id="calls-h" data-en="When to call">几点打电话合适</h2>
+      <button type="button" class="step-link" id="clock-now" data-en="Back to now">回到现在</button>
     </div>
-    <div class="stories">
-      <article>
-        <img width="2172" height="724" src="assets/profiles.webp" alt="" loading="lazy">
-        <h3 data-en="Procurement and material comparison">企业采购与材料对照</h3>
-        <p data-en="The seven material lines in a Chengdu tender provide a basis for comparing façade systems, components and processing. Documented product similarity does not establish a business relationship.">从成都西江河项目的七类材料入手，区分整套幕墙系统、单项材料和加工服务。企业按公开的产品资料对照，未据此认定合作关系。</p>
-      </article>
-      <article>
-        <img width="2172" height="724" src="assets/welding.webp" alt="" loading="lazy">
-        <h3 data-en="Canadian contracting and trade qualifications">工程承包与焊工准入</h3>
-        <p data-en="A 17-chapter guide connects business registration, bids and contracts with welder qualifications, site entry and project finance. Each project needs its own local review.">手册按工程推进顺序分为 17 章，涵盖公司设立、投标签约、焊工资格、进场和资金测算。实际办理前需按项目所在地复核。</p>
-      </article>
+    <div class="clocks">
+      <div id="clock-rows"></div>
+      <label class="clock-control"><span data-en="Drag along Chengdu’s day">拖动选择成都时间</span><input type="range" id="clock-slider" min="0" max="1425" step="15" value="0"></label>
+      <p id="clock-advice" role="status"></p>
+      <p class="note" data-en="Deep blue is 09:00 to 18:00, light blue is 08:00 to 22:00. Times follow your device’s clock and include daylight saving. North-western Ontario and Québec’s far east use other zones.">深蓝是 9 点到 18 点，浅蓝是 8 点到 22 点。时间取自您的设备，已计入夏令时。安省西北部和魁省最东端使用其他时区。</p>
     </div>
-  </section>
+  </div></section>
+  <div id="topics">
+  <section id="facade" class="chapter" aria-labelledby="facade-h"><div class="wrap">
+    <div class="heading">
+      <h2 id="facade-h" data-en="Take a façade apart">拆开一面幕墙</h2>
+      <a class="go" href="company/#materials" data-company><span data-en="Materials at Lisheng">立圣工程材料</span> <svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+    </div>
+    <p class="lead" data-en="A Chengdu tender listed seven materials. Here is where each one sits. Quantities are what the tender asked for, not what was delivered.">成都西江河项目的采购清单列了七类材料，这里看它们各在什么位置。数量是公告需求量，不代表实际交付。</p>
+    <div class="facade">
+      <div>
+        <div id="facade-stage"></div>
+        <div class="facade-control">
+          <button type="button" class="btn glass" id="facade-toggle">拆开看</button>
+          <label><span class="visually-hidden" data-en="How far the layers are pulled apart">各层拉开的距离</span><input type="range" id="facade-slider" min="0" max="100" value="62"></label>
+        </div>
+      </div>
+      <div>
+        <div id="part-buttons" class="tabs" role="group" aria-label="选择材料" data-label="Choose a material"></div>
+        <div id="part-panel" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="note" data-en="Schematic drawing. Similar products are matched from public product information and do not establish a business relationship.">构造为示意图。同类记录按公开产品资料对照，未据此认定合作关系。</p>
+  </div></section>
+  <section id="journey" class="chapter" aria-labelledby="journey-h"><div class="wrap">
+    <div class="heading"><h2 id="journey-h" data-en="A project in 17 chapters">一个项目的 17 章</h2></div>
+    <p class="lead" data-en="The guide follows a project from the first decision to the last payment. Column height is the number of checks. Local review is still needed before you act.">手册按工程推进顺序写，从决定接不接，到最后一笔款收回来。柱子越高，检查项越多。实际办理前仍需按项目所在地复核。</p>
+    <div class="journey">
+      <div id="chapter-columns" role="group" aria-label="选择章节" data-label="Choose a chapter"></div>
+      <div id="chapter-panel" aria-live="polite"></div>
+    </div>
+  </div></section>
+  </div>
+  <section id="terms" class="chapter" aria-labelledby="terms-h"><div class="wrap">
+    <div class="heading">
+      <h2 id="terms-h" data-en="Terms you will meet">绕不开的术语</h2>
+      <label class="term-find"><svg class="ic" aria-hidden="true"><use href="#search"/></svg><span class="visually-hidden" data-en="Search terms">搜索术语</span><input type="search" id="term-search" maxlength="30" autocomplete="off"></label>
+    </div>
+    <div id="term-groups" class="tabs" role="group" aria-label="术语分类" data-label="Term groups"></div>
+    <div class="terms"><div id="term-list" role="group" aria-label="术语" data-label="Terms"></div><div id="term-panel" aria-live="polite"></div></div>
+  </div></section>
+  <section id="quiz" class="chapter" aria-labelledby="quiz-h"><div class="wrap quiz">
+    <div><h2 id="quiz-h" data-en="Six quick questions">六道小题</h2><p class="lead" data-en="Most answers are already on this page. Nothing is recorded.">多数答案这一页上就有。答对答错都不记录。</p></div>
+    <div id="quiz-card"></div>
+  </div></section>
   <section class="access" id="members"><div class="wrap">
     <h2><svg class="ic" aria-hidden="true"><use href="#lock"/></svg><span data-en="Member resources">成员资料</span></h2>
     <p data-en="The full report, company directory and checklists are available to members of the private GitHub repository. Sign in with an authorized account.">完整报告、企业名录和核查清单仅供私有仓库成员访问。请使用已有权限的 GitHub 账号登录。</p>
     <a class="btn" href="https://github.com/FelixJiashengFu/chengdu-canada-metal-research" target="_blank" rel="noreferrer noopener"><span data-en="Open repository">进入私有仓库</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+    <div id="member-files"></div>
   </div></section>
 </main>
 <footer>
@@ -170,7 +211,12 @@
   </div>
   <div class="wrap disclaimer" data-en="Research snapshot · 27 Dec 2026 UTC. Source counts are index entries across both studies. Featured illustrations are AI-generated.">资料基准日为 2026 年 12 月 27 日 UTC。来源数为两套资料的索引条目合计，可能含同一机构的不同入口。专题封面为 AI 示意图。</div>
 </footer>
+<dialog id="fact" aria-labelledby="fact-title">
+  <div class="fact-head"><h2 id="fact-title"></h2><button type="button" class="close" data-close aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <div id="fact-body"></div>
+</dialog>
 <script type="application/json" id="regional-data">{"":{"count":400,"groups":357,"provinces":{"ON":189,"QC":125,"NB":27,"NS":30,"PE":11,"NL":18}},"G":{"count":178,"groups":162,"provinces":{"ON":81,"QC":57,"NB":13,"NS":14,"PE":5,"NL":8}},"P":{"count":116,"groups":103,"provinces":{"ON":61,"QC":39,"NB":4,"NS":6,"PE":1,"NL":5}},"W":{"count":89,"groups":81,"provinces":{"ON":41,"QC":22,"NB":8,"NS":8,"PE":5,"NL":5}},"T":{"count":17,"groups":12,"provinces":{"ON":6,"QC":7,"NB":2,"NS":2,"PE":0,"NL":0}}}</script>
+<script type="application/json" id="insight-data">{"names":{"ON":["安大略","Ontario"],"QC":["魁北克","Québec"],"NB":["新不伦瑞克","New Brunswick"],"NS":["新斯科舍","Nova Scotia"],"PE":["爱德华王子岛","Prince Edward Island"],"NL":["纽芬兰与拉布拉多","Newfoundland and Labrador"]},"sectors":{"G":["幕墙与门窗","Façades & windows"],"P":["专项材料与加工","Specialty materials"],"W":["隔离网与围界","Fencing & barriers"],"T":["售票亭与服务窗","Kiosks & counters"]},"matrix":{"CW":{"ON":[56,28],"QC":[47,8],"NB":[7,2],"NS":[8,4],"PE":[3,2],"NL":[4,3]},"M1":{"ON":[2,12],"QC":[0,12],"NB":[0,1],"NS":[0,3],"PE":[0,1],"NL":[0,5]},"M2":{"ON":[11,4],"QC":[8,1],"NB":[1,0],"NS":[3,0],"PE":[0,1],"NL":[2,2]},"M3":{"ON":[11,57],"QC":[11,44],"NB":[0,9],"NS":[0,8],"PE":[0,3],"NL":[0,5]},"M4":{"ON":[36,58],"QC":[18,39],"NB":[1,14],"NS":[1,13],"PE":[1,4],"NL":[0,8]},"M5":{"ON":[8,3],"QC":[1,6],"NB":[0,0],"NS":[0,0],"PE":[0,1],"NL":[0,1]},"M6":{"ON":[4,51],"QC":[0,38],"NB":[0,11],"NS":[0,9],"PE":[0,2],"NL":[0,5]},"M7":{"ON":[40,30],"QC":[34,19],"NB":[5,8],"NS":[6,5],"PE":[2,2],"NL":[3,3]},"W":{"ON":[40,1],"QC":[23,0],"NB":[8,0],"NS":[8,0],"PE":[5,1],"NL":[5,0]},"T":{"ON":[5,3],"QC":[6,3],"NB":[2,0],"NS":[1,1],"PE":[0,0],"NL":[0,0]}},"places":{"ON":{"count":91,"top":[["Concord（Vaughan）",14],["Mississauga",14],["Ottawa",10],["Toronto",10]]},"QC":{"count":70,"top":[["Montréal",11],["Laval",8],["Terrebonne",8],["Gatineau",5]]},"NB":{"count":20,"top":[["Moncton",6]]},"NS":{"count":21,"top":[["Dartmouth",6],["Bedford",4]]},"PE":{"count":7,"top":[["Charlottetown",4]]},"NL":{"count":14,"top":[["St. John’s",3]]}},"checks":[7,8,14,12,17,14,14,13,14,12,16,16,15,8,8,10,10],"chapters":["从零接单，什么条件下值得做","从准备到收款的顺序","谁来开公司，注册在哪里","公司法律、开户和日常内控","中国一侧的出资、承包与派出","找工程、投标和跨国采购","合同怎么签，责任如何分","雇主、LMIA 和工资怎样确定","逐人办理雇主手续、工签和入境","中国有经验焊工，怎样避免从头读学徒","安省、魁省和大西洋四省逐项对照","雇佣、保险和现场开工放行","税号、跨境付款和双重征税","从图纸算到报价，先算盈亏线","启动现金、垫资峰值与压力测试","工程款、留置权和争议处理","收尾、复盘与必须核实的事项"],"sources":[1306,330]}</script>
 <script src="assets/portal.js"></script>
 </body>
 </html>
