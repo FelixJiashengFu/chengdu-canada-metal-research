@@ -1,0 +1,170 @@
+'use strict';
+
+// Company-provided examples. Labels describe the supplied scope only.
+// No project row makes an inference from the product gallery.
+const projectList = [
+  ['cd30','rail','成都地铁30号线','Chengdu Metro Line 30','不锈钢护栏、门体系统','Stainless steel railings and door systems',4,'R13 R4'],
+  ['cd8','rail','成都地铁8号线二期','Chengdu Metro Line 8, Phase II','不锈钢护栏、门体系统','Stainless steel railings and door systems',4,'R13 R4'],
+  ['nanfeihong','doors','西安南飞鸿商贸中心','Nanfeihong Trade Center, Xi’an','金属框双扇玻璃门','Double-leaf glazed doors',0,'D5','南飞鸿商贸中心','pair'],
+  ['xian','doors','西安云拓中心','Yuntuo Center, Xi’an','平开门','Hinged doors',0,'D1'],
+  ['guomao19','guards','国贸地产19亩栏杆项目','Guomao Real Estate · 19-mu site','建筑栏杆','Architectural railings',0,'R13'],
+  ['guomao39','guards','国贸地产39亩栏杆项目','Guomao Real Estate · 39-mu site','建筑栏杆','Architectural railings',0,'R13'],
+  ['guiyang','doors','贵阳惠城','Huicheng, Guiyang','地弹门','Floor-spring doors',0,'D2'],
+  ['hangzhou','doors','杭州绿发中心','Lüfa Center, Hangzhou','感应门','Automatic sensor doors',0,'D3'],
+  ['sw','guards','西南电力院护栏','Southwest Electric Power Institute','护栏','Guardrails',0,'R13'],
+  ['cd','rail','成德线车站','Chengdu–Deyang regional rail stations','市域（郊）铁路成都至德阳线','Chengdu–Deyang corridor',0,'','成德地铁站 成德线 S11'],
+  ['cm','rail','成眉线车站','Chengdu–Meishan regional rail stations','市域（郊）铁路成都至眉山线','Chengdu–Meishan corridor',0,'','成眉地铁站 成眉线 S5'],
+  ['jc','rail','煎茶车辆段','Jiancha Depot','成眉线车辆段','Chengdu–Meishan regional rail',0,'','成眉线 S5'],
+  ['sy','rail','沈阳地铁6号线','Shenyang Metro Line 6','城市轨道交通','Urban rail',0,''],
+  ['tj','rail','天津滨海B1线','Tianjin Binhai Line B1','滨海新区轨道交通','Binhai rail transit',0,'','天津轨道交通B1线'],
+  ['gz','rail','广州地铁13号线','Guangzhou Metro Line 13','城市轨道交通','Urban rail',0,''],
+  ['air','more','天府机场','Tianfu Airport','机场项目','Airport',19,'','成都天府国际机场'],
+  ['park','more','成都华商创新港','Huashang Innovation Hub, Chengdu','成都','Chengdu',0,'']
+];
+const settingsList = [
+  {key:'metro',tab:['轨道交通','Rail transit'],title:['车站出入口与站厅','Station entrances and concourses'],photo:13,
+   description:['按出入口、楼梯和站厅分区整理清单。栏杆注明总长和安装位置，客服中心可另附平面尺寸与设备接口。','Group items by entrance, staircase or concourse. Include railing lengths, locations, counter layouts and equipment connections.'],
+   ids:['R1','R2','R3','R15','R8','R18']},
+  {key:'office',tab:['写字楼','Offices'],title:['大堂、楼梯与办公区','Lobbies, stairs and offices'],photo:'grid',
+   description:['门窗可按楼层、洞口编号分组，注明开启方向、饰面及五金要求。楼梯扶手请标出转角和与墙面的连接位置。','Group openings by floor and mark. Note the door swing, finish and hardware. For stair rails, mark bends and wall connections.'],
+   ids:['D1','D2','D3','D4','R14','R1']},
+  {key:'retail',tab:['商场','Retail'],title:['商场入口与中庭','Storefronts and atriums'],photo:'atrium',
+   description:['主入口可按通行净宽、门扇数量和开启方式询价。中庭玻璃护栏请注明直线段、转角及与地面的固定方式。','For entrance doors, specify the clear opening, leaf count and operation. For atrium balustrades, include straight runs, corners and floor fixings.'],
+   ids:['D3','D2','R1','D5','C3','R7']},
+  {key:'plant',tab:['工厂','Factories'],title:['厂区通道与设备区','Plant walkways and equipment areas'],photo:42,
+   description:['按通道、楼梯和设备检修区分别列项。请说明室内外环境、安装基面、所需材质和检修口的预留尺寸。','List walkways, stairs and maintenance areas separately. Include exposure conditions, mounting surfaces, material grade and access opening sizes.'],
+   ids:['R13','R14','R12','R19','D1','C1']},
+  {key:'homes',tab:['住宅与园区','Residential'],title:['住宅楼梯与园区连廊','Residential stairs and walkways'],photo:43,
+   description:['按楼栋或单元统计栏杆和扶手长度，可将标准段与转角段分开。需要按图定制时，请注明图号、表面处理和安装范围。','List rails by building or unit, separating straight sections from corners. Include detail numbers, finish and installation scope for custom work.'],
+   ids:['R13','R1','R14','R2','R5','C1']}
+];
+
+function installPortfolio({byId:$,all,make,t,add,notify,product,pictureFor,openPhoto,openList}){
+  const tabs=$('scene-tabs'),panel=$('scene-panel'),filters=$('project-filters'),search=$('project-query');
+  const groups=[['all','全部','All'],['rail','轨道交通','Rail'],['doors','建筑门窗','Doors'],['guards','栏杆护栏','Railings'],['more','其他项目','Other']];
+  const icon=(name)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    node.setAttribute('class','ic');node.setAttribute('aria-hidden','true');
+    const use=document.createElementNS(node.namespaceURI,'use');use.setAttribute('href','#'+name);node.append(use);return node;
+  };
+  const button=(name,cls)=>{
+    const b=make('button',name,cls);b.type='button';return b;
+  };
+  const place=()=>location.hash.slice(1);
+  let chosen=Math.max(0,settingsList.findIndex(s=>s.key===place())),group='all';
+  const selected=new Map(settingsList.map(s=>[s.key,new Set()]));
+  function showSelection(){
+    const ids=selected.get(settingsList[chosen].key);
+    $('use-scene').disabled=!ids.size;
+    $('use-label').textContent=ids.size?t('加入询价清单（'+ids.size+'）','Add to list ('+ids.size+')'):t('加入询价清单','Add to list');
+    for(const item of all('.pick',panel)){
+      item.setAttribute('aria-pressed',String(ids.has(item.dataset.item)));
+      item.querySelector('use').setAttribute('href',ids.has(item.dataset.item)?'#tick':'#plus');
+    }
+  }
+  function scene(index,withFocus=false){
+    chosen=index;const s=settingsList[index];
+    const buttons=all('[role=tab]',tabs);
+    buttons.forEach((b,i)=>{b.tabIndex=i===index?0:-1;b.setAttribute('aria-selected',String(i===index));});
+    if(withFocus)buttons[index].focus({preventScroll:true});
+    panel.setAttribute('aria-labelledby','scene-'+s.key);
+    const photo=$('scene-image');
+    photo.replaceChildren(pictureFor(s.photo));
+    photo.setAttribute('aria-label',t('放大查看构件实拍','View component photograph'));
+    photo.onclick=()=>openPhoto(s.photo);
+    $('scene-cap').textContent=s.key==='metro'?t('站厅实拍','Station photograph'):
+      s.key==='office'?t('室内格栅玻璃门 · 工程实拍','Interior framed glass doors'):
+      s.key==='retail'?t('中庭玻璃护栏 · 工程实拍','Glass railing at an atrium'):
+      t('构件参考 · 车站实拍','Component reference · Station photograph');
+    $('scene-title').textContent=t(...s.title);
+    $('scene-description').textContent=t(...s.description);
+    $('choices').replaceChildren(...s.ids.map(id=>{
+      const item=product(id),b=button(undefined,'pick');
+      b.dataset.item=id;b.append(icon('plus'),make('span',item.name()));b.title=item.prompt();
+      b.onclick=()=>{const set=selected.get(s.key);if(set.has(id))set.delete(id);else set.add(id);showSelection();};
+      return b;
+    }));
+    showSelection();
+  }
+  $('use-scene').onclick=()=>{
+    const s=settingsList[chosen],ids=selected.get(s.key);
+    if(!ids.size)return;
+    for(const id of [...ids]){
+      if(!add(id,t(...s.tab)+' · '+t('规格待沟通','Specifications to follow')))break;
+      ids.delete(id);
+    }
+    showSelection();openList();
+  };
+  tabs.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();const n=settingsList.length;
+    scene(e.key==='Home'?0:e.key==='End'?n-1:(chosen+(e.key==='ArrowLeft'?-1:1)+n)%n,true);
+  };
+  function drawTabs(){
+    tabs.replaceChildren(...settingsList.map((s,i)=>{
+      const b=button(t(...s.tab),'sector');
+      b.id='scene-'+s.key;b.setAttribute('role','tab');b.setAttribute('aria-controls','scene-panel');
+      b.prepend(icon('i-'+s.key));b.onclick=()=>scene(i);
+      return b;
+    }));
+    scene(chosen);
+  }
+  const normalize=text=>text.normalize('NFKC').replace(/[\s·,，.、\-–—]+/g,'').toLowerCase();
+  function projects(){
+    const keyword=normalize(search.value.trim());
+    const output=$('project-items');
+    output.replaceChildren();
+    const matches=projectList.filter(row=>(group==='all'||row[1]===group)&&normalize(row.slice(2,6).join(' ')+(row[8]||'')).includes(keyword));
+    for(const row of matches){
+      const [id,type,zh,en,zNote,eNote,,products]=row;
+      const line=make('li',undefined,'job');
+      line.dataset.project=id;line.dataset.kind=type;
+      const words=make('div');
+      words.append(make('strong',t(zh,en)),make('span',t(zNote,eNote)));
+      line.append(words);
+      if(row[9]){
+        const preview=button(t(zh,en),'case-link');
+        preview.append(icon('zoom'));
+        preview.setAttribute('aria-haspopup','dialog');
+        preview.setAttribute('aria-label',t('查看实拍 · ','View photograph · ')+t(zh,en));
+        preview.onclick=()=>openPhoto(row[9]);
+        words.querySelector('strong').replaceChildren(preview);
+        words.append(make('small',t('查看实拍','View photo'),'origin'));
+      }
+      if(products){
+        const b=button(t('同类询价','Similar RFQ'),'similar');
+        b.setAttribute('aria-label',t(zh,en)+' · '+b.textContent);
+        b.append(icon('ne'));
+        b.onclick=()=>{
+          for(const code of products.split(' ')){
+            if(!add(code,t('参考','Reference: ')+t(zh,en)+' · '+t('按本项目图纸','use my project drawings')))break;
+          }
+          openList();
+        };
+        line.append(b);
+      }
+      output.append(line);
+    }
+    $('record-count').textContent=t('显示 '+matches.length+' 项','Showing '+matches.length+(matches.length===1?' project':' projects'));
+    $('no-records').hidden=matches.length!==0;
+    all('button',filters).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)));
+    $('clear-project-query').hidden=search.value.length===0;
+  }
+  function drawFilters(){
+    filters.replaceChildren(...groups.map(([id,zh,en])=>{
+      const b=button(t(zh,en),'filter');b.dataset.group=id;
+      b.onclick=()=>{group=id;projects();};return b;
+    }));
+    projects();
+  }
+  search.oninput=projects;search.onsearch=projects;
+  $('clear-project-query').onclick=()=>{search.value='';projects();search.focus();};
+  $('clear-filters').onclick=()=>{group='all';search.value='';projects();search.focus();};
+  function openFromHash(){
+    const i=settingsList.findIndex(s=>s.key===place());
+    if(i>-1){scene(i);$('applications').scrollIntoView({behavior:'instant'});}
+  }
+  window.addEventListener('hashchange',openFromHash);
+  if(settingsList.some(s=>s.key===place()))requestAnimationFrame(openFromHash);
+  return ()=>{drawTabs();drawFilters();};
+}

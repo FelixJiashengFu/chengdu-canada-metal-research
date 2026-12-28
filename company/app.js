@@ -10,10 +10,14 @@
   };
   let english = location.hash === '#en' || new URLSearchParams(location.search).get('lang') === 'en';
   const t = (zh, en) => english ? en : zh;
-  const translations = ['en','ph','label'].flatMap(key => {
-    const attr = { en:'textContent', ph:'placeholder', label:'ariaLabel' }[key];
+  const translations = ['en','ph','label','alt'].flatMap(key => {
+    const attr = { en:'textContent', ph:'placeholder', label:'ariaLabel', alt:'alt' }[key];
     return all('[data-'+key+']').map(node => [node, attr, node[attr], node.dataset[key]]);
   });
+  byId('sign-plaque').onclick = () => {
+    byId('plaque-image').setAttribute('href',document.querySelector('.store-sign img').src);
+    byId('plaque-frame').showModal();
+  };
   const nav = byId('navigation');
   const toggle = byId('menu-toggle');
   function menu(open) {
@@ -49,9 +53,9 @@
   window.addEventListener('scroll',currentSection,{passive:true});
   window.addEventListener('resize',() => { if (innerWidth>940) menu(false); currentSection(); });
   const materials = [
-    ['R1','rail','不锈钢玻璃栏杆','Stainless steel glass balustrades','总长、栏杆高度、玻璃规格与固定方式','Length, height, glazing specification and fixing method','m'],
+    ['R1','rail','不锈钢玻璃栏杆','Glass and stainless steel railings','总长、栏杆高度、玻璃规格与固定方式','Length, height, glazing specification and fixing method','m'],
     ['R2','rail','无障碍与盲文扶手','Accessible and tactile handrails','管径、长度、转角、盲文内容与图号','Diameter, length, bends, tactile text and drawing number','m'],
-    ['R3','desk','车站客服中心','Station service counter','平面图、台面尺寸、设备接口与安装范围','Layout, counter dimensions, interfaces and installation scope','set'],
+    ['R3','desk','智慧客服中心','Station service counter','平面图、台面尺寸、设备接口与安装范围','Layout, counter dimensions, interfaces and installation scope','set'],
     ['R4','door','不锈钢门窗及门套','Stainless steel doors, windows and surrounds','洞口尺寸、饰面、开启方向与五金','Opening dimensions, finish, handing and hardware','set'],
     ['R5','door','出入口金属构件','Entrance metalwork','节点图、截面、连接方式与饰面','Detail drawing, section, connections and finish','set'],
     ['R6','barrier','分流隔离栏','Queue barriers','固定或移动、长度、高度与底座','Fixed or portable, length, height and base type','set'],
@@ -61,6 +65,21 @@
     ['R10','amenity','分类回收箱','Recycling bins','容量、分类数量、饰面和使用环境','Capacity, compartments, finish and environment','set'],
     ['R11','floor','防汛备品柜','Flood equipment cabinets','柜体尺寸、存放内容、开启方式与标识','Dimensions, stored items, opening style and signage','set'],
     ['R12','floor','地面嵌槽与检修盖板','Floor channels and access covers','预留尺寸、盖板构造与地面交接图','Recess dimensions, cover build-up and floor detail','set'],
+    ["R13","rail","不锈钢护栏","Stainless steel guardrails","总长、高度、立柱间距、材质与固定方式","Length, height, post spacing, grade and fixings","m"],
+    ["R14","rail","不锈钢楼梯扶手","Stainless steel stair handrails","总长、截面、转角与墙面连接方式","Length, section, returns and wall connections","m"],
+    ["D1","door","平开门","Hinged doors","洞口宽高、单扇或双扇、开启方向与五金","Opening size, leaf count, door swing and hardware","set"],
+    ["D2","door","地弹门","Floor-spring doors","洞口宽高、门扇材质与重量、地弹簧要求","Opening size, door material, leaf weight and floor spring","set"],
+    ["D3","door","感应门","Automatic sensor doors","通行净宽、开启方式、感应范围与电源接口","Clear width, operation, sensor range and power connection","set"],
+    ["R15","door","无障碍卫生间电动门","Powered accessible toilet doors","门洞、通行净宽、控制方式与现场接口","Opening, clear width, controls and site connections","set"],
+    ["R16","door","蜂窝铝板无障碍卫生间门","Accessible toilet doors with honeycomb panels","洞口、板厚、饰面与启闭要求","Opening, panel thickness, finish and operation","set"],
+    ["R17","door","不锈钢逃生门","Stainless steel emergency exit doors","洞口净尺寸、开启方向、五金配置与设计图号","Opening, door swing, hardware and drawing number","set"],
+    ["R18","floor","防洪挡板","Flood barriers","净宽、设计挡水高度、安装基面与存放位置","Clear width, design height, substrate and storage location","set"],
+    ["R19","floor","不锈钢截水沟","Stainless steel drainage channels","总长、断面尺寸、开口宽度与地面衔接","Length, section size, slot width and floor junction","m"],
+    ["C1","custom","定制不锈钢构件","Custom stainless steel components","构件用途、图号、材质、尺寸与表面处理","Use, drawing, material, dimensions and finish","pc"],
+    ['D4','door','折叠玻璃门','Folding glass doors','净开口、折叠方向、门扇数量与轨道位置','Clear opening, folding direction, panel count and track position','set'],
+    ['D5','door','金属框玻璃门组','Metal-framed glass doors','门扇分格、开启形式、玻璃与框料规格','Door divisions, opening type, glazing and frame material','set'],
+    ['C2','custom','钣金加工件','Formed sheet metal','展开图、材质、板厚、孔位与折弯尺寸','Flat pattern, grade, thickness, holes and bends','pc'],
+    ['C3','custom','定制展柜','Custom display cabinets','陈列物品、外形尺寸、材质、灯光与安装条件','Display items, overall size, materials, lighting and installation','set'],
     ['M1','steel','热镀锌钢板加工件','Hot-dip galvanized plates','板厚、孔位、折弯和热浸锌要求','Plate thickness, holes, bends and galvanizing requirements','t'],
     ['M2','steel','钢矩管','Rectangular steel tubes','截面尺寸、壁厚、钢级和表面处理','Section size, wall thickness, steel grade and finish','t'],
     ['M3','aluminium','建筑铝型材','Architectural aluminium extrusions','断面图号、合金牌号、T5 或 T6 状态和表面处理','Section drawing, alloy, T5 or T6 temper and finish','t'],
@@ -86,7 +105,7 @@
     clearTimeout(messageTimer);
     messageTimer = setTimeout(() => {msg.hidden=true;},3200);
   }
-  for (const dialog of [list,family,byId('gallery'),byId('card')]) {
+  for (const dialog of [list,family,byId('gallery'),byId('card'),byId('plaque-frame'),byId('review-order')]) {
     all('[data-close]',dialog).forEach(button => button.onclick = () => dialog.close());
     dialog.addEventListener('click',e => {
       const r = dialog.getBoundingClientRect();
@@ -96,14 +115,25 @@
       if (dialog.contains(byId('message'))) byId('message').hidden=true;
     });
   }
+  // Only the original catalogue is accepted by the existing order service.
+  const onlineProduct = id => /^(?:R(?:[1-9]|1[0-2])|M[1-7])$/.test(id);
+  const canSubmit = () => rows.length>0 && rows.every(row=>onlineProduct(row.id));
   function updateCount() {
     for (const badge of all('.badge')) {
       badge.textContent = rows.length;
       badge.hidden = rows.length===0 && !family.contains(badge);
     }
     byId('insert').disabled = rows.length >= maxLines;
+    const online=document.body.classList.contains('online');
+    const byWechat=!online || rows.some(row=>!onlineProduct(row.id));
+    list.classList.toggle('wechat-only',byWechat);
+    byId('preview-order').hidden=!byWechat;
+    byId('preview-order').disabled=!rows.length;
     for (const id of ['copy','print','export']) byId(id).disabled = !rows.length;
-    if (byId('continue-submit')) byId('continue-submit').disabled = !rows.length;
+    if (byId('continue-submit')) {
+      byId('continue-submit').hidden=byWechat;
+      byId('continue-submit').disabled=byWechat||!canSubmit();
+    }
   }
   function add(id,spec='') {
     if (rows.length >= maxLines) {notify(t('一份清单最多 100 行。','A list is limited to 100 lines.')); return false;}
@@ -138,7 +168,7 @@
   }
   function renderRows() {
     lines.replaceChildren();
-    if (!rows.length) lines.append(make('p',t('请选择下方材料，添加第一行询价。','Choose a material below to add your first line.'),'empty'));
+    if (!rows.length) lines.append(make('p',t('在下方选择产品，点「添加一行」开始询价。','Choose a product below and select “Add line”.'),'empty'));
     rows.forEach((row,index) => {
       const m = product(row.id), section=make('div',undefined,'rfq-line'), head=make('div',undefined,'item-title');
       const remove=make('button');remove.type='button';remove.dataset.remove=String(index);
@@ -159,14 +189,20 @@
       qty.oninput=()=>{row.quantity=qty.value;qty.setCustomValidity('');dirty=true;};
       unit.onchange=()=>{row.unit=unit.value;dirty=true;};
       grid.append(field(t('规格与图号','Specification / drawing'),spec),field(t('数量','Quantity'),qty),field(t('单位','Unit'),unit));
-      section.append(head,grid);lines.append(section);
+      const help=make('small',t('建议注明','Include ')+t('　','')+m.prompt(),'spec-tip');
+      help.id='tip-'+index;spec.setAttribute('aria-describedby',help.id);
+      section.append(head,grid,help);lines.append(section);
     });
     updateCount();
   }
-  all('[data-open-list]').forEach(button=>button.onclick=()=>{
+  function openList(){
     document.querySelector('dialog[open]')?.close();
     renderRows();list.showModal();list.querySelector('.dialog-body').scrollTop=0;
-  });
+  }
+  all('[data-open-list]').forEach(button=>button.onclick=openList);
+  byId('choose-another').onclick=()=>{
+    openList();byId('product').focus();byId('choose').scrollIntoView({block:'nearest'});
+  };
   byId('insert').onclick=()=>{
     if(add(byId('product').value)){
       renderRows(); const spec=lines.lastChild.querySelector('input');
@@ -174,17 +210,24 @@
     }
   };
   fields.forEach(id=>byId(id).addEventListener('input',()=>{dirty=true;}));
-  const refreshGallery=installGallery({byId,all,make,t,add,notify,product});
+  const galleryTools=installGallery({byId,all,make,t,add,notify,product});
+  const refreshPortfolio=installPortfolio({byId,all,make,t,add,notify,product,openList,...galleryTools});
   function changeLanguage() {
     for (const [node,attr,zh,en] of translations) node[attr]=t(zh,en);
     document.documentElement.lang=t('zh-Hans','en');
-    document.title=t('立圣金属 · 成都立圣金属结构有限公司','Lisheng Metal · Transit Facilities and Metalwork');
+    document.title=t('立圣金属 · 不锈钢工程与门窗系统','Lisheng Metal · Stainless Steelwork, Doors and Windows');
     const select=byId('product'),old=select.value;
-    select.replaceChildren(...materials.map(m=>new Option(m.name(),m.id)));
+    select.replaceChildren(...materials.map(m=>new Option(m.name()+(byId('continue-submit')&&!onlineProduct(m.id)?t(' · 微信询价',' · WeChat'):''),m.id)));
     if(old) select.value=old;
-    refreshGallery();currentSection();
+    galleryTools.refresh();refreshPortfolio();currentSection();
   }
-  byId('lang').onclick=()=>{english=!english;changeLanguage();};
+  byId('lang').onclick=()=>{
+    english=!english;changeLanguage();
+    const next=new URL(location.href);
+    if(english)next.searchParams.set('lang','en');else next.searchParams.delete('lang');
+    if(next.hash==='#en')next.hash='';
+    try{history.replaceState(null,'',next);}catch{ /* local file viewers may block URL updates */ }
+  };
   changeLanguage();
   byId('view-card').onclick=()=>{
     const key=t('contact','contact-en');
@@ -196,8 +239,8 @@
     byId('download-card').download=t('立圣金属-微信名片.png','Lisheng-Metal-Contact.png');
     byId('card').showModal();
   };
-  byId('wechat').onclick=async()=>{
-    const number=byId('wechat').querySelector('strong');
+  byId('copy-wechat').onclick=byId('wechat').onclick=async event=>{
+    const number=event.currentTarget.querySelector('strong');
     try{await navigator.clipboard.writeText(number.textContent);}
     catch{
       const selection=window.getSelection();selection.selectAllChildren(number);
@@ -268,27 +311,51 @@
   const labels=()=>[t('项目名称','Project'),t('交货地点','Delivery location'),t('期望交期','Requested date'),t('其他要求','Other requirements')];
   const description=r=>(r.quantity||t('待定','TBD'))+' '+unitName(r.unit);
   if(typeof installRequests==='function'){
-    installRequests({byId,make,t,list,ready,draft,product,description,notify,complete:()=>{dirty=false;}});
+    installRequests({byId,make,t,list,ready,canSubmit,draft,product,description,notify,complete:()=>{dirty=false;}});
   }
+  if(!document.body.classList.contains('online')){
+    const openFromLink=()=>{
+      if(location.hash==='#inquiry'&&!document.querySelector('dialog[open]')){
+        openList();try{history.replaceState(null,'',location.pathname+location.search);}catch{ /* stays local */ }
+      }
+    };
+    window.addEventListener('hashchange',openFromLink);openFromLink();
+  }
+  const reviewBox=byId('review-order');
+  byId('preview-order').onclick=()=>{
+    if(!ready())return;
+    byId('preview-text').textContent=textList();
+    list.close();reviewBox.showModal();reviewBox.querySelector('.dialog-body').scrollTop=0;
+  };
+  byId('resume').onclick=()=>{reviewBox.close();openList();};
+  byId('save-text').onclick=()=>download(name()+'.txt','text/plain;charset=utf-8',textList());
   function textList(){
     const d=draft();
-    return [t('材料询价清单','Request for quotation'),...labels().map((label,i)=>label+'　'+(d.fields[i]||'—')),'',
+    return [t('立圣金属 · 工程询价清单','Lisheng Metal · Request for quotation'),...labels().map((label,i)=>label+'　'+(d.fields[i]||'—')),'',
       ...rows.map((r,i)=>(i+1)+'. '+product(r.id).name()+'　'+description(r)+'　'+(r.spec||'—'))].join('\n');
   }
-  byId('copy').onclick=async()=>{
+  updateCount();
+  byId('copy-final').onclick=byId('copy').onclick=async()=>{
     if(!ready())return;
     const body=textList();
     try{await navigator.clipboard.writeText(body);}
     catch{
-      const copy=make('textarea');copy.value=body;list.append(copy);copy.select();
-      const ok=document.execCommand('copy');copy.remove();
+      const copy=make('textarea');copy.value=body;(document.querySelector('dialog[open]')||list).append(copy);copy.select();
+      let ok=false;
+      try{ok=document.execCommand('copy');}catch{/* Use the visible list for manual copying. */}
+      copy.remove();
+      if(!ok&&reviewBox.open){
+        window.getSelection()?.selectAllChildren(byId('preview-text'));
+        notify(t('请长按选中的清单复制。','Press and hold the selected list to copy.'));
+        return;
+      }
       if(!ok){download(name()+'.txt','text/plain;charset=utf-8',body);notify(t('无法访问剪贴板，已改为导出文本。','Clipboard unavailable. Text file exported.'));return;}
     }
-    notify(t('清单已复制。','Copied to clipboard.'));
+    notify(t('清单已复制，可粘贴到微信发送。','List copied. Paste it into WeChat to send.'));
   };
   byId('export').onclick=()=>{
     if(!ready())return;
-    const cells=[['#',t('材料','Material'),t('规格与图号','Specification / drawing'),t('数量','Quantity'),t('单位','Unit'),...labels()]];
+    const cells=[['#',t('询价产品','Product'),t('规格与图号','Specification / drawing'),t('数量','Quantity'),t('单位','Unit'),...labels()]];
     const info=draft().fields;
     rows.forEach((r,i)=>cells.push([i+1,product(r.id).name(),r.spec,r.quantity,unitName(r.unit),...info]));
     const quote=v=>{
@@ -306,7 +373,7 @@
       make('p',t('付先生　电话 ','Mr. Fu　Tel. ')+'+1 416 457 3476　'+t('微信 ','WeChat ')+'18200475850'));
     brand.append(document.querySelector('.brand img').cloneNode(),company);
     const title=make('div',undefined,'print-title');
-    title.append(make('h1',t('材料询价清单','Request for quotation')),
+    title.append(make('h1',t('立圣金属 · 工程询价清单','Lisheng Metal · Request for quotation')),
       make('span',new Date().toLocaleDateString(t('zh-CN','en-CA'))));
     p.replaceChildren(brand,title);
     const meta=make('div',undefined,'print-info');
