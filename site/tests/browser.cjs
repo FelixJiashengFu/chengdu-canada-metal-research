@@ -68,6 +68,50 @@ async function navigation(page){
     assert.equal(await mobile.getAttribute('aria-expanded'),'false');
   }
 }
+// Every interactive section has to answer: no empty panels, no dead buttons, in both languages.
+async function explore(p,width){
+  const text=s=>p.locator(s).innerText();
+  for(const key of ['provinces','records','checks','sources']){
+    await p.locator('[data-fact='+key+']').click();
+    assert(await p.locator('#fact .fact-row').count()>=2);await fit(p,'fact '+key+' '+width);
+    await p.keyboard.press('Escape');
+  }
+  await p.locator('[data-fact=checks]').click();
+  const sums=(await p.locator('#fact .fact-row b').allTextContents()).map(Number);
+  assert.equal(sums.reduce((a,b)=>a+b),208);
+  await p.locator('#fact .fact-row').nth(2).click();
+  assert.equal(await p.locator('.column').nth(7).getAttribute('aria-pressed'),'true');
+  for(const code of ['ON','QC','NS','NB','NL','PE']){
+    await p.locator('.region-link[data-prov='+code+']').click();
+    assert.equal(await p.locator('#province-detail .cover-row').count(),10);
+    assert(await p.locator('#province-detail .ref-link').count()>=1);
+    await fit(p,'province '+code+' '+width);
+  }
+  await p.locator('#close-mix').click();
+  const titles=new Set();
+  for(let i=0;i<7;i++){
+    await p.locator('#part-buttons button').nth(i).click();
+    titles.add(await text('#part-panel h3'));
+    assert(await p.locator('.part.chosen polygon').count()>0);
+  }
+  assert.equal(titles.size,7);
+  for(const v of ['0','100']){await p.locator('#facade-slider').fill(v);await fit(p,'facade '+v+' '+width);}
+  const chapters=new Set();
+  for(let i=0;i<17;i++){await p.locator('.column').nth(i).click();chapters.add(await text('#chapter-panel h3'));}
+  assert.equal(chapters.size,17);
+  const terms=await p.locator('.term').count();assert.equal(terms,21);
+  for(let i=0;i<terms;i++){await p.locator('.term').nth(i).click();assert((await text('#term-panel')).length>20);}
+  await p.locator('#term-search').fill('zzzz');assert.equal(await p.locator('.term').count(),0);
+  await p.locator('#term-search').fill('');
+  for(const v of ['0','480','1425']){await p.locator('#clock-slider').fill(v);assert.equal(await p.locator('.clock-row').count(),4);}
+  for(let i=0;i<6;i++){
+    await p.locator('.option').first().click();
+    assert.equal(await p.locator('.option.right').count(),1);
+    await p.locator('#quiz-card .btn').click();
+  }
+  assert.match(await text('.score'),/^\d \/ 6$/);await p.locator('#quiz-card .btn').click();
+  await fit(p,'explore '+width);
+}
 async function overview(browser,base){
   for(const width of viewports){
     const p=await visit(browser,base,width);
@@ -79,6 +123,7 @@ async function overview(browser,base){
       await p.locator('#next').click();
     }
     assert.equal(await p.locator('#position').textContent(),'01');
+    await explore(p,width);
     const stats=[['',400],['G',178],['P',116],['W',89],['T',17]];
     for(const [value,n] of stats){
       await p.locator('#business').selectOption(value);
@@ -98,6 +143,7 @@ async function overview(browser,base){
     assert.match(await p.locator('#mix-name').textContent(),/Ontario/);
     assert.match(await p.locator('.corporate').getAttribute('href'),/lang=en/);
     await p.locator('#close-mix').click();
+    await explore(p,width);
     for(let i=0;i<3;i++){
       await p.locator('#previous').click();
       await fit(p,'overview EN '+width+' '+i);
@@ -111,6 +157,47 @@ async function overview(browser,base){
   }
   console.log('OK public overview, aggregates, 3 topics and keyboard at',viewports);
 }
+async function details(p,width){
+  const title=()=>p.locator('#sheet-title').innerText(),names=new Set();
+  await p.locator('#choose-another').click();
+  assert.equal(await p.locator('.catalogue-item').count(),34);
+  for(let i=0;i<34;i++){
+    await p.locator('.catalogue-item').nth(i).click();names.add(await title());
+    assert(await p.locator('#sheet .sheet-block').count()>=3);
+    if(i%6===0)await fit(p,'product '+i+' '+width);
+    await p.locator('#sheet-back').click();
+  }
+  assert.equal(names.size,34);await p.keyboard.press('Escape');
+  for(let i=0;i<17;i++){
+    await p.locator('.job-open').nth(i).click();names.add(await title());
+    assert((await p.locator('#sheet-body').innerText()).length>40);await fit(p,'project '+i+' '+width);
+    await p.keyboard.press('Escape');
+  }
+  assert.equal(names.size,51);
+  for(let i=0;i<5;i++){await p.locator('[data-cred="'+i+'"]').click();assert.match(await p.locator('.validity').innerText(),/20\d\d\.\d\d\.\d\d/);await p.keyboard.press('Escape');}
+  for(let i=0;i<4;i++){
+    await p.locator('[data-step="'+i+'"]').click();
+    for(const box of await p.locator('.prep input').all())await box.check();
+    await fit(p,'step '+i+' '+width);await p.keyboard.press('Escape');
+  }
+  let points=0;
+  for(let i=0;i<5;i++){
+    await p.locator('#closeup-tabs button').nth(i).click();
+    const n=await p.locator('#closeup-photo .dot').count();points+=n;
+    for(let k=0;k<n;k++){await p.locator('#closeup-list button').nth(k).click();assert.equal(await p.locator('.dot[aria-pressed=true]').innerText(),String(k+1));}
+  }
+  assert.equal(points,22);
+  const fact=n=>p.locator('#estimate-result .facts dd').nth(n).innerText(),main=()=>p.locator('.est-main').innerText();
+  await p.locator('[data-tool=rail]').click();
+  await p.locator('#est-len').fill('3.6');await p.locator('#est-gap').fill('1.2');assert.match(await main(),/^4 /);
+  await p.locator('#est-len').fill('3.7');assert.match(await main(),/^5 /);assert.equal(await fact(1),'0.925 m');
+  await p.locator('[data-tool=glass]').click();
+  await p.locator('#est-w').fill('1500');await p.locator('#est-h').fill('3000');await p.locator('#est-th').fill('12');assert.match(await main(),/^135\.0 kg/);
+  await p.locator('[data-tool=tube]').click();
+  await p.locator('#est-a').fill('100');await p.locator('#est-b').fill('50');await p.locator('#est-th').fill('4');assert.equal(await main(),'8.92 kg/m');
+  await p.locator('#est-th').fill('25');assert(await p.locator('.est-error').isVisible());
+  await p.locator('#est-th').fill('4');await fit(p,'estimate '+width);
+}
 async function company(browser,url){
   for(const width of viewports){
     const p=await visit(browser,url,width);
@@ -119,6 +206,7 @@ async function company(browser,url){
     assert.equal(await p.locator('.album').count(),6);
     assert.equal(await p.locator('.job').count(),17);
     assert.equal(await p.locator('#product option').count(),34);
+    await details(p,width);
     await p.locator('.case-link').click();
     assert.match(await p.locator('#shot-title').innerText(),/西安南飞鸿商贸中心/);
     await p.keyboard.press('Escape');
@@ -139,6 +227,8 @@ async function company(browser,url){
     await p.locator('#hero-next').click();await p.locator('#hero-prev').click();
     await p.locator('#all-photos').click();
     await fit(p,'gallery '+width);
+    await p.locator('#zoom-in').click();assert.equal(await p.locator('#zoom-level').innerText(),'150%');await p.locator('#zoom-out').click();
+    assert.equal(await p.locator('#thumbs button').count(),47);
     if(width===1440){
       const seen=new Set();
       for(let i=0;i<47;i++){
@@ -157,10 +247,10 @@ async function company(browser,url){
     await fit(p,'RFQ '+width);
     await p.locator('#project').fill('Demo, "A"');
     await p.locator('.line-fields input').first().fill('=demo');
-    await p.locator('[inputmode=decimal]').fill('-2');
+    await p.locator('#lines [inputmode=decimal]').fill('-2');
     await p.locator('#export').click();
-    assert.equal(await p.locator('[inputmode=decimal]').evaluate(el=>el.validity.valid),false);
-    await p.locator('[inputmode=decimal]').fill('2.125');
+    assert.equal(await p.locator('#lines [inputmode=decimal]').evaluate(el=>el.validity.valid),false);
+    await p.locator('#lines [inputmode=decimal]').fill('2.125');
     await p.locator('#insert').click();
     const draft=await download(p,'#save');
     assert.equal(JSON.parse(draft).rows.length,2);
@@ -177,12 +267,13 @@ async function company(browser,url){
     await p.keyboard.press('Escape');
     await p.locator('#lang').click();
     await fit(p,'company EN '+width);
+    await details(p,width);
     await p.locator('#view-card').click();
     await p.locator('#contact-card').evaluate(img=>img.decode());
     assert.equal(await p.locator('#download-card').getAttribute('download'),'Lisheng-Metal-Contact.png');
     await p.keyboard.press('Escape');
     await p.locator('[data-group=steel]').click();
-    await p.locator('#family-items article button').first().click();
+    await p.locator('#family-items article .outline').first().click();
     await p.locator('#family [data-open-list]').click();
     assert.equal(await p.locator('.rfq-line').count(),3);
     await fit(p,'RFQ EN '+width);
@@ -205,6 +296,18 @@ async function members(browser,base){
   for(const width of viewports){
     const p=await visit(browser,base+'index.html',width);
     await fit(p,'members '+width);
+    for(let i=0;i<6;i++){await p.locator('#province-tabs button').nth(i).click();assert.equal(await p.locator('#province-detail .cover-row').count(),10);}
+    assert.equal(await p.locator('#peek-tabs button').count(),15);
+    for(let i=0;i<15;i++){await p.locator('#peek-tabs button').nth(i).click();assert(await p.locator('#peek-table th').count()>1);}
+    for(let i=0;i<3;i++)await p.locator('.evidence summary').nth(i).click();
+    await fit(p,'members open '+width);
+    await p.keyboard.press('/');await p.locator('#lucky').click();assert(await p.locator('#results .hit').count()>0);await p.keyboard.press('Escape');
+    await p.locator('#part-buttons button').nth(3).click();await p.locator('#part-panel .cover-row').first().click();
+    await p.locator('#companyRows tbody tr').first().waitFor();
+    assert.match(await p.locator('#resultCount').textContent(),/^36 条/);
+    await p.locator('#lucky-firm').click();await p.locator('[data-turn="1"]').click();
+    assert.match(await p.locator('.dossier-nav span').innerText(),/\/ 36 份/);await fit(p,'dossier '+width);
+    await p.keyboard.press('Escape');await p.locator('.portal-home').click();
     await p.locator('#business').selectOption('G');
     await p.locator('.region-link[data-prov="ON"]').click();
     await p.locator('#companyRows tbody tr').first().waitFor();

@@ -39,7 +39,7 @@ const settingsList = [
    ids:['R13','R1','R14','R2','R5','C1']}
 ];
 
-function installPortfolio({byId:$,all,make,t,add,notify,product,pictureFor,openPhoto,openList}){
+function installPortfolio({byId:$,all,make,t,add,notify,product,pictureFor,openPhoto,openList,openProduct,openProject}){
   const tabs=$('scene-tabs'),panel=$('scene-panel'),filters=$('project-filters'),search=$('project-query');
   const groups=[['all','全部','All'],['rail','轨道交通','Rail'],['doors','建筑门窗','Doors'],['guards','栏杆护栏','Railings'],['more','其他项目','Other']];
   const icon=(name)=>{
@@ -82,7 +82,9 @@ function installPortfolio({byId:$,all,make,t,add,notify,product,pictureFor,openP
       const item=product(id),b=button(undefined,'pick');
       b.dataset.item=id;b.append(icon('plus'),make('span',item.name()));b.title=item.prompt();
       b.onclick=()=>{const set=selected.get(s.key);if(set.has(id))set.delete(id);else set.add(id);showSelection();};
-      return b;
+      const more=button(undefined,'pick-more');more.append(icon('info'));more.onclick=()=>openProduct(id);
+      more.setAttribute('aria-label',item.name()+t('，查看说明',', details'));
+      const cell=make('div',undefined,'pick-cell');cell.append(b,more);return cell;
     }));
     showSelection();
   }
@@ -120,21 +122,22 @@ function installPortfolio({byId:$,all,make,t,add,notify,product,pictureFor,openP
       const line=make('li',undefined,'job');
       line.dataset.project=id;line.dataset.kind=type;
       const words=make('div');
-      words.append(make('strong',t(zh,en)),make('span',t(zNote,eNote)));
+      const name=make('strong'),opener=button(t(zh,en),'job-open');
+      opener.setAttribute('aria-haspopup','dialog');opener.onclick=()=>openProject(id);name.append(opener);
+      words.append(name,make('span',t(zNote,eNote)));
       line.append(words);
       if(row[9]){
-        const preview=button(t(zh,en),'case-link');
+        const preview=button(t('查看实拍','View photo'),'case-link');
         preview.append(icon('zoom'));
         preview.setAttribute('aria-haspopup','dialog');
         preview.setAttribute('aria-label',t('查看实拍 · ','View photograph · ')+t(zh,en));
         preview.onclick=()=>openPhoto(row[9]);
-        words.querySelector('strong').replaceChildren(preview);
-        words.append(make('small',t('查看实拍','View photo'),'origin'));
+        words.append(preview);
       }
       if(products){
         const b=button(t('同类询价','Similar RFQ'),'similar');
         b.setAttribute('aria-label',t(zh,en)+' · '+b.textContent);
-        b.append(icon('ne'));
+        b.append(icon('plus'));
         b.onclick=()=>{
           for(const code of products.split(' ')){
             if(!add(code,t('参考','Reference: ')+t(zh,en)+' · '+t('按本项目图纸','use my project drawings')))break;
@@ -153,6 +156,7 @@ function installPortfolio({byId:$,all,make,t,add,notify,product,pictureFor,openP
   function drawFilters(){
     filters.replaceChildren(...groups.map(([id,zh,en])=>{
       const b=button(t(zh,en),'filter');b.dataset.group=id;
+      b.append(make('sup',String(projectList.filter(row=>id==='all'||row[1]===id).length)));
       b.onclick=()=>{group=id;projects();};return b;
     }));
     projects();

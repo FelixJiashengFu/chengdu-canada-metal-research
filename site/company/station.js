@@ -84,7 +84,7 @@ const buildings={
     ['atrium','0 0 1280 1706','R1','中庭玻璃护栏与立柱','Atrium glass railing and posts']
   ]
 };
-function installGallery({byId,all,make,t,add,notify,product}) {
+function installGallery({byId,all,make,t,add,notify,product,openProduct}) {
   const gallery=byId('gallery');
   const albums=stationPhotos.albums;
   const shots=[buildings,...albums].flatMap(album=>album.shots.map(([file,box,id,zh,en])=>({
@@ -92,13 +92,13 @@ function installGallery({byId,all,make,t,add,notify,product}) {
   })));
   const featured=[3,'grid',20,33].map(file=>shots.find(p=>p.file===file));
   let heroIndex=0, current=0, set=shots;
+  const source=p=>stationPhotos.files?.[p.file] || (Object.hasOwn(extraPhotos,p.file)?'assets/works/'+p.file+'.webp':
+    'assets/station/'+(p.file==='canopy'?'canopy':'detail-'+String(p.file).padStart(2,'0'))+'.webp');
   function picture(p,fit=false) {
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     const [w,h]=stationPhotos.images[p.file];
     const img=document.createElementNS(ns,'image');
-    const src=Object.hasOwn(extraPhotos,p.file)?'assets/works/'+p.file+'.webp':
-      'assets/station/'+(p.file==='canopy'?'canopy':'detail-'+String(p.file).padStart(2,'0'))+'.webp';
-    img.setAttribute('href',stationPhotos.files?.[p.file] || src);
+    img.setAttribute('href',source(p));
     img.setAttribute('width',w);img.setAttribute('height',h);
     svg.setAttribute('viewBox',p.box);
     svg.setAttribute('preserveAspectRatio','xMidYMid slice');
@@ -125,12 +125,67 @@ function installGallery({byId,all,make,t,add,notify,product}) {
     const p=set[current];
     byId('gallery-title').textContent=t(...p.album.title);
     byId('number').textContent=(current+1)+' / '+set.length;
-    byId('picture').replaceChildren(picture(p,true));
+    const svg=picture(p,true);
+    byId('picture').replaceChildren(svg);
+    magnify(svg,p);
     byId('shot-title').textContent=p.title();
-    byId('shot-note').textContent=product(p.id).prompt();
+    byId('shot-note').textContent=t('询价建议注明　','Include ')+product(p.id).prompt();
+    all('#thumbs button').forEach((b,i)=>{
+      b.setAttribute('aria-pressed',String(i===current));
+      if(i===current){const strip=byId('thumbs');strip.scrollTo({left:b.offsetLeft-strip.clientWidth/2+b.offsetWidth/2,behavior:shift?'smooth':'instant'});}
+    });
+  }
+  // Zoom by moving the SVG window, so the photograph stays sharp to its full resolution.
+  let zoom={reset(){},step(){},level:1};
+  function magnify(svg,p){
+    const [x0,y0,w0,h0]=p.box.split(' ').map(Number),fingers=new Map();
+    let level=1,cx=x0+w0/2,cy=y0+h0/2,gap=0;
+    const limit=(v,a,b)=>Math.min(b,Math.max(a,v));
+    function draw(){
+      level=limit(level,1,4);
+      const w=w0/level,h=h0/level;
+      cx=limit(cx,x0+w/2,x0+w0-w/2);cy=limit(cy,y0+h/2,y0+h0-h/2);
+      svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
+      svg.classList.toggle('zoomed',level>1);
+      zoom.level=level;
+      // Kept focusable at the limits so that arrow keys still reach the dialog.
+      byId('zoom-in').setAttribute('aria-disabled',String(level>=4));byId('zoom-out').setAttribute('aria-disabled',String(level<=1));
+      byId('zoom-level').textContent=Math.round(level*100)+'%';
+    }
+    const at=e=>{const r=svg.getBoundingClientRect();return [cx+((e.clientX-r.left)/r.width-.5)*w0/level,cy+((e.clientY-r.top)/r.height-.5)*h0/level];};
+    function to(next,e){
+      if(e){const [px,py]=at(e),k=level/limit(next,1,4);cx=px+(cx-px)*k;cy=py+(cy-py)*k;}
+      level=next;draw();
+    }
+    svg.ondblclick=e=>to(level>1?1:2.5,e);
+    svg.onwheel=e=>{if(e.ctrlKey||level>1){e.preventDefault();to(level*(e.deltaY<0?1.15:1/1.15),e);}};
+    svg.onpointerdown=e=>{fingers.set(e.pointerId,e);if(level>1||fingers.size>1)svg.setPointerCapture(e.pointerId);gap=0;};
+    svg.onpointermove=e=>{
+      const last=fingers.get(e.pointerId);if(!last)return;
+      const r=svg.getBoundingClientRect();
+      if(fingers.size===2){
+        fingers.set(e.pointerId,e);
+        const [a,b]=[...fingers.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+        if(gap)to(level*d/gap,{clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2});
+        gap=d;return;
+      }
+      if(level>1){cx-=(e.clientX-last.clientX)/r.width*w0/level;cy-=(e.clientY-last.clientY)/r.height*h0/level;draw();}
+      fingers.set(e.pointerId,e);
+    };
+    svg.onpointerup=svg.onpointercancel=e=>{fingers.delete(e.pointerId);gap=0;};
+    zoom={level:1,step:n=>to(level*n)};
+    draw();
+  }
+  function thumbs(){
+    byId('thumbs').replaceChildren(...set.map((p,i)=>{
+      const b=make('button'),img=make('img');b.type='button';b.setAttribute('aria-label',(i+1)+' · '+p.title());
+      img.loading='lazy';img.alt='';img.src=source(p);img.width=88;img.height=60;
+      b.append(img);b.onclick=()=>showPhoto(i-current);return b;
+    }));
+    byId('thumbs').hidden=set.length<2;
   }
   function open(items,start=0) {
-    set=items;current=start;showPhoto();gallery.showModal();
+    set=items;current=start;thumbs();gallery.showModal();showPhoto();
   }
   function cards(){
     const newer=shots.filter(p=>p.album===buildings);
@@ -173,9 +228,13 @@ function installGallery({byId,all,make,t,add,notify,product}) {
   byId('hero-next').onclick=()=>showHero(1);
   byId('photo-prev').onclick=()=>showPhoto(-1);
   byId('photo-next').onclick=()=>showPhoto(1);
+  byId('zoom-in').onclick=()=>zoom.step(1.5);
+  byId('zoom-out').onclick=()=>zoom.step(1/1.5);
+  byId('about-photo').onclick=()=>openProduct(set[current].id);
   byId('add-photo').onclick=()=>{
     const shot=set[current];
     if (add(shot.id,shot.title()+' · '+t('尺寸按图','dimensions per drawing'))) {
+      weldSparks(byId('add-photo'));
       notify(product(shot.id).name()+t('已加入清单',' added to list'));
     }
   };
@@ -191,7 +250,7 @@ function installGallery({byId,all,make,t,add,notify,product}) {
     node.addEventListener('touchend',e=>{
       if(!start)return;
       const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
-      if(Math.abs(dx)>50 && Math.abs(dx)>2*Math.abs(dy))change(dx<0?1:-1);
+      if(!(node===gallery&&zoom.level>1) && Math.abs(dx)>50 && Math.abs(dx)>2*Math.abs(dy))change(dx<0?1:-1);
       start=null;
     },{passive:true});
   }
@@ -199,6 +258,10 @@ function installGallery({byId,all,make,t,add,notify,product}) {
   return {
     refresh(){drawControls();showHero();cards();},
     pictureFor:id=>picture(shots.find(p=>p.file===id)),
-    openPhoto:id=>open(shots,shots.findIndex(p=>p.file===id))
+    openPhoto:id=>open(shots,shots.findIndex(p=>p.file===id)),
+    openSet:open,
+    // List pictures load only when scrolled into view.
+    thumbFor:shot=>{const img=make('img');img.loading='lazy';img.alt='';img.src=source(shot);return img;},
+    shotsFor:id=>shots.filter(p=>p.id===id)
   };
 }

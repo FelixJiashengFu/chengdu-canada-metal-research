@@ -57,6 +57,26 @@ def region_stats(data):
     return results
 
 
+def insights(data, checks, chapters):
+    """Totals only: no company names, profile numbers or source records leave this function."""
+    matrix = {tag:{p:[sum(r['p'] == p and r['matrix'][tag] == level for r in data['rows']) for level in (2, 1)]
+                   for p in data['prov']} for tag in data['tags']}
+    places = {}
+    for p in data['prov']:
+        cities = Counter(r['city'] for r in data['rows'] if r['p'] == p)
+        ranked = sorted(cities.items(), key=lambda item: (-item[1], item[0]))
+        places[p] = dict(count=len(cities), top=[[name, n] for name, n in ranked[:4] if n >= 3])
+    per_chapter = Counter(row['编号'][:2] for row in checks)
+    english = {'G':'Façades & windows','P':'Specialty materials','W':'Fencing & barriers','T':'Kiosks & counters'}
+    return dict(
+        names={p:[data['prov'][p], data['regions'][p]] for p in data['prov']},
+        sectors={key:[name, english[key]] for key, name in data['areas'].items()},
+        matrix=matrix, places=places,
+        checks=[per_chapter[f'{i:02}'] for i in range(1, len(chapters)+1)],
+        chapters=[read(path).splitlines()[0].removeprefix('# ') for path in chapters],
+        sources=[len(data['sources']), len(csv_rows(GUIDE/'data/sources.csv'))])
+
+
 def bars(data, stats):
     counts = stats['']['provinces']
     maximum = max(counts.values())
@@ -85,7 +105,28 @@ def product_rows(data):
     return ''.join(result)
 
 
-def chapter_rows(chapters):
+def table_previews():
+    """Header and first rows of the member tables."""
+    from .library import MAIN, EXTRA
+    result = []
+    for package, rel, title, _ in MAIN + EXTRA:
+        if not rel.endswith('.csv'):
+            continue
+        with (package/rel).open(encoding='utf-8-sig', newline='') as handle:
+            rows = list(csv.reader(handle))
+        short = lambda s: s if len(s) <= 46 else s[:45] + '…'
+        name = ('study-' if package == REPORT else 'guide-') + Path(rel).name
+        blank = rel.startswith('templates/')
+        result.append(dict(title=title, file='library/'+name, total=0 if blank else len(rows)-1, head=rows[0],
+                           rows=[[short(c) for c in row] for row in ([] if blank else rows[1:6])]))
+    return result
+
+
+def sections():
+    return {key:read(SITE/'sections'/f'{key.lower()}.html') for key in ('CLOCKS','FACADE','TERMS')}
+
+
+def chapter_rows(chapters, counts):
     blocks = [(1,5,'立项与公司设立'),(6,7,'采购、投标与合同'),(8,12,'用工、焊工与现场'),(13,17,'税务、报价与收款')]
     result = []
     for start, end, label in blocks:
@@ -93,7 +134,8 @@ def chapter_rows(chapters):
                       f'<b>{start:02}–{end:02}</b>{label}{icon("plus")}</summary><div>')
         for i in range(start, end+1):
             title = read(chapters[i-1]).splitlines()[0].removeprefix('# ')
-            result.append(f'<a href="{G}c{i:02}"><span>{i:02}</span>{escape(title)}{icon("ne")}</a>')
+            result.append(f'<div class="chapter-row"><a href="{G}c{i:02}"><span>{i:02}</span>{escape(title)}</a>'
+                          f'<a href="{G}tasks-{i:02}" aria-label="第 {i} 章的 {counts[i-1]} 个检查项">检查 {counts[i-1]} 项</a></div>')
         result.append('</div></details>')
     return ''.join(result)
 
@@ -143,6 +185,7 @@ def pages(study,downloads,more):
     sources=csv_rows(GUIDE/'data/sources.csv')
     chapters=sorted((GUIDE/'chapters').glob('*.md'))
     stats=region_stats(data)
+    facts=insights(data, checks, chapters)
     count=len(data['sources'])
     args={
         'ICONS':read(SITE/'icons.svg'), 'DATE':data['date'], 'DISPLAY_DATE':data['date'].replace('-','.'),
@@ -151,7 +194,8 @@ def pages(study,downloads,more):
         'STUDY_COUNT':f'{count:,}', 'GUIDE_COUNT':len(sources), 'MAP':get_atlas(study),
         'SECTORS':''.join(f'<option value="{k}">{escape(v)}</option>' for k,v in data['areas'].items()),
         'BARS':bars(data,stats), 'REGIONS':encoded(stats), 'PRODUCTS':product_rows(data),
-        'CHAPTERS':chapter_rows(chapters), 'DOWNLOADS':downloads, 'MORE':more,
+        'INSIGHTS':encoded(facts), 'PEEK':encoded(table_previews()), **sections(),
+        'CHAPTERS':chapter_rows(chapters, facts['checks']), 'DOWNLOADS':downloads, 'MORE':more,
     }
     def expand(match):
         key=match[1]

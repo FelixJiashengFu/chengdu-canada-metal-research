@@ -16,6 +16,7 @@
   const name=key=>t(...names[key]);
   function showMix(){
     $('mix').hidden=!selected;
+    window.portalDetail?.(selected);
     if(!selected)return;
     const n=stats[''].provinces[selected];
     $('mix-name').textContent=name(selected)+t(' · '+n+' 条记录的业务构成',' · Sector mix across '+n+' profiles');
@@ -110,8 +111,17 @@
       link.setAttribute('href',page+(en?'?lang=en':'')+link.hash);
     }
     update();
+    window.dispatchEvent(new Event('site-language'));
   }
-  $('lang').onclick=()=>{en=!en;language();};
+  $('lang').onclick=()=>{
+    en=!en;language();
+    const next=new URL(location.href);
+    if(en)next.searchParams.set('lang','en');else next.searchParams.delete('lang');
+    try{history.replaceState(null,'',next);}catch{ /* Local file viewers may block address updates. */ }
+  };
+  // Other sections can point at a province or a sector on the map.
+  window.portalProvince=p=>{selected=p;update();$('mix').scrollIntoView({block:'center'});};
+  window.portalSector=key=>{$('business').value=key;update();$('provinces').scrollIntoView();};
   language();
   addEventListener('pageshow',update);
 })();

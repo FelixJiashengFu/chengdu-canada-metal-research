@@ -4,11 +4,11 @@ from hashlib import sha256
 import json
 import re
 from pathlib import Path
-from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas
-from .company import ROOT as COMPANY, PHOTOS, CARDS, SHEETS, STOREFRONT, LEGACY_PHOTOS
+from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
+from .company import ROOT as COMPANY, PHOTOS, CARDS, SHEETS, SCRIPTS, STOREFRONT, LEGACY_PHOTOS, without_references
 
 REPO = 'https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
-COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js','portfolio.js','app.js','submit.js','submit.css','assets/materials.webp',
+COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(name+'.js' for name in SCRIPTS),'submit.js','submit.css','assets/materials.webp',
                  *(f'assets/{key}.png' for key in CARDS),
                  *PHOTOS.values(),STOREFRONT,
                  # Preserve old photo links already shared with customers.
@@ -68,6 +68,7 @@ def validate_public(out):
                 body=body.replace(url,'public-notice')
         # CSV is a locally generated customer request, never an uploaded research file.
         if name=='company/app.js':body=body.replace("name()+'.csv'","name()+'.export'")
+        if name=='company/notes.js':body=without_references(body)
         if forbidden.search(body):
             raise ValueError('Unexpected reference in public page: '+name)
     return True
@@ -76,11 +77,14 @@ def validate_public(out):
 def public_site(out):
     data=json.loads(read(REPORT/'data/research.json'))
     stats=region_stats(data)
+    checks=csv_rows(GUIDE/'data/checklist.csv')
     args={
+        **sections(),
+        'INSIGHTS':encoded(insights(data,checks,sorted((GUIDE/'chapters').glob('*.md')))),
         'ICONS':read(SITE/'icons.svg'),'DATE':data['date'],'DISPLAY_DATE':data['date'].replace('-','.'),
         'REPO':REPO,'MAP':public_map(),'BARS':public_bars(stats,data),'REGIONS':encoded(stats),
         'RECORDS':stats['']['count'],'GROUPS':stats['']['groups'],
-        'CHECKS':len(csv_rows(GUIDE/'data/checklist.csv')),
+        'CHECKS':len(checks),
         'REFERENCES':format(len(data['sources'])+len(csv_rows(GUIDE/'data/sources.csv')),','),
     }
     def expand(match):
@@ -91,8 +95,8 @@ def public_site(out):
     # The public overview has no private library, report, or search dialogs.
     shared=common[:common.index('.procurement{grid-template-columns:')]+common[common.index('footer{background:'):]
     responsive=read(SITE/'responsive.css')
-    out['assets/portal.css']=shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')
-    out['assets/portal.js']=read(SITE/'feature.js')+'\n'+read(SITE/'public.js')
+    out['assets/portal.css']=shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')+'\n'+read(SITE/'explore.css')
+    out['assets/portal.js']='\n'.join(read(SITE/name) for name in ('feature.js','public.js','explore-data.js','explore.js'))
     for name in COMPANY_FILES:
         path=COMPANY/name
         out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png')) else read(path)

@@ -9,9 +9,9 @@ from urllib.parse import urljoin, urlsplit
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from build import private_site,shared
-from tools.catalog import REPORT,read
+from tools.catalog import GUIDE,REPORT,SITE,csv_rows,read
 from tools.overview import public_site,validate_public
-from tools.company import PHOTOS
+from tools.company import CITED,PHOTOS
 
 class Document(HTMLParser):
     def __init__(self,text):
@@ -92,12 +92,36 @@ def check_aggregates(package):
         assert sum(stats[k]['provinces'][p] for k in 'GPWT')==count
 
 
+def check_reference_copy(public):
+    # Links written into scripts are invisible to the HTML parser, so compare them with the reviewed lists.
+    urls=lambda text:set(re.findall(r"https?://[^'\s]+",text))
+    company=urls(public['company/notes.js'])
+    assert company==set(CITED),company^set(CITED)
+    known={row['链接'] for row in csv_rows(GUIDE/'data/sources.csv')}
+    portal=urls(read(SITE/'explore-data.js'))
+    assert portal<=known,portal-known
+    # The public page carries totals only.
+    facts=json.loads(re.search(r'id="insight-data">([^<]+)',public['index.html'])[1])
+    assert set(facts)=={'names','sectors','matrix','places','checks','chapters','sources'}
+    assert sum(facts['checks'])==208 and len(facts['chapters'])==17 and sum(facts['sources'])==1636
+    rows=json.loads(read(REPORT/'data/research.json'))['rows']
+    page=public['index.html']+public['assets/portal.js']
+    named={r['co'] for r in rows if len(r['co'])>5 and r['co'] in page}
+    assert not named,named
+    for tag,provinces in facts['matrix'].items():
+        for p,(same,part) in provinces.items():
+            assert same==sum(r['p']==p and r['matrix'][tag]==2 for r in rows)
+            assert part==sum(r['p']==p and r['matrix'][tag]==1 for r in rows)
+    print('OK',len(company)+len(portal),'cited links, provincial product totals, no company names on the public page')
+
+
 def main():
     public=public_site(shared())
     members=private_site()
     check_links(public,False)
     check_links(members,True)
     check_aggregates(public)
+    check_reference_copy(public)
     check_aggregates(members)
     assert 'company/submit.js' in public and 'company/submit.css' in public
     assert 'id="consent" required type="checkbox"' in public['company/index.html']

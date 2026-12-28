@@ -22,7 +22,39 @@ PHOTOS = {
 PHOTOS['canopy'] = 'assets/station/canopy.webp'
 PHOTOS.update({key:f'assets/works/{key}.webp' for key in ('grid','folding','pair','retail','atrium')})
 STOREFRONT = 'assets/works/storefront.webp'
-SHEETS = ('style','station','profile','works')
+SHEETS = ('style','station','profile','works','details')
+SCRIPTS = ('portfolio','notes','details','app')
+
+
+# Public pages cited by the detail sheets. Anything else that looks like a document link is rejected.
+STANDARDS = (
+    'https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzzl/202209/P020220929592779805981.pdf',
+    'https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzzl/202112/P020211228345970190464.pdf',
+)
+CITED = STANDARDS + (
+    'https://nrc.canada.ca/en/certifications-evaluations-standards/codes-canada/codes-development-process/public-review/2022/pcfs/nbc20_divb_03.04.06.06._000361.html',
+    'https://accessible.canada.ca/node/454',
+    'http://zbcg.sdhsg.com/article/92933',
+    'http://zbcg.sdhsg.com/article/94599',
+    'https://www.nbd.com.cn/articles/2025-12-16/4183337.html',
+    'https://news.ifeng.com/c/8oBzI84miAN',
+    'https://m.gmw.cn/toutiao/2024-12/18/content_1303926103.htm',
+    'https://c.m.163.com/news/a/L2UIVVLT0514FD4Q.html',
+    'https://www.peopleapp.com/column/30053686634-500007813366',
+    'https://finance.sina.cn/2023-03-02/detail-imyinyii7765765.d.html',
+    'https://finance.sina.cn/2026-04-10/detail-inhtyrvy1370076.d.html?vt=4',
+    'https://www.gz.gov.cn/zwfw/zxfw/jtfw/content/post_11159360.html',
+    'https://www.chinanews.com.cn/cj/2021/06-27/9508223.shtml',
+    'https://hznews.hangzhou.com.cn/jingji/content/2026-11/15/content_9371886.htm',
+    'https://jzsc.mohurd.gov.cn/',
+    'http://cx.cnca.cn/',
+)
+
+
+def without_references(text):
+    for url in STANDARDS:
+        text = text.replace(url, 'public-standard')
+    return text
 
 
 def data_uri(path):
@@ -55,10 +87,9 @@ def standalone():
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'
     cards = {name:data_uri(ROOT/'assets'/f'{name}.png') for name in CARDS}
     station += '\nstationPhotos.cards=' + json.dumps(cards, separators=(',', ':')) + ';'
-    app = (ROOT / 'app.js').read_text('utf-8')
-    for key, script in [('station', station),('portfolio', (ROOT/'portfolio.js').read_text('utf-8')),('app', app)]:
+    for key, script in [('station', station),*((name,(ROOT/f'{name}.js').read_text('utf-8')) for name in SCRIPTS)]:
         html = html.replace(f'<script src="{key}.js"></script>', f'<script>{script}</script>')
-    if re.search(r'<script src=|<link rel="stylesheet"|[a-zA-Z]:[\\/]Users[\\/]|\.rar\b|\.pdf\b', html):
+    if re.search(r'<script src=|<link rel="stylesheet"|[a-zA-Z]:[\\/]Users[\\/]|\.rar\b|\.pdf\b', without_references(html)):
         raise ValueError('Unbundled script, stylesheet, or unexpected file reference')
     return html
 

@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const all = (s,r=document) => [...r.querySelectorAll(s)];
   const nav=$('primary'), menu=$('menu');
-  const navLinks=all('a',nav).map(link=>[link,$(link.hash.slice(1))]);
+  const navLinks=all('a',nav).map(link=>[link,$(link.hash.slice(1))]).filter(item=>item[1]);
   function menuOpen(open){
     nav.classList.toggle('open',open);
     menu.setAttribute('aria-expanded',String(open));

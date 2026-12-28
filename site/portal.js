@@ -50,6 +50,19 @@
     region.addEventListener('focus',()=>highlight(true));
     region.addEventListener('blur',()=>highlight(false));
   });
+  // The first rows of each table, so a reader can judge it before downloading.
+  const tables=JSON.parse($('peek-data').textContent),tabs=$('peek-tabs');
+  function peek(i){
+    const {title,file,total,head,rows}=tables[i],table=document.createElement('table'),top=table.createTHead().insertRow(),body=table.createTBody();
+    all('button',tabs).forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+    for(const name of head){const th=document.createElement('th');th.scope='col';th.textContent=name;top.append(th);}
+    for(const row of rows){const tr=body.insertRow();for(const value of row)tr.insertCell().textContent=value||'—';}
+    const link=document.createElement('a');link.href=file;link.download=title+'.csv';link.textContent='下载完整表格';
+    $('peek-note').replaceChildren(total?'共 '+total.toLocaleString('zh-CN')+' 行、'+head.length+' 列，下面是前 '+rows.length+' 行，长文字已截短。　':'空白模板，共 '+head.length+' 列，表头如下。　',link);
+    $('peek-table').replaceChildren(table);$('peek-table').scrollLeft=0;
+  }
+  tables.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.className='tab';b.textContent=item.title;b.onclick=()=>peek(i);tabs.append(b);});
+  peek(0);
   $('business').onchange=showDistribution;
   window.addEventListener('pageshow',showDistribution);
   showDistribution();

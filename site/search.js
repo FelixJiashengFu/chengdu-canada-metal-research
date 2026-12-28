@@ -19,7 +19,7 @@
     ['来源','企业调查来源索引','按网址、公司或编号检索','research/index.html#sources'],
     ['来源','工程手册资料索引','按机构、主题或编号检索','guide/index.html#sources']
   ];
-  let records,scope='全部',matches=[],shown=0,waitingForEnter=false;
+  let records,scope='全部',matches=[],shown=0,waitingForEnter=false,terms=[];
   const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[\s’'‘\u0060，、.…/()&·_\-–—]+/g,'');
   function prepareIndex(){
     if(records||!Array.isArray(window.portalIndex))return;
@@ -28,17 +28,24 @@
     }));
     window.portalIndex=undefined;
   }
-  function hit(type,title,info,url){
+  // Marks matched words without touching the index text.
+  function marked(tag,text,words=[]){
+    const el=make(tag),lower=text.toLowerCase();let at=0;
+    const spans=words.filter(Boolean).flatMap(w=>{const list=[];let i=lower.indexOf(w);while(i>-1){list.push([i,i+w.length]);i=lower.indexOf(w,i+w.length);}return list;}).sort((a,b)=>a[0]-b[0]);
+    for(const [a,b] of spans){if(a<at)continue;el.append(text.slice(at,a),make('mark',text.slice(a,b)));at=b;}
+    el.append(text.slice(at));return el;
+  }
+  function hit(type,title,info,url,found=[]){
     const link=make('a',undefined,'hit');link.href=url;
     const words=make('span');
-    words.append(make('b',title),make('small',info));
+    words.append(marked('b',title,found),marked('small',info,found));
     link.append(make('i',type),words,document.querySelector('.go .ic').cloneNode(true));
     link.onclick=()=>dialog.close();
     return link;
   }
   function nextResults(){
     const nodes=document.createDocumentFragment();
-    for(const r of matches.slice(shown,shown+30))nodes.append(hit(r.type,r.title,r.info,r.url));
+    for(const r of matches.slice(shown,shown+30))nodes.append(hit(r.type,r.title,r.info,r.url,terms));
     shown+=nodes.childElementCount;
     const more=$('load-more');
     if(more)more.remove();
@@ -52,7 +59,7 @@
     if(more&&first)first.focus();
   }
   function search(){
-    for(const b of all('#scopes button'))b.setAttribute('aria-pressed',String(b.textContent===scope));
+    for(const b of all('#scopes button')){b.setAttribute('aria-pressed',String(b.dataset.scope===scope));b.replaceChildren(b.dataset.scope);}
     out.replaceChildren();out.scrollTop=0;
     const raw=query.value.trim(),key=normalize(raw);
     if(!key){
@@ -71,7 +78,10 @@
       return;
     }
     const parts=raw.split(/\s+/).map(normalize).filter(Boolean);
-    matches=records.filter(r=>(scope==='全部'||r.type===scope)&&parts.every(q=>r.index.includes(q)));
+    terms=raw.toLowerCase().split(/\s+/).filter(Boolean);
+    const everything=records.filter(r=>parts.every(q=>r.index.includes(q)));
+    for(const b of all('#scopes button')){const name=b.dataset.scope;b.append(make('sup',String(name==='全部'?everything.length:everything.filter(r=>r.type===name).length)));}
+    matches=everything.filter(r=>scope==='全部'||r.type===scope);
     for(const r of matches)r.rank=r.code===key?0:r.key===key?1:r.key.startsWith(key)?2:r.key.includes(key)?3:4;
     matches.sort((a,b)=>a.rank-b.rank);
     shown=0;
@@ -87,7 +97,7 @@
     nextResults();
   }
   for(const name of categories){
-    const b=make('button',name);b.type='button';
+    const b=make('button',name);b.type='button';b.dataset.scope=name;
     b.onclick=()=>{scope=name;search();};
     $('scopes').append(b);
   }
@@ -105,6 +115,15 @@
   for(const b of all('[data-search]'))b.onclick=()=>open(b.dataset.search||'全部');
   query.addEventListener('input',e=>{waitingForEnter=false;if(!e.isComposing)search();});
   query.addEventListener('compositionend',search);
+  $('lucky').onclick=()=>{
+    prepareIndex();
+    const firms=(records||[]).filter(r=>r.type==='企业');
+    if(!firms.length){status.textContent='搜索索引尚未就绪，请稍后再试。';return;}
+    const r=firms[Math.floor(Math.random()*firms.length)];
+    scope='企业';query.value=r.title;search();
+    status.textContent='抽到 '+r.info.split(' · ')[0]+'，点开看档案，或再抽一家。';
+  };
+  window.portalSearch=word=>{open();query.value=word;search();};
   $('dismiss').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
     if(e.target!==dialog)return;

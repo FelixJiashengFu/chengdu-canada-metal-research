@@ -31,15 +31,18 @@ def study_reader(doc):
             '请查阅<a href="../company/index.html#about" target="_blank" rel="noopener">立圣金属企业页 ↗</a>。</div>')
     doc=change(doc,'<section class="findings">',note+'\n<section class="findings">')
     doc=change(doc,'<div id="companyRows"></div>',
+               '<section id="list-mix" aria-label="当前名单概况"><div class="mix-top"><b>这组名单里有什么</b>'
+               '<button type="button" id="lucky-firm">随便打开一家</button></div><div id="mix-bars"></div>'
+               '<div id="mix-cities" role="group" aria-label="按城市查找"></div></section>'
                '<div id="companyRows"></div><div class="selection-tray" id="selection-tray" hidden>'
                '<a href="#directory">↑ 返回筛选</a><button id="tray-clear" type="button">取消选择</button>'
                '<button type="button" class="btn deep" id="tray-compare" disabled>并排对照</button></div>')
     doc=change(doc,'<div class="pages" id="companyPages"></div>',
                '<div class="pages" id="companyPages"></div><p class="return-filter">'
                '<a href="#directory">返回筛选 ↑</a></p>')
-    doc=change(doc,'function renderSel(){','function renderSel(){\n updateTray();')
+    doc=change(doc,'function renderSel(){','function renderSel(){\n updateTray();drawMix();dossierNav();')
     doc=change(doc,'function init(){','function init(){\n'+read(SITE/'study-init.js'))
-    doc=change(doc,'\ninit();\n})();','\n'+read(SITE/'study-extension.js')+'\ninit();\n})();')
+    doc=change(doc,'\ninit();\n})();','\n'+read(SITE/'study-extension.js')+'\n'+read(SITE/'study-extension-list.js')+'\ninit();\n})();')
     doc=change(doc,'window.addEventListener(\'hashchange\',byhash);byhash();',
                'window.addEventListener("hashchange",byhash);byhash();\n setupLinks();')
     return doc
@@ -49,5 +52,5 @@ def guide_reader(doc):
     doc,home=common(doc)
     original=re.search(r'<a class="logo".*?</a>',doc,re.S)[0]
     doc=change(doc,original,home)
-    doc=change(doc,'</script>', '\n'+read(SITE/'guide-extension.js')+'\n</script>')
+    doc=change(doc,'</script>', '\n'+read(SITE/'guide-extension.js')+'\n'+read(SITE/'explore-data.js').replace("'use strict';\n",'')+'\n'+read(SITE/'guide-extension-tools.js')+'\n</script>')
     return doc

@@ -540,6 +540,44 @@ select,input,button{font-family:var(--sans)}
   .ref{font-size:8pt;padding:0 3px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+/* Directory summary, file-to-file reading, chapter links, term notes */
+#list-mix{border-block:1px solid var(--line);padding:16px 0 14px;margin:14px 0 22px}
+.mix-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px}
+#lucky-firm,.dossier-nav button{color:var(--ink);background:none;border:0;min-height:44px;padding:0;font:500 14px/1.4 var(--sans);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;cursor:pointer}
+#lucky-firm:hover,.dossier-nav button:hover{color:var(--rust)}
+#mix-bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 32px}
+#mix-bars button{display:grid;grid-template-columns:5.6em 1fr 34px;gap:12px;align-items:center;min-height:40px;padding:0;border:0;background:none;color:var(--ink);font:400 14px/1.4 var(--sans);text-align:left;cursor:pointer}
+#mix-bars i{display:flex;height:8px;background:var(--cloth)}
+#mix-bars s{display:block;height:100%;transition:width .35s var(--ease)}
+#mix-bars s:first-child{background:#3b7199}
+#mix-bars s+s{background:#a9c5d8}
+#mix-bars b{text-align:right;font-variant-numeric:tabular-nums}
+#mix-bars button:is(:hover,[aria-pressed=true]) s:first-child{background:var(--rust)}
+#mix-bars button[aria-pressed=true]{font-weight:500}
+#mix-cities{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:14px;color:var(--muted)}
+#mix-cities button{border:1px solid var(--line);background:none;color:var(--ink);min-height:38px;padding:0 12px;font:400 14px/1.4 var(--sans);cursor:pointer}
+#mix-cities button:hover{border-color:var(--ink)}
+#mix-cities b{color:var(--muted);font-weight:400;margin-left:4px}
+.dossier-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:12px}
+.chapter-foot{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:44px;border-top:1px solid var(--line)}
+.chapter-foot a{color:var(--ink);text-decoration:none;padding:16px 0;line-height:1.55;font-size:15px}
+.chapter-foot small{display:block;color:var(--muted);font-size:13px}
+.chapter-foot a:hover span{text-decoration:underline;text-underline-offset:5px}
+.chapter-foot .next{grid-column:2;text-align:right}
+.term-note{font:inherit;color:inherit;background:none;border:0;padding:0;border-bottom:1px dashed var(--sea);cursor:help;line-height:inherit;min-height:0;text-align:inherit}
+.term-note:hover,.term-note[aria-expanded=true]{color:var(--rust);border-color:currentColor}
+.term-tip{position:absolute;z-index:30;background:var(--navy);color:#fff;padding:16px 18px;font-size:14px;line-height:1.7;box-shadow:0 12px 40px #06142459}
+.term-tip b{font-size:17px;font-weight:500;margin-right:10px}
+.term-tip span{color:#b9c6d3;font-size:13px}
+.term-tip p{margin:6px 0 0;line-height:1.75}
+.chapter-count{font-style:normal;font-size:12px;color:var(--muted);margin-left:8px;font-variant-numeric:tabular-nums}
+.chapter-count.full{color:#1d6b47;font-weight:500}
+.chart-hint{margin-top:2px}
+#plot{cursor:ew-resize}
+.sparks{position:fixed;z-index:60;width:0;height:0;pointer-events:none}
+.sparks i{position:absolute;left:0;top:-1px;width:16px;height:2.5px;border-radius:2px;background:linear-gradient(90deg,#ffdf9a,#f08a34);transform-origin:left center}
+@media(max-width:600px){.chapter-foot{grid-template-columns:1fr;gap:0}.chapter-foot .next{grid-column:1;text-align:left;border-top:1px solid var(--line)}}
+@media print{#list-mix,.dossier-nav,.chapter-foot,.term-tip,.chart-hint{display:none!important}.term-note{border:0}}
 
 </style>
 <meta name="robots" content="noindex,nofollow">
@@ -1184,7 +1222,7 @@ select,input,button{font-family:var(--sans)}
 <div class="picked" id="picked" hidden></div>
 <div class="resultline" id="resultStart"><strong id="resultCount" aria-live="polite"></strong><span id="filtertext"></span></div>
 <p class="helptext">状态反映产品与地点的证据情况。登记按另一个字段核对。高亮的“部分”只表示相关工序或用途，不能直接替用。</p>
-<div id="companyRows"></div><div class="selection-tray" id="selection-tray" hidden><a href="#directory">↑ 返回筛选</a><button id="tray-clear" type="button">取消选择</button><button type="button" class="btn deep" id="tray-compare" disabled>并排对照</button></div>
+<section id="list-mix" aria-label="当前名单概况"><div class="mix-top"><b>这组名单里有什么</b><button type="button" id="lucky-firm">随便打开一家</button></div><div id="mix-bars"></div><div id="mix-cities" role="group" aria-label="按城市查找"></div></section><div id="companyRows"></div><div class="selection-tray" id="selection-tray" hidden><a href="#directory">↑ 返回筛选</a><button id="tray-clear" type="button">取消选择</button><button type="button" class="btn deep" id="tray-compare" disabled>并排对照</button></div>
 <div class="pages" id="companyPages"></div><p class="return-filter"><a href="#directory">返回筛选 ↑</a></p>
 <div class="reviewbar">
 <div><b>我的复核进度</b><small id="progressLabel"></small><small>勾选只表示读过，不改变研究结论。进度暂存于当前页面，可导出后恢复。</small></div>
@@ -1511,7 +1549,7 @@ function companyList(print=false){
  pagebar('companyPages',shown.length,itemsPer,page,'page')
 }
 function renderSel(){
- updateTray();
+ updateTray();drawMix();dossierNav();
  el('cmpN').textContent=sel.size;el('compare').disabled=sel.size<2;el('picked').hidden=sel.size===0;
  el('picked').innerHTML='<strong>已选对照</strong>'+Array.from(sel).map(k=>`<button type="button" data-remove="${k}" aria-label="解除对照 ${k}">${k}　${txt(DB.get(k).co)} ×</button>`).join('')+'<button type="button" data-remove="all">清除所选</button>';
  all('input[data-pick]').forEach(a=>{a.checked=sel.has(a.dataset.pick);a.disabled=sel.size>=4&&!a.checked});
@@ -1748,6 +1786,44 @@ function setupLinks(){
  el('saveChecks').addEventListener('click',()=>{unsaved=false;});
  addEventListener('beforeunload',e=>{if(unsaved){e.preventDefault();e.returnValue='';}});
 }
+
+// The directory list describes itself: what the current filter contains, and a way through it file by file.
+function drawMix(){
+ const box=el('list-mix');if(!box||!shown)return;
+ const counts=keys.map(k=>[k,shown.filter(v=>v.matrix[k]===2).length,shown.filter(v=>v.matrix[k]===1).length]);
+ const top=Math.max(1,...counts.map(c=>c[1]+c[2])),now=el('product').value;
+ const places=new Map();for(const v of shown)places.set(v.city,(places.get(v.city)||0)+1);
+ const cities=[...places].sort((a,b)=>b[1]-a[1]||coll.compare(a[0],b[0])).slice(0,8).filter(c=>c[1]>1);
+ box.hidden=!shown.length;
+ el('mix-bars').innerHTML=counts.map(([k,same,part])=>`<button type="button" data-mix="${k}" aria-pressed="${now===k}" title="${txt(D.tags[k][0])}　同类 ${same}　部分 ${part}"><span>${txt(D.tags[k][1])}</span><i><s style="width:${100*same/top}%"></s><s style="width:${100*part/top}%"></s></i><b>${same}</b></button>`).join('');
+ el('mix-cities').innerHTML=cities.length?cities.map(([c,n])=>`<button type="button" data-city="${txt(c)}">${txt(c)} <b>${n}</b></button>`).join(''):'<span>这组名单没有集中在某个城市。</span>';
+}
+function neighbour(step){
+ const list=shown.some(v=>v.id===current)?shown:rows,i=list.findIndex(v=>v.id===current);
+ return list[(i+step+list.length)%list.length];
+}
+function dossierNav(){
+ if(!dialog.open||!current||content.querySelector('.dossier-nav'))return;
+ const list=shown.some(v=>v.id===current)?shown:rows,i=list.findIndex(v=>v.id===current);
+ const nav=document.createElement('div');nav.className='dossier-nav';
+ nav.innerHTML=`<button type="button" data-turn="-1">← 上一份</button><span>${list===shown&&shown.length<rows.length?'当前名单':'全部档案'}第 ${i+1} / ${list.length} 份</span><button type="button" data-turn="1">下一份 →</button>`;
+ content.prepend(nav);
+}
+function turnTo(v){
+ const keep=returnFocus,back=hashReturn;
+ show(v.id);returnFocus=keep;hashReturn=back;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.turn){turnTo(neighbour(Number(b.dataset.turn)));content.querySelector('[data-turn="'+b.dataset.turn+'"]')?.focus({preventScroll:true});}
+ if(b.dataset.mix){const same=el('product').value===b.dataset.mix;el('product').value=same?'':b.dataset.mix;el('level').disabled=same;el('level').value=same?'':'2';filter();document.querySelector('[data-mix="'+b.dataset.mix+'"]')?.focus({preventScroll:true});}
+ if(b.dataset.city){el('query').value=b.dataset.city;filter();el('resultStart').scrollIntoView({block:'start',behavior:'instant'});}
+ if(b.id==='lucky-firm'){const pool=shown.length?shown:rows;show(pool[Math.floor(Math.random()*pool.length)].id);}
+});
+document.addEventListener('keydown',e=>{
+ if(!dialog.open||!current||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('input,select,textarea,.scrolltable'))return;
+ e.preventDefault();turnTo(neighbour(e.key==='ArrowLeft'?-1:1));
+});
 
 init();
 })();

@@ -13,7 +13,7 @@
   <link rel="preload" as="image" href="assets/toronto.webp">
   <link rel="stylesheet" href="assets/portal.css">
 </head>
-<body id="home">
+<body class="members" id="home">
 <a class="skip" href="#main">跳至内容</a>
 @ICONS@
 <header class="sitehead">
@@ -23,6 +23,7 @@
       <a href="#home" aria-current="location">研究概览</a>
       <a href="#provinces">六省企业</a>
       <a href="#procurement">采购对照</a>
+      <a href="#facade">幕墙拆解</a>
       <a href="#handbook">工程手册</a>
       <a href="#library">资料下载</a>
     </nav>
@@ -110,6 +111,10 @@
         </div>
       </div>
     </div>
+    <div class="province-view">
+      <div class="province-pick"><h3>逐省看一眼</h3><div id="province-tabs" class="tabs" role="group" aria-label="选择省份"></div></div>
+      <div id="province-detail"></div>
+    </div>
   </section>
   <section id="procurement" class="panel" aria-labelledby="product-heading">
     <div class="wrap chapter">
@@ -121,9 +126,21 @@
         <div class="evidence">
           <h3>三项采购记录</h3>
           <p>公开公告确认了一笔材料包成交，另外两项披露了评审推荐顺序。成交金额不代表实际回款。</p>
-          <a href="research/index.html#bids-1"><time>2022.10</time><strong>成都西江河 · 幕墙与门窗</strong><span class="awarded">已成交</span>@ICON_NEXT@</a>
-          <a href="research/index.html#bids-3"><time>2024.06</time><strong>成都 13 号线 · 隔离网</strong><span>第三推荐</span>@ICON_NEXT@</a>
-          <a href="research/index.html#bids-4"><time>2026.01</time><strong>天津 8 号线 · 客服中心</strong><span>第一推荐</span>@ICON_NEXT@</a>
+          <details><summary><time>2022.10</time><strong>成都西江河 · 幕墙与门窗</strong><span class="awarded">已成交</span>@ICON_PLUS@</summary><div>
+            <ol class="milestones"><li><time>2022.09.15</time>发布采购需求</li><li><time>2022.09.21</time>评审</li><li><time>2022.09.27</time>候选人公示</li><li><time>2022.10.21</time>成交公告</li></ol>
+            <p>包 1 含七类材料，立圣成交金额人民币 4,021,857.06 元，计划供货期 120 天。交付数量、品牌和回款没有公开记录。</p>
+            <a class="step-link" href="research/index.html#bids-1">查看报告原文与出处</a>
+          </div></details>
+          <details><summary><time>2024.06</time><strong>成都 13 号线 · 隔离网</strong><span>第三推荐</span>@ICON_PLUS@</summary><div>
+            <ol class="milestones"><li><time>2024.05.28</time>开标</li><li><time>2024.06.04</time>评审公示</li><li><time>2024.06.06</time>公示截止</li></ol>
+            <p>立圣报价 845,785.40 元，比第一推荐高 61,097.56 元。未见授予立圣的文件。</p>
+            <a class="step-link" href="research/index.html#bids-3">查看报告原文与出处</a>
+          </div></details>
+          <details><summary><time>2026.01</time><strong>天津 8 号线 · 客服中心</strong><span>第一推荐</span>@ICON_PLUS@</summary><div>
+            <ol class="milestones"><li><time>2025.12.24</time>第二次询比价</li><li><time>2025.12.29</time>开标</li><li><time>2026.01.04</time>推荐公示</li></ol>
+            <p>沂山路站一套实体客服设施，报价含安装与后期整改。成交通知、合同和验收仍待核。</p>
+            <a class="step-link" href="research/index.html#bids-4">查看报告原文与出处</a>
+          </div></details>
           <a class="company" href="company/index.html" target="_blank" rel="noopener"><img src="assets/rail.webp" alt="" loading="lazy" width="128" height="84"><div><b>成都立圣金属结构有限公司</b><span>产品实景、企业资质与业务联系</span></div>@ICON_NE@</a>
         </div>
         <div class="materials">
@@ -138,6 +155,12 @@
       </div>
     </div>
   </section>
+  <section id="facade" class="chapter" aria-labelledby="facade-h"><div class="wrap">
+    <div class="heading"><h2 id="facade-h">拆开一面幕墙</h2><a class="go" href="research/index.html#mapping-3">七类材料对照 @ICON_ARR@</a></div>
+    <p class="lead">七类材料各在什么位置，六省各有多少份同类档案。点省名直接进入筛好的名单。</p>
+@FACADE@
+    <p class="note">构造为示意图。“同类”表示有相近产品资料，规格和交付能力需另核。</p>
+  </div></section>
   <section id="handbook" class="wrap chapter">
     <div class="heading">
       <h2>工程承包与焊工准入</h2>
@@ -153,6 +176,17 @@
       <div class="chapters">@CHAPTERS@</div>
     </div>
   </section>
+  <section id="terms" class="chapter" aria-labelledby="terms-h"><div class="wrap">
+    <div class="heading">
+      <h2 id="terms-h">绕不开的术语</h2>
+      <label class="term-find">@ICON_SEARCH@<span class="visually-hidden">搜索术语</span><input type="search" id="term-search" maxlength="30" autocomplete="off"></label>
+    </div>
+@TERMS@
+  </div></section>
+  <section id="calls" class="chapter" aria-labelledby="calls-h"><div class="wrap">
+    <div class="heading"><h2 id="calls-h">几点打电话合适</h2><button type="button" class="step-link" id="clock-now">回到现在</button></div>
+@CLOCKS@
+  </div></section>
   <section class="panel" id="library" aria-labelledby="library-title">
     <div class="wrap chapter">
       <div class="heading">
@@ -163,6 +197,11 @@
       <details class="more-files"><summary>更多数据表与空白台账 @ICON_PLUS@</summary>
         <div class="files">@MORE@</div>
       </details>
+      <div class="peek">
+        <div class="province-pick"><h3>下载前先看一眼</h3><div id="peek-tabs" class="tabs" role="group" aria-label="选择数据表"></div></div>
+        <p id="peek-note" class="fine" aria-live="polite"></p>
+        <div id="peek-table" tabindex="0" role="region" aria-label="数据表前几行"></div>
+      </div>
       <div id="references">
         <h3>查阅来源</h3>
         <div class="index-links">
@@ -192,10 +231,12 @@
     <button type="button" class="close" id="dismiss" aria-label="关闭搜索">@ICON_CLOSE@</button>
   </div>
   <div id="scopes" role="group" aria-label="搜索范围"></div>
-  <p id="search-status" role="status"></p>
+  <div class="search-line"><p id="search-status" role="status"></p><button type="button" id="lucky">随便看一家</button></div>
   <div id="results"></div>
 </dialog>
 <script id="regional-data" type="application/json">@REGIONS@</script>
+<script id="insight-data" type="application/json">@INSIGHTS@</script>
+<script id="peek-data" type="application/json">@PEEK@</script>
 <script src="assets/portal.js"></script>
 <script src="assets/search-index.js" defer></script>
 </body>
