@@ -1,0 +1,6 @@
+<!-- Test builds also trust certificates installed on the phone, for the local demo server. Releases do not. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors><certificates src="system" /><certificates src="user" /></trust-anchors>
+    </base-config>
+</network-security-config>
