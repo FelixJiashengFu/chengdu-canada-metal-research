@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 荣耀、小米、OPPO、vivo、三星，以及鸿蒙 4 和更早的华为 | 安卓版，安卓 8.0 以上 | [android](android) |
 | 鸿蒙 5 和以上的华为 | 鸿蒙版 | [harmony](harmony) |
+| iPhone 和 iPad | 苹果版，另一个工程 | [../apple](../apple/README.md) |
 
 ## 功能
 

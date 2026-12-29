@@ -93,7 +93,8 @@ class PhoneTest {
         tap("业务"); tap("业务单"); seePart("一层大堂感应门").click()
         seePart("报价"); shot("07-job")
         find(By.textContains("-1")).click()
-        find(By.textContains("打印或存为 PDF")).click()
+        // At the top of the page. Scrolling before the page has loaded would move past it.
+        seePart("打印或存为 PDF", 40).click()
         assertTrue("The print window did not open", phone.wait(Until.hasObject(By.pkg("com.android.printspooler")), 30_000))
         Thread.sleep(4000); shot("08-print")
         phone.pressBack()
