@@ -26,12 +26,14 @@ struct AccountView: View {
             if !user.attendanceOnly {
                 Section("业务") {
                     NavigationLink { CustomerListView() } label: { Label("客户档案",systemImage:"person.2.fill") }
+                        .accessibilityIdentifier("account.customers")
                     NavigationLink { PerformanceView() } label: { Label("经营统计",systemImage:"chart.bar.fill") }
                 }
             }
             if user.isOwner {
                 Section("管理") {
                     NavigationLink { TeamView() } label: { Label("员工与权限",systemImage:"person.badge.plus") }
+                        .accessibilityIdentifier("account.team")
                     if !session.isDemo {
                         Link(destination:Console.view("settings/access")) {
                             Label("账号维护与高级设置",systemImage:"safari")
@@ -117,7 +119,7 @@ private struct TeamView: View {
                 Section {
                     Text("仅需上下班打卡的员工，请选择打卡员工。业务同事还可处理客户、报价及收款。")
                     if !session.isDemo {
-                        Text("请员工用 Safari 打开个人链接完成开通，保存登录码。需要重发时请前往网页版账号维护。")
+                        Text("员工可在登录页粘贴个人链接开通，先保存登录码。需要重发时请前往网页版账号维护。")
                     }
                 }.font(.footnote).foregroundStyle(.secondary)
             }

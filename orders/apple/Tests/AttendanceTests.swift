@@ -223,7 +223,7 @@ final class AttendanceTests: XCTestCase {
     @MainActor
     func testDemoNeverUsesLocationOrBusinessPrivileges() async throws {
         let session = AppSession()
-        session.startDemo(employee: true)
+        session.startDemo(.employee)
         let location = AttendanceTestLocation()
         let store = AttendanceStore(session: session, user: try XCTUnwrap(session.user), locator: location)
         await store.appear()
@@ -243,7 +243,7 @@ final class AttendanceTests: XCTestCase {
         let data = await store.exportCSV()
         XCTAssertNil(data)
         session.signOut()
-        session.startDemo(employee: true)
+        session.startDemo(.employee)
         XCTAssertFalse(store.current)
     }
 

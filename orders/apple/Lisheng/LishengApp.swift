@@ -11,6 +11,9 @@ struct LishengApp: App {
                 .environmentObject(session)
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .environment(\.timeZone, LS.zone)
+                #if os(iOS) && DEBUG
+                .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("-LishengTestDark") ? .dark : nil)
+                #endif
                 #if os(macOS)
                 .frame(minWidth: 465, minHeight: 585)
                 #endif
@@ -116,7 +119,7 @@ struct WorkTabs: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if session.isDemo { DemoRibbon(employee: user.attendanceOnly) }
+            if session.isDemo { DemoRibbon(role: user.demoRole) }
             TabView(selection: $selection) {
                 if !user.attendanceOnly {
                     NavigationStack { DashboardView(user: user) }

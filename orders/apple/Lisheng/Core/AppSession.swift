@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Security
 
 enum Console {
     static let host = URL(string: "https://lisheng-rfq.molastria.workers.dev")!
@@ -19,7 +20,7 @@ enum Console {
         "settings", "report", "attendance", "attendance-status"
     ]
     static let actions = read.union(manager).union([
-        "login", "logout", "update", "convert", "deal-new", "deal-save", "deal-follow", "deal-move",
+        "login", "activate", "logout", "update", "convert", "deal-new", "deal-save", "deal-follow", "deal-move",
         "customer-save", "quote-save", "quote-move", "payment-add", "attendance-punch"
     ])
 
@@ -29,11 +30,56 @@ enum Console {
     }
 
     static func validate(_ action: String, user: Member) throws {
-        guard actions.contains(action), action != "login" else { throw APIError("invalid_fields") }
+        guard actions.contains(action), action != "login", action != "activate" else { throw APIError("invalid_fields") }
         guard user.active, user.joined else { throw APIError("sign_in") }
         if user.attendanceOnly && !personal.contains(action) { throw APIError("attendance_only") }
         if manager.contains(action) && !user.isOwner { throw APIError("owner_only") }
     }
+}
+
+/// Only an employee link issued by this console is eligible for native onboarding.
+/// Keep the one-time code in memory. Never open or post data to a pasted destination.
+struct EmployeeInvitation {
+    let ticket: String
+
+    init?(_ input: String) {
+        let prefix = Console.home.absoluteString + "#join="
+        let link = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard link.hasPrefix(prefix) else { return nil }
+        let token = link.dropFirst(prefix.count)
+        guard token.utf8.count == 64,
+              token.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else { return nil }
+        ticket = String(token)
+    }
+
+    func makeCode() throws -> String {
+        var bytes = [UInt8](repeating:0,count:20)
+        guard SecRandomCopyBytes(kSecRandomDefault,20,&bytes) == errSecSuccess else { throw APIError("unavailable") }
+        return stride(from:0,to:20,by:4).map { index in
+            bytes[index..<(index+4)].map { String(format:"%02x",$0) }.joined()
+        }.joined(separator:"-")
+    }
+}
+
+enum DemoRole: String, CaseIterable {
+    case employee, staff, owner
+    var label: String {
+        switch self { case .employee: "员工演示"; case .staff: "业务同事演示"; case .owner: "负责人演示" }
+    }
+    var symbol: String {
+        switch self { case .employee: "clock.fill"; case .staff: "briefcase.fill"; case .owner: "person.2.fill" }
+    }
+    var detail: String {
+        switch self {
+        case .employee: "上下班打卡与个人记录"
+        case .staff: "询价、业务单、报价与收款"
+        case .owner: "团队考勤、地点管理与业务统计"
+        }
+    }
+}
+
+extension Member {
+    var demoRole: DemoRole { attendanceOnly ? .employee : isOwner ? .owner : .staff }
 }
 
 private final class ConsoleDelegate: NSObject, URLSessionTaskDelegate {
@@ -134,22 +180,27 @@ final class AppSession: ObservableObject {
         self.makeTransport = makeTransport
     }
 
-    func startDemo(employee: Bool = false) {
+    func startDemo(_ role: DemoRole = .owner) {
         guard !signingIn, user == nil else { return }
         reset()
         let store = DemoBackend()
         demo = store
         isDemo = true
         loginMessage = nil
-        user = store.members[employee ? 2 : 0]
+        user = store.members.first { $0.demoRole == role }
+    }
+
+    enum SignInResult: Equatable {
+        case signedIn, refused, verifyCode, invalidCode, interrupted
     }
 
     // nil is a device unlock or a test transport. Only a manual sign-in changes the saved account.
-    func login(code: String, useBiometrics: Bool? = nil) async {
-        guard !signingIn, user == nil else { return }
+    @discardableResult
+    func login(code: String, useBiometrics: Bool? = nil, invitation: EmployeeInvitation? = nil) async -> SignInResult {
+        guard !signingIn, user == nil else { return .interrupted }
         guard let normalized = Console.normalize(code) else {
             loginMessage = "请输入开通时保存的完整登录码，可保留短横线。"
-            return
+            return .invalidCode
         }
         reset()
         loginMessage = nil
@@ -157,15 +208,19 @@ final class AppSession: ObservableObject {
         let current = epoch
         let service = makeTransport()
         transport = service
+        var accepted = false
         defer { if current == epoch { signingIn = false } }
         do {
-            let reply: ReplyOK = try await fetch(service, "login", ["code": normalized])
+            var body = ["code":normalized]
+            body["ticket"] = invitation?.ticket
+            let reply: ReplyOK = try await fetch(service, invitation == nil ? "login" : "activate", body)
             guard reply.ok else { throw APIError("login_code") }
+            accepted = true
             let status: SessionStatus = try await fetch(service, "status", [:])
             guard current == epoch, !Task.isCancelled else { throw CancellationError() }
             guard status.me.active, status.me.joined else { throw APIError("sign_in") }
             #if os(iOS)
-            if let useBiometrics {
+            if let useBiometrics, service is LiveService {
                 DeviceLogin.forget()
                 if useBiometrics {
                     do { try DeviceLogin.save(normalized) }
@@ -174,10 +229,18 @@ final class AppSession: ObservableObject {
             }
             #endif
             user = status.me
+            return .signedIn
         } catch {
-            guard current == epoch else { return }
+            guard current == epoch else { return .interrupted }
             reset()
-            if !(error is CancellationError) { loginMessage = error.localizedDescription }
+            let issue = (error as? APIError)?.code
+            if invitation != nil && (accepted || issue == "no_answer" || issue == "invalid_response" || error is CancellationError) {
+                loginMessage = "开通结果待核实，请用刚保存的登录码登录。"
+                return .verifyCode
+            }
+            if error is CancellationError { return .interrupted }
+            loginMessage = error.localizedDescription
+            return issue == "login_code" ? .invalidCode : .refused
         }
     }
 

@@ -8,7 +8,7 @@ if (process.stdin.isTTY || process.stdout.isTTY) {
 }
 
 const actions = new Set([
-  'login', 'logout', 'status', 'members', 'overview', 'attendance', 'attendance-status',
+  'login', 'activate', 'invite', 'logout', 'status', 'members', 'overview', 'attendance', 'attendance-status',
   'attendance-site-save', 'attendance-punch', 'customers', 'customer', 'customer-save',
   'deal-new', 'deal', 'deal-follow', 'deal-move', 'deals', 'settings', 'quote-save',
   'quote-move', 'quote', 'payment-add', 'report'
@@ -16,24 +16,23 @@ const actions = new Set([
 
 async function run() {
   const box = await setup();
-  const enrolled = new Set();
+  let ownerReady = false;
   const input = createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity });
   try {
     for await (const line of input) {
       const { role, action, payload } = JSON.parse(line);
-      if (!actions.has(action) || !['owner', 'clock'].includes(role)) {
+      if (!actions.has(action) || !['owner', 'enrollment', 'clock'].includes(role)) {
         throw new Error('Unknown test operation');
       }
       // Swift generated these exact bytes with AppSession.request. Do not
       // patch naming, numbers, dates, UUIDs, nulls or any other fields here.
       const body = JSON.parse(Buffer.from(payload, 'base64').toString('utf8'));
-      if (action === 'login' && !enrolled.has(role)) {
-        // Bootstrap the local identities only. No invitation leaves this process.
-        const invite = role === 'owner' ? ticket :
-          (await box.api('invite', { name: '模拟外勤', attendanceOnly: true })).ticket;
-        const joined = await box.as(role, () => box.api('activate', { ticket: invite, code: body.code }));
+      if (role === 'owner' && action === 'login' && !ownerReady) {
+        // Only the local owner is bootstrapped. Swift drives the invitation,
+        // enrollment and subsequent code check through distinct test clients.
+        const joined = await box.api('activate', { ticket, code: body.code });
         if (!joined.ok) { throw new Error('Local enrollment failed'); }
-        enrolled.add(role);
+        ownerReady = true;
       }
       const { code: status, ...result } = await box.as(role, () => box.api(action, body));
       const data = Buffer.from(JSON.stringify(result)).toString('base64');

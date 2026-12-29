@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 struct SignInView: View {
     @EnvironmentObject private var session: AppSession
@@ -8,7 +11,6 @@ struct SignInView: View {
     @State private var stored = false
     @State private var showHelp = false
     @FocusState private var editing: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var waiting: Bool { session.signingIn || usingDevice }
     var body: some View {
@@ -108,7 +110,8 @@ struct SignInView: View {
                         .buttonStyle(LSPrimaryButtonStyle())
                         .accessibilityIdentifier("signIn")
                         .disabled(code.isEmpty || waiting)
-                        Button("首次开通或忘记登录码",systemImage:"questionmark.circle") { showHelp = true }
+                        Button("首次开通或忘记登录码",systemImage:"questionmark.circle") { editing=false;showHelp = true }
+                            .accessibilityIdentifier("account.help")
                             .font(.subheadline).buttonStyle(.plain).foregroundStyle(Color.accentColor)
                             .frame(minHeight:36)
                     }
@@ -119,11 +122,14 @@ struct SignInView: View {
                         Text("试用演示").font(.headline)
                         Text("使用虚构订单与模拟地点，不会提交到公司系统。")
                             .font(.footnote).foregroundStyle(.secondary)
-                        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-                        layout {
-                            demo("负责人演示",symbol:"briefcase.fill",employee:false)
-                            demo("员工演示",symbol:"clock.fill",employee:true)
+                        VStack(spacing:0) {
+                            ForEach(DemoRole.allCases,id:\.rawValue) { role in
+                                if role != .employee { Divider().padding(.leading,60) }
+                                demo(role)
+                            }
                         }
+                        .background(Color.lsSurface,in:RoundedRectangle(cornerRadius:15,style:.continuous))
+                        .overlay(RoundedRectangle(cornerRadius:15,style:.continuous).stroke(.primary.opacity(0.09)))
                     }
                     .padding(.horizontal,3)
                     Spacer(minLength:12)
@@ -149,7 +155,15 @@ struct SignInView: View {
             NavigationStack {
                 List {
                     Section("首次使用") {
-                        Text("向负责人索取个人开通链接。在 Safari 里打开链接，保存专属登录码并完成开通，然后回到应用登录。")
+                        #if os(iOS)
+                        NavigationLink {
+                            EmployeeActivationView()
+                        } label: {
+                            Label("使用个人开通链接",systemImage:"person.badge.plus")
+                        }
+                        .accessibilityIdentifier("account.join")
+                        #endif
+                        Text("向负责人索取个人开通链接。在这里粘贴链接，或用 Safari 打开后按提示完成开通。")
                         Text("打卡员工和业务同事的权限不同，请确认使用本人的账号。")
                     }
                     Section("无法登录") {
@@ -168,27 +182,35 @@ struct SignInView: View {
                 .toolbar { ToolbarItem(placement:.confirmationAction){ Button("完成"){ showHelp=false } } }
             }
             .frame(minWidth:290,minHeight:320)
+            .interactiveDismissDisabled(session.signingIn)
         }
     }
 
-    private func demo(_ label:String,symbol:String,employee:Bool)->some View {
+    private func demo(_ role:DemoRole) -> some View {
         Button {
             editing=false;code=""
-            session.startDemo(employee: employee)
+            session.startDemo(role)
         } label: {
-            HStack(spacing:8) {
-                Image(systemName:symbol).foregroundStyle(Color.accentColor)
-                Text(label).font(.subheadline.bold()).fixedSize(horizontal:false,vertical:true)
+            HStack(spacing:12) {
+                Image(systemName:role.symbol)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width:34,height:34)
+                    .background(role == .owner ? Color.lsOrange : Color.lsBlue,in:RoundedRectangle(cornerRadius:10))
+                VStack(alignment:.leading,spacing:3) {
+                    Text(role.label).font(.subheadline.bold())
+                    Text(role.detail).font(.caption).foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal:false,vertical:true)
                 Spacer(minLength:0)
                 Image(systemName:"chevron.right").font(.caption2.bold()).foregroundStyle(.secondary)
             }
-            .padding(.horizontal,13).frame(maxWidth:.infinity,minHeight:58)
-            .background(Color.lsSurface,in:RoundedRectangle(cornerRadius:13,style:.continuous))
-            .overlay(RoundedRectangle(cornerRadius:13,style:.continuous).stroke(.primary.opacity(0.1),lineWidth:0.8))
+            .padding(.horizontal,14).padding(.vertical,10)
+            .frame(maxWidth:.infinity,minHeight:64)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier(employee ? "demo.employee" : "demo.owner")
+        .accessibilityIdentifier("demo."+role.rawValue)
     }
 
     private func authenticate() {
@@ -201,3 +223,118 @@ struct SignInView: View {
         }
     }
 }
+
+#if os(iOS)
+/// The link is never opened. The server receives its ticket only upon explicit confirmation.
+private struct EmployeeActivationView: View {
+    @EnvironmentObject private var session: AppSession
+    @Environment(\.scenePhase) private var phase
+    @State private var link = ""
+    @State private var invitation: EmployeeInvitation?
+    @State private var personalCode = ""
+    @State private var revealed = false
+    @State private var copied = false
+    @State private var saved = false
+    @State private var confirm = false
+    @State private var verifying = false
+    @State private var remember = false
+    @State private var problem: String?
+
+    var body: some View {
+        Form {
+            if invitation == nil {
+                Section("负责人发给本人的邀请") {
+                    SecureField("粘贴个人开通链接",text:$link)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityIdentifier("activation.link")
+                    Button("生成个人登录码") { prepare() }
+                        .accessibilityIdentifier("activation.prepare").disabled(link.isEmpty)
+                }
+                Section {
+                    Text("请确认邀请来自公司负责人。此处只接受立圣业务系统的员工开通链接。现在生成登录码不会使用邀请名额。")
+                }
+            } else {
+                Section("先保存个人登录码") {
+                    if revealed {
+                        Text(personalCode).font(.system(.body,design:.monospaced))
+                            .fixedSize(horizontal:false,vertical:true)
+                            .privacySensitive()
+                    }
+                    Button(revealed ? "隐藏登录码":"显示登录码", systemImage:revealed ? "eye.slash":"eye") {
+                        revealed.toggle()
+                    }
+                    Button(copied ? "已复制至本机":"复制登录码",systemImage:"doc.on.doc") {
+                        UIPasteboard.general.setItems([["public.utf8-plain-text":personalCode]],
+                            options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(120)])
+                        copied=true
+                    }
+                    .task(id:copied) {
+                        guard copied else {return}
+                        do { try await Task.sleep(for:.seconds(3)); copied=false } catch {}
+                    }
+                    Text("请保存到个人密码管理器，勿转发或截图。剪贴板内容两分钟后过期。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Toggle("我已妥善保存登录码",isOn:$saved)
+                        .accessibilityIdentifier("activation.saved")
+                }
+                if DeviceLogin.supported {
+                    Section {
+                        Toggle("使用本机面容或指纹登录",isOn:$remember)
+                        Text("仅在个人设备上开启。登录码保存在此设备的钥匙串中，退出登录后移除。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    Button(verifying ? "用已保存的登录码核对":"开通并登录") {
+                        if verifying { Task { await submit() } } else { confirm=true }
+                    }
+                    .disabled(!saved || session.signingIn)
+                    .accessibilityIdentifier("activation.submit")
+                    if session.signingIn { ProgressView("正在确认账号") }
+                }
+            }
+            if let problem { Section { Text(problem).foregroundStyle(.red) } }
+        }
+        .disabled(session.signingIn)
+        .navigationTitle("员工开通").lsInlineTitle()
+        .navigationBarBackButtonHidden(session.signingIn)
+        .interactiveDismissDisabled(session.signingIn)
+        .confirmationDialog("确认使用本人的一次性开通链接？",isPresented:$confirm,titleVisibility:.visible) {
+            Button("确认开通"){ Task { await submit() } }
+            Button("取消",role:.cancel){}
+        }
+        .onChange(of:phase) { _, next in if next != .active { revealed=false } }
+    }
+
+    private func prepare() {
+        guard let parsed=EmployeeInvitation(link) else {
+            problem="请粘贴负责人提供的完整个人开通链接。"
+            return
+        }
+        do {
+            personalCode=try parsed.makeCode()
+            invitation=parsed
+            link=""
+            problem=nil
+        } catch { problem="当前无法生成登录码，请稍后再试。" }
+    }
+
+    private func submit() async {
+        guard let invitation, saved, !session.signingIn, !personalCode.isEmpty else {return}
+        revealed=false
+        let result = await session.login(code:personalCode,useBiometrics:remember,invitation:verifying ? nil : invitation)
+        switch result {
+        case .signedIn:
+            personalCode=""
+            self.invitation=nil
+        case .verifyCode:
+            verifying=true
+            problem=session.loginMessage
+        case .invalidCode where verifying:
+            problem="尚未确认开通。请保留这份登录码，让负责人核对开通状态后再试。"
+        case .interrupted: break
+        default: problem=session.loginMessage
+        }
+    }
+}
+#endif

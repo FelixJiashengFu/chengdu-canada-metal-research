@@ -248,7 +248,7 @@ final class SalesTests: XCTestCase {
             XCTAssertNotNil(item.accepted)
         }
         session.signOut()
-        session.startDemo(employee: true)
+        session.startDemo(.employee)
         do {
             let _: SalesInboxResponse = try await session.request("list")
             XCTFail("Attendance-only employee reached sales")

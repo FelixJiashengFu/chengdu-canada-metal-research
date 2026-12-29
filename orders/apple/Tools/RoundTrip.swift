@@ -145,6 +145,13 @@ private struct SavedClient: Decodable {
     let repeated: Bool?
 }
 
+private struct LocalInvitation: Decodable {
+    let id: Int
+    let ticket: String
+    let expires: Int
+    let attendanceOnly: Bool
+}
+
 @main
 struct RoundTrip {
     @MainActor
@@ -170,27 +177,66 @@ struct RoundTrip {
     private static func signedIn(_ transport: RoundTripTransport) async throws -> AppSession {
         let session = AppSession(makeTransport: { transport })
         let random = (UUID().uuidString + UUID().uuidString).filter(\.isHexDigit)
-        await session.login(code: String(random.prefix(40)))
-        try check(session.user?.active == true && !session.isDemo, "Local sign-in and status")
+        let result = await session.login(code: String(random.prefix(40)))
+        try check(result == .signedIn && session.user?.active == true && !session.isDemo, "Local sign-in and status")
         return session
+    }
+
+    @MainActor
+    private static func enrollEmployee(owner: AppSession, enrollment: RoundTripTransport,
+                                       login: RoundTripTransport) async throws -> AppSession {
+        let issued: LocalInvitation = try await owner.request("invite", ["name": "模拟外勤", "attendanceOnly": true])
+        try check(issued.attendanceOnly && issued.expires > Int(Date().timeIntervalSince1970), "Invitation scope and expiry")
+        let roster: MembersResponse = try await owner.request("members")
+        let pending = roster.members.filter { $0.id == issued.id }
+        try check(pending.count == 1 && pending[0].attendanceOnly && !pending[0].joined, "One pending timekeeper")
+        let invitation = try value(EmployeeInvitation(Console.home.absoluteString + "#join=" + issued.ticket),
+                                   "Native invitation link parsing")
+        let code = try invitation.makeCode()
+        try check(Console.normalize(code) != nil, "Native employee code format")
+
+        // The first transport sees an activation whose acknowledgement is
+        // lost. Verification starts a new client, with no activation session.
+        var attempts = 0
+        let employee = AppSession(makeTransport: {
+            attempts += 1
+            return attempts == 1 ? enrollment : login
+        })
+        enrollment.dropNext = "activate"
+        let first = await employee.login(code: code, invitation: invitation)
+        try check(first == .verifyCode && employee.user == nil && !employee.signingIn, "Uncertain activation result")
+        try check(enrollment.counts == ["activate": 1] && login.counts.isEmpty, "No automatic enrollment retry")
+        let verified = await employee.login(code: code)
+        try check(verified == .signedIn && employee.user?.id == issued.id && employee.user?.attendanceOnly == true,
+                  "Employee login verification")
+        try check(attempts == 2 && enrollment.counts == ["activate": 1] && login.counts == ["login": 1, "status": 1],
+                  "Verification must not resubmit the one-time invitation")
+        let refreshed: MembersResponse = try await owner.request("members")
+        let matching = refreshed.members.filter { $0.id == issued.id }
+        try check(matching.count == 1 && matching[0].joined && matching[0] == employee.user,
+                  "Joined timekeeper on both devices")
+        print("PASS native invitation, lost activation receipt, one activation and independent code verification")
+        return employee
     }
 
     @MainActor
     private static func run(_ pipe: WorkerPipe) async throws {
         let business = RoundTripTransport(pipe, "owner")
+        let enrollment = RoundTripTransport(pipe, "enrollment")
         let personal = RoundTripTransport(pipe, "clock")
         let session = try await signedIn(business)
-        let employee = try await signedIn(personal)
+        let employee = try await enrollEmployee(owner: session, enrollment: enrollment, login: personal)
         try check(session.user?.isOwner == true && employee.user?.attendanceOnly == true, "Account roles")
+        try check(business.counts["invite"] == 1, "Single invitation")
         try await attendance(owner: session, worker: employee, transport: personal)
         let customer = try await createCustomer(session, business)
         let number = try await createJob(session, business, customer: customer)
         try await follow(session, business, number: number)
         let quote = try await issue(session, business, customer: customer, number: number)
         try await collect(session, business, number: number, quote: quote)
-        try check(business.complete && personal.complete, "An expected replay or dropped response was missed")
-        let dropped = business.dropped + personal.dropped
-        try check(dropped == 10, "Expected ten lost write responses")
+        try check(business.complete && personal.complete && enrollment.complete, "An expected replay or dropped response was missed")
+        let dropped = business.dropped + personal.dropped + enrollment.dropped
+        try check(dropped == 11, "Expected eleven lost write responses")
         for account in [employee, session] {
             let answer: ReplyOK = try await account.request("logout")
             try check(answer.ok, "Logout receipt")

@@ -8,10 +8,14 @@ private final class SessionTransport: ConsoleTransport {
     var pauseRead: CheckedContinuation<Data, Error>?
     var account = Member(id: 8, name: "测试员工", role: "staff")
     var statusError: APIError?
+    var loseActivation = false
 
     func send(_ action: String, data: Data) async throws -> Data {
         calls.append(action)
         switch action {
+        case "activate":
+            if loseActivation { throw APIError("no_answer") }
+            return Data(#"{"ok":true}"#.utf8)
         case "login", "logout": return Data(#"{"ok":true}"#.utf8)
         case "status":
             if let statusError { throw statusError }
@@ -25,6 +29,58 @@ private final class SessionTransport: ConsoleTransport {
 }
 
 final class SessionTests: XCTestCase {
+    func testInvitationFormatAndFreshLocalCode() throws {
+        let sample = String(repeating:"1",count:64)
+        let url = Console.home.absoluteString
+        let link = try XCTUnwrap(EmployeeInvitation(" \n" + url + "#join=" + sample + "\n"))
+        XCTAssertEqual(link.ticket,sample)
+        XCTAssertNil(EmployeeInvitation(url + "#setup=" + sample))
+        XCTAssertNil(EmployeeInvitation(url + "#join=" + sample + "&extra=1"))
+        XCTAssertNil(EmployeeInvitation("https://example.org/admin/#join=" + sample))
+        XCTAssertNil(EmployeeInvitation(url + "#join=" + String(sample.dropLast())))
+        XCTAssertNil(EmployeeInvitation(sample))
+        let code = try link.makeCode()
+        XCTAssertEqual(code.split(separator:"-").map(\.count),[8,8,8,8,8])
+        XCTAssertNotNil(Console.normalize(code))
+    }
+
+    @MainActor
+    func testEmployeeActivationNeedsConfirmationAfterLostReply() async throws {
+        let service = SessionTransport()
+        service.loseActivation = true
+        let session = AppSession(makeTransport:{service})
+        let link = try XCTUnwrap(EmployeeInvitation(Console.home.absoluteString+"#join="+String(repeating:"2",count:64)))
+        let code = try link.makeCode()
+        let first = await session.login(code:code,invitation:link)
+        XCTAssertEqual(first,.verifyCode)
+        XCTAssertNil(session.user)
+        XCTAssertEqual(service.calls,["activate"])
+        let second = await session.login(code:code)
+        XCTAssertEqual(second,.signedIn)
+        XCTAssertEqual(service.calls,["activate","login","status"])
+        XCTAssertThrowsError(try Console.validate("activate",user:service.account))
+    }
+
+    @MainActor
+    func testStaffDemoCanWorkWithoutTeamPermissions() async throws {
+        let session = AppSession(makeTransport:{ XCTFail("Unexpected live connection"); return SessionTransport() })
+        session.startDemo(.staff)
+        let member = try XCTUnwrap(session.user)
+        XCTAssertFalse(member.attendanceOnly)
+        XCTAssertFalse(member.isOwner)
+        let visible:MembersResponse = try await session.request("members")
+        XCTAssertFalse(visible.members.contains(where:\.attendanceOnly))
+        let overview:Overview = try await session.request("overview")
+        XCTAssertGreaterThan(overview.active,0)
+        XCTAssertThrowsError(try Console.validate("attendance-site-save",user:member))
+        let store = AttendanceStore(session:session,user:member)
+        await store.appear()
+        XCTAssertTrue(store.loaded)
+        XCTAssertTrue(store.sites.allSatisfy { $0.latitude == nil && $0.longitude == nil })
+        let export = await store.exportCSV()
+        XCTAssertNil(export)
+    }
+
     func testMemberFlagsAndRoleBoundaries() throws {
         let member = try JSONDecoder().decode(Member.self,from:Data(
             #"{"id":1,"name":"同事","role":"staff","attendanceOnly":1,"active":1,"joined":0}"#.utf8))
@@ -103,7 +159,7 @@ final class SessionTests: XCTestCase {
         let overview: Overview = try await session.request("overview")
         XCTAssertGreaterThan(overview.recentDeals.count,0)
         session.signOut()
-        session.startDemo(employee:true)
+        session.startDemo(.employee)
         XCTAssertEqual(service.calls,["login","status","members"])
         XCTAssertEqual(session.revision,0)
         XCTAssertTrue(session.user?.attendanceOnly == true)
@@ -139,7 +195,7 @@ final class SessionTests: XCTestCase {
         for _ in 0..<100 where service.pauseRead == nil { await Task.yield() }
         let continuation = try XCTUnwrap(service.pauseRead)
         session.signOut()
-        session.startDemo(employee:true)
+        session.startDemo(.employee)
         let next = session.identity
         continuation.resume(throwing:APIError("sign_in"))
         do { _ = try await read.value; XCTFail("Late reply was accepted") }

@@ -132,6 +132,7 @@ struct APIError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch code {
         case "login_code": "请核对登录码。忘记登录码时，请联系负责人重新开通。"
+        case "invitation": "个人开通链接已使用或已失效。已开通请直接登录，否则请负责人重发。"
         case "sign_in", "signed_out": "登录已失效，请重新登录。"
         case "attendance_only", "owner_only": "当前账号没有此操作权限。"
         case "missing": "该记录已不存在，请返回刷新。"

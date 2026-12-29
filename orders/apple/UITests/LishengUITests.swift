@@ -120,9 +120,42 @@ final class LishengUITests: XCTestCase {
     }
 
     @MainActor
+    func testEmployeeActivationNeedsPersonalLink() {
+        let app = launch()
+        let help = app.buttons["account.help"]
+        reveal(help,in:app)
+        help.tap()
+        let join = control(app,"account.join")
+        reveal(join,in:app)
+        join.tap()
+        let field = control(app,"activation.link")
+        XCTAssertTrue(field.waitForExistence(timeout:8))
+        XCTAssertFalse(app.buttons["activation.prepare"].isEnabled)
+        XCTAssertFalse(app.buttons["activation.submit"].exists)
+        snapshot("10-activation")
+    }
+
+    @MainActor
+    func testSalesStaffPersonalAttendanceOnly() {
+        let app = launch()
+        let entry = app.buttons["demo.staff"]
+        reveal(entry,in:app)
+        entry.tap()
+        XCTAssertTrue(control(app,"dashboard.followups").waitForExistence(timeout:10))
+        app.buttons["打卡"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["attendance.punch"].waitForExistence(timeout:10))
+        XCTAssertFalse(app.buttons["attendance.addSite"].exists)
+        XCTAssertFalse(app.buttons["attendance.export"].exists)
+        app.buttons["我的"].firstMatch.tap()
+        XCTAssertTrue(control(app,"account.customers").waitForExistence(timeout:8))
+        XCTAssertFalse(control(app,"account.team").exists)
+        snapshot("11-staff")
+    }
+
+    @MainActor
     func testLargeTextAndDarkAppearance() {
         let app = launch(["-UIPreferredContentSizeCategoryName","UICTContentSizeCategoryAccessibilityM",
-                          "-AppleInterfaceStyle","Dark"])
+                          "-LishengTestDark"])
         let employee = app.buttons["demo.employee"]
         reveal(employee,in:app,maxSwipes:7)
         employee.tap()

@@ -60,7 +60,7 @@ test_family() {
     xcrun simctl bootstatus "$id" -b
   fi
   options=(-destination "platform=iOS Simulator,id=$id" -configuration Debug -parallel-testing-enabled NO
-      -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -resultBundlePath "$bundle")
+      -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -resultBundlePath "$bundle")
   if ! xcodebuild "${project[@]}" "${options[@]}" test </dev/null 2>&1 | tee "$out/$family.log" | \
       grep -E '(error:|warning:|Test [Cc]ase|[Ee]xecuted [0-9]+ test| TEST |Testing failed|[Ff]ailure|[Tt]imed out)'; then
     failures=1

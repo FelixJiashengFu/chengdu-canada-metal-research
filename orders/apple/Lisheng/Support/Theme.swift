@@ -121,11 +121,11 @@ struct ErrorPanel: View {
 }
 
 struct DemoRibbon: View {
-    let employee: Bool
+    let role: DemoRole
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName:"square.stack.3d.up")
-            Text(employee ? "员工演示" : "负责人演示").fontWeight(.semibold)
+            Text(role.label).fontWeight(.semibold)
             Text("· 仅使用本机样例")
             Spacer()
         }

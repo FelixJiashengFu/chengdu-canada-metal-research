@@ -1,6 +1,6 @@
 import Foundation
 
-/// The two walkthroughs never open a connection. Each starts with a clean set of fictitious records.
+/// The walkthroughs never open a connection. Each starts with a clean set of fictitious records.
 @MainActor
 final class DemoBackend {
     typealias Object = [String:Any]
@@ -152,7 +152,7 @@ final class DemoBackend {
         let key=body["number"] as? String ?? "", id=body["id"] as? Int ?? 0, text=body["q"] as? String ?? ""
         switch action {
         case "members":
-            let persons = user.attendanceOnly ? [user] : members
+            let persons = user.attendanceOnly ? [user] : members.filter { user.isOwner || !$0.attendanceOnly }
             return ["members":persons.map { ["id":$0.id,"name":$0.name,"role":$0.role,"active":1,"attendanceOnly":$0.attendanceOnly] as Object }]
         case "overview": return overview(user)
         case "report": return report(body)
