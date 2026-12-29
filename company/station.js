@@ -42,6 +42,9 @@ const stationPhotos = {
     44: [1500, 1000],
     45: [1500, 1000],
     46: [1500, 1000],
+    47: [1279, 1706],
+    48: [1280, 1706],
+    49: [1280, 1706],
     canopy: [757, 1087]
   },
   albums: [
@@ -77,9 +80,10 @@ const stationPhotos = {
     },
     {
       title: ['智慧客服中心', 'Station service counters'],
-      note: ['台面收口、玻璃挡板与设备接口', 'Counter edges, glass screens and equipment cutouts'],
+      note: ['开放式服务台、封闭式票亭与台面细节', 'Open counters, enclosed booths and worktop details'],
       shots: [
         [33, '0 0 2200 1467', 'R3', '智慧客服中心全貌', 'Station service counter'],
+        [47, '0 0 1279 1706', 'R3', '成都地铁站票亭', 'Chengdu Metro ticket booth'],
         [31, '0 0 1500 1000', 'R3', '工作台面与设备接口', 'Counter worktop and equipment interfaces'],
         [32, '0 0 1500 1000', 'R3', '客服标识与玻璃挡板', 'Service signage and glass screen']
       ]
@@ -149,10 +153,78 @@ const buildings = {
     ['atrium', '0 0 1280 1706', 'R1', '中庭玻璃护栏与立柱', 'Atrium glass railing and posts']
   ]
 };
+const fabrication = {
+  title: ['钣金与加工件', 'Sheet metal and fabricated parts'],
+  shots: [
+    [49, '0 0 1280 1706', 'C2', '不锈钢折弯件', 'Bent stainless steel profiles'],
+    [48, '0 0 1280 1706', 'C2', '长圆孔钢板件', 'Slotted steel plates']
+  ]
+};
+// Banner headlines. The first slide repeats the server-rendered heading so the page reads the same without scripts.
+const heroSlides = [
+  [
+    41,
+    ['不锈钢工程与门窗系统', 'Stainless steelwork and door systems'],
+    [
+      '立圣 2007 年成立于成都，为车站、写字楼、商场和工厂供应并安装玻璃护栏、门窗与金属构件。',
+      'Based in Chengdu since 2007, we supply and install glass railings, doors and metalwork for stations, offices, retail spaces and factories.'
+    ]
+  ],
+  [
+    20,
+    ['玻璃护栏与不锈钢扶手', 'Glass railings and stainless steel handrails'],
+    [
+      '楼梯、坡道、站厅与中庭的护栏和扶手，按图纸核对尺寸后供货并安装。',
+      'Railings and handrails for stairs, ramps, concourses and atriums, checked against your drawings, supplied and installed.'
+    ]
+  ],
+  [
+    33,
+    ['轨道交通车站设施', 'Fittings for transit stations'],
+    [
+      '从出入口坡道到站厅，涵盖栏杆、客服中心、乘客座椅、分流设施与防汛构件。',
+      'From entrance ramps to concourses: railings, service counters, seating, queue barriers and flood protection.'
+    ]
+  ],
+  [
+    'grid',
+    ['建筑门窗与玻璃门组', 'Doors, windows and glass entrances'],
+    [
+      '平开门、地弹门、感应门与折叠门，按洞口尺寸、五金和开启方向逐樘配置。',
+      'Hinged, floor-spring, sensor and folding doors, set out opening by opening with sizes, hardware and swing.'
+    ]
+  ]
+];
+// Order of the photograph strip. Numbers with a # are station albums, the rest are single photographs.
+const stripOrder = [
+  47,
+  46,
+  49,
+  48,
+  '#0',
+  'pair',
+  'grid',
+  '#2',
+  'retail',
+  '#1',
+  'atrium',
+  '#3',
+  '#4',
+  '#5',
+  'folding'
+];
+const stripNotes = {
+  47: ['封闭式客服亭，不锈钢台面与围板', 'Enclosed booth with stainless steel counter and panels'],
+  46: ['紧急疏散用，不锈钢框双扇玻璃门', 'Emergency exit, double glazed leaves in stainless steel'],
+  49: ['槽形与盒形截面，成批码放', 'Channel and box sections, stacked in batches'],
+  48: ['方形钢板三边开长圆孔，整托码放', 'Square plates with slots on three sides, on a pallet']
+};
+// Portrait originals need a different centre when a wide card crops them.
+const focus = { 47: '50% 26%', pair: '50% 42%', atrium: '50% 40%', 48: '50% 62%', 49: '50% 48%' };
 function installGallery({ byId, all, make, t, add, notify, product, openProduct, show }) {
   const gallery = byId('gallery');
   const albums = stationPhotos.albums;
-  const shots = [buildings, ...albums].flatMap(album =>
+  const shots = [buildings, fabrication, ...albums].flatMap(album =>
     album.shots.map(([file, box, id, zh, en]) => ({
       file,
       box,
@@ -161,7 +233,8 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
       album
     }))
   );
-  const featured = [3, 'grid', 20, 33].map(file => shots.find(p => p.file === file));
+  const banner = byId('hero-copy');
+  const slides = heroSlides.map(([file, ...copy]) => ({ ...shots.find(p => p.file === file), copy }));
   let heroIndex = 0,
     current = 0,
     set = shots;
@@ -187,15 +260,16 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
               delete target.dataset.preview;
             }
           },
-          { rootMargin: '480px' }
+          { rootMargin: '320px', scrollMargin: '480px' }
         )
       : null;
   // The offline single-file edition already contains the originals. On the
   // web, gallery covers never need to download all full-size photographs.
-  function preview(p, { thumbnail = false, hero = false, cover = false } = {}) {
+  function preview(p, { thumbnail = false, hero = false, cover = false, full = false } = {}) {
     const img = make('img');
     [img.width, img.height] = stationPhotos.images[p.file];
     img.alt = '';
+    if (focus[p.file]) img.style.objectPosition = focus[p.file];
     img.decoding = 'async';
     if (!hero) img.loading = 'lazy';
     const original = source(p);
@@ -206,7 +280,9 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
         img.onerror = null;
         img.src = original;
       };
-      const size = prefix + 'assets/previews/' + p.file + (thumbnail ? '-small' : '') + '.webp';
+      const size = full
+        ? original
+        : prefix + 'assets/previews/' + p.file + (thumbnail ? '-small' : '') + '.webp';
       if (cover && nearViewport) {
         img.dataset.preview = size;
         nearViewport.observe(img);
@@ -236,16 +312,73 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     return svg;
   }
   function showHero(shift = 0) {
-    heroIndex = (heroIndex + shift + featured.length) % featured.length;
-    const p = featured[heroIndex];
-    const frame = byId('hero-frame');
-    if (frame.querySelector('img')?.getAttribute('src') !== source(p)) {
-      frame.replaceChildren(heroIndex === 0 ? firstFrame : preview(p, { hero: true }));
-    }
-    byId('hero-index').textContent = String(heroIndex + 1).padStart(2, '0');
-    byId('hero-caption').textContent = p.title();
+    const previous = heroIndex;
+    heroIndex = (heroIndex + shift + slides.length) % slides.length;
+    const slide = slides[heroIndex],
+      frame = byId('hero-frame');
+    banner.querySelector('h1').textContent = t(...slide.copy[0]);
+    banner.querySelector('p').textContent = t(...slide.copy[1]);
+    byId('hero-caption').textContent = slide.title();
     all('#slide-steps button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === heroIndex)));
+    if (previous === heroIndex) return;
+    // Keep the old photograph in place until the next one can be painted.
+    const target = heroIndex,
+      next = target === 0 ? firstFrame : preview(slide, { hero: true });
+    const photo = next.tagName === 'IMG' ? next : next.querySelector('img');
+    photo
+      .decode()
+      .catch(() => {})
+      .then(() => {
+        if (target === heroIndex && frame.lastElementChild !== next) {
+          frame.append(next);
+          while (frame.childElementCount > 2) frame.firstElementChild.remove();
+        }
+      });
   }
+  // The banner advances by itself only on wide screens, and never against a
+  // reduced motion setting. Any use of its controls hands it to the visitor.
+  const rotation = { timer: 0, on: false, stopped: false };
+  function rotate(on) {
+    clearInterval(rotation.timer);
+    rotation.on = on;
+    banner.setAttribute('aria-live', on ? 'off' : 'polite');
+    const button = byId('hero-pause');
+    button.querySelector('use').setAttribute('href', on ? '#pause' : '#play');
+    button.setAttribute('aria-label', on ? t('暂停自动切换', 'Pause slides') : t('自动切换', 'Play slides'));
+    if (on)
+      rotation.timer = setInterval(() => {
+        const hero = byId('hero'),
+          active = document.activeElement;
+        // Focus on the play button itself must not hold the slides it just started.
+        const busy = hero.matches(':hover') || (hero.contains(active) && active !== button);
+        if (!document.hidden && !busy && scrollY < hero.offsetHeight / 2) showHero(1);
+      }, 6500);
+  }
+  function step(shift) {
+    rotation.stopped = true;
+    rotate(false);
+    showHero(shift);
+  }
+  const roomy = matchMedia('(min-width: 941px)');
+  function allowRotation() {
+    const allowed = roomy.matches && !reduced.matches;
+    byId('hero-pause').hidden = !allowed;
+    rotate(allowed && !rotation.stopped);
+  }
+  roomy.addEventListener('change', allowRotation);
+  reduced.addEventListener('change', allowRotation);
+  byId('hero-pause').onclick = () => {
+    rotation.stopped = rotation.on;
+    rotate(!rotation.on);
+  };
+  byId('hero-photo').onclick = () =>
+    open(shots, shots.indexOf(shots.find(p => p.file === slides[heroIndex].file)));
+  // Paper copies always carry the main heading, whichever slide is showing.
+  window.addEventListener('beforeprint', () => {
+    banner.querySelector('h1').textContent = t(...slides[0].copy[0]);
+    banner.querySelector('p').textContent = t(...slides[0].copy[1]);
+  });
+  window.addEventListener('afterprint', () => showHero());
   function showPhoto(shift = 0) {
     current = (current + shift + set.length) % set.length;
     const p = set[current];
@@ -384,62 +517,91 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     gallery.scrollTop = 0;
   }
   function cards() {
-    nearViewport?.disconnect();
-    const newer = shots.filter(p => p.album === buildings);
-    const extra = byId('work-gallery');
-    extra.replaceChildren();
-    for (const [n, p] of newer.entries()) {
-      const card = make('button', undefined, 'architectural');
-      card.type = 'button';
-      card.setAttribute('aria-haspopup', 'dialog');
-      card.setAttribute('aria-label', p.title());
-      card.dataset.photo = p.file;
-      const caption = make('span', undefined, 'photo-text');
-      caption.append(
-        make('b', p.title()),
-        document.querySelector('#scene-panel figcaption .ic').cloneNode(true)
-      );
-      card.append(preview(p, { cover: true }), caption);
-      card.onclick = () => open(newer, n);
-      extra.append(card);
-    }
-    const container = byId('albums');
-    container.replaceChildren();
-    for (const album of albums) {
-      const items = shots.filter(p => p.album === album);
-      const card = make('button', undefined, 'album');
-      card.type = 'button';
-      card.setAttribute('aria-haspopup', 'dialog');
-      const frame = make('span', undefined, 'photo-frame');
-      frame.append(
-        preview(items[0], { cover: true }),
-        make('span', items.length + t(' 张', ' photos'), 'photo-count')
-      );
-      const line = make('span', undefined, 'category-name');
-      line.append(
-        make('strong', t(...album.title)),
-        document.querySelector('.category-name .ic').cloneNode(true)
-      );
-      card.append(frame, line, make('span', t(...album.note), 'detail'));
-      card.onclick = () => open(items);
-      container.append(card);
-    }
+    const track = byId('albums'),
+      kept = track.scrollLeft;
+    for (const img of all('img', track)) nearViewport?.unobserve(img);
+    const card = (cls, photo, kind, title, note, action) => {
+      const node = make('button', undefined, 'case ' + cls),
+        words = make('span', undefined, 'case-copy');
+      node.type = 'button';
+      node.setAttribute('aria-haspopup', 'dialog');
+      const frame = make('span', undefined, 'shot');
+      frame.append(preview(photo, { cover: true }));
+      words.append(make('small', kind), make('strong', title), make('span', note));
+      node.append(frame, words);
+      node.onclick = action;
+      return node;
+    };
+    track.replaceChildren(
+      ...stripOrder.map(key => {
+        if (typeof key === 'string' && key[0] === '#') {
+          const album = albums[key.slice(1)],
+            items = shots.filter(p => p.album === album);
+          return card(
+            'album',
+            items[0],
+            t('车站设施', 'Station'),
+            t(...album.title),
+            t(...album.note) + t('，' + items.length + ' 张', ' · ' + items.length + ' photos'),
+            () => open(items)
+          );
+        }
+        const p = shots.find(shot => shot.file === key),
+          set = shots.filter(other => other.album === p.album);
+        const kind =
+          p.album === fabrication
+            ? ['钣金加工', 'Sheet metal']
+            : p.album !== buildings
+              ? ['车站设施', 'Station']
+              : p.id === 'R1'
+                ? ['玻璃护栏', 'Railings']
+                : ['建筑门窗', 'Doors'];
+        const note = stripNotes[key] ? t(...stripNotes[key]) : product(p.id).name();
+        return card('single', p, t(...kind), p.title(), note, () => open(set, set.indexOf(p)));
+      })
+    );
+    track.scrollLeft = kept;
+    edges();
   }
+  function edges() {
+    const track = byId('albums');
+    byId('cases-prev').setAttribute('aria-disabled', String(track.scrollLeft < 4));
+    byId('cases-next').setAttribute(
+      'aria-disabled',
+      String(track.scrollLeft + track.clientWidth > track.scrollWidth - 4)
+    );
+  }
+  const browse = direction => () => {
+    const track = byId('albums');
+    track.scrollBy({
+      left: direction * track.clientWidth,
+      behavior: reduced.matches ? 'instant' : 'smooth'
+    });
+  };
+  byId('cases-prev').onclick = browse(-1);
+  byId('cases-next').onclick = browse(1);
+  byId('albums').addEventListener('scroll', edges, { passive: true });
+  window.addEventListener('resize', edges);
   function drawControls() {
     byId('slide-steps').replaceChildren(
-      ...featured.map((p, i) => {
+      ...slides.map((p, i) => {
         const button = make('button');
         button.type = 'button';
-        button.setAttribute('aria-label', t('切换至', 'Show ') + p.title());
-        button.onclick = () => showHero(i - heroIndex);
+        button.setAttribute('aria-label', t('切换至', 'Show ') + t(...p.copy[0]));
+        button.onclick = () => step(i - heroIndex);
         return button;
       })
     );
   }
+  // Bring a card fully into view when it is reached with the keyboard.
+  for (const strip of [byId('albums'), document.querySelector('.systems'), byId('scene-tabs')])
+    strip.addEventListener('focusin', e => {
+      if (e.target.matches(':focus-visible'))
+        e.target.scrollIntoView({ block: 'nearest', inline: strip.id === 'albums' ? 'start' : 'nearest' });
+    });
   byId('all-photos').onclick = () => open(shots);
-  byId('focal-photo').onclick = () => open(shots, shots.indexOf(featured[heroIndex]));
-  byId('hero-prev').onclick = () => showHero(-1);
-  byId('hero-next').onclick = () => showHero(1);
+  byId('hero-prev').onclick = () => step(-1);
+  byId('hero-next').onclick = () => step(1);
   byId('photo-prev').onclick = () => showPhoto(-1);
   byId('photo-next').onclick = () => showPhoto(1);
   byId('zoom-in').onclick = () => zoom.step(1.5);
@@ -495,12 +657,14 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     );
   }
   controls(gallery, showPhoto);
-  controls(byId('hero-photo'), showHero);
+  controls(byId('hero'), step);
+  allowRotation();
   return {
     total: shots.length,
     refresh() {
       drawControls();
       showHero();
+      rotate(rotation.on);
       cards();
     },
     pictureFor: (id, options) =>

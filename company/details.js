@@ -395,7 +395,7 @@ function installDetails({
   function openStep(index) {
     present(() => {
       const note = processNotes[index],
-        item = all('#process li')[index],
+        item = all('[data-step]')[index].closest('li'),
         done = prepared[index];
       heading(item.querySelector('h3').textContent, item.querySelector('p').textContent);
       const status = make('p', undefined, 'sheet-fine');
@@ -456,6 +456,9 @@ function installDetails({
   all('[data-cred]').forEach(b => {
     b.onclick = () => openCredential(+b.dataset.cred);
   });
+  all('[data-certificate]').forEach(b => {
+    b.onclick = () => openCredential(+b.dataset.certificate);
+  });
   all('[data-step]').forEach(b => {
     b.onclick = () => openStep(+b.dataset.step);
   });
@@ -493,7 +496,7 @@ function installDetails({
     const c = closeUps[i],
       stage = $('closeup-photo');
     all('#closeup-tabs button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    const image = pictureFor(c.file, { cover: true });
+    const image = pictureFor(c.file, { cover: true, full: !matchMedia('(max-width: 760px)').matches });
     stage.replaceChildren(image);
     const [w, h] = stationPhotos.images[c.file];
     stage.style.aspectRatio = w + '/' + h;

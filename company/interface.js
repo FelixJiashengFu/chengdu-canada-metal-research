@@ -109,7 +109,7 @@ function installNavigation({ byId, all }) {
   const toggle = byId('menu-toggle');
   const links = all('a', nav);
   const sections = links.map(link => [link, byId(link.hash.slice(1))]);
-  const compact = matchMedia('(max-width: 940px)');
+  const compact = matchMedia('(max-width: 58.75em)');
   function menu(open) {
     nav.classList.toggle('open', open);
     toggle.setAttribute('aria-expanded', String(open));
@@ -150,9 +150,11 @@ function installNavigation({ byId, all }) {
     });
   }
   let active;
+  const mast = document.querySelector('.mast');
   function update() {
+    mast.classList.toggle('solid', window.scrollY > 24);
     const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
-    const edge = document.querySelector('.mast').offsetHeight + 12;
+    const edge = mast.offsetHeight + 12;
     const next = last
       ? links.at(-1)
       : sections.findLast(([, section]) => section.getBoundingClientRect().top <= edge)?.[0];

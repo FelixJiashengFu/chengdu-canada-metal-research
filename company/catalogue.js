@@ -21,7 +21,7 @@ function createProductSearch(materials, families) {
     const full = words.join('');
     const matches = [];
     for (const { item, key, names, fields } of entries) {
-      if ((group && item.group !== group) || !eligible(item.id)) continue;
+      if ((group && !group.split(' ').includes(item.group)) || !eligible(item.id)) continue;
       let score = 0;
       if (full === key) score = 1000;
       else if (names.includes(full)) score = 500;
@@ -74,11 +74,13 @@ function installCatalogue({
     ['', '全部分类', 'All categories'],
     ['rail', '栏杆扶手', 'Railings'],
     ['door', '门系统', 'Doors'],
+    ['desk barrier amenity floor', '车站设施', 'Station fittings'],
     ['desk', '服务台', 'Counters'],
     ['barrier', '分流设施', 'Barriers'],
     ['amenity', '乘客设施', 'Amenities'],
     ['floor', '防汛地面', 'Flood and floor'],
     ['custom', '定制加工', 'Custom'],
+    ['steel aluminium glass openings', '工程材料', 'Materials'],
     ['steel', '钢材', 'Steel'],
     ['aluminium', '铝材', 'Aluminium'],
     ['glass', '玻璃', 'Glass'],
@@ -367,7 +369,21 @@ function installCatalogue({
     openCatalogue($('finder-input').value);
   };
   $('compare-open').onclick = () => openComparison();
-  $('choose-another').onclick = () => openCatalogue();
-  for (const link of all('[data-catalogue]:not([type="submit"])')) link.onclick = () => openCatalogue();
+  // Editions without guide pages open the matching part of the catalogue instead.
+  const systems = {
+    railings: 'rail',
+    doors: 'door',
+    transit: 'desk barrier amenity floor',
+    materials: 'steel aluminium glass openings',
+    custom: 'custom'
+  };
+  for (const card of all('[data-system]:not([data-guide])'))
+    card.onclick = e => {
+      e.preventDefault();
+      Object.assign(filters, { word: '', group: systems[card.dataset.system], online: false });
+      openCatalogue();
+    };
+  $('choose-another').onclick = () => openCatalogue('');
+  for (const link of all('[data-catalogue]:not([type="submit"])')) link.onclick = () => openCatalogue('');
   return { openCatalogue, openComparison, productInfo, refresh, displayLink, canCompare };
 }

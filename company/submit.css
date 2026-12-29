@@ -12,7 +12,7 @@
   font-size: 14px;
   background: var(--tint);
   line-height: 1.7;
-  color: #454847;
+  color: #3e4c5a;
 }
 .online #continue-submit {
   display: inline-flex;
@@ -117,7 +117,7 @@
   width: 24px;
   height: 24px;
   min-height: 0;
-  accent-color: var(--copper);
+  accent-color: var(--link);
   flex: none;
 }
 .policy p {
@@ -152,7 +152,7 @@
 }
 .retry-check,
 .manual-option a {
-  color: var(--copper);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -204,7 +204,7 @@
   display: block;
   margin: 24px 0 4px;
   letter-spacing: 0.03em;
-  color: var(--copper);
+  color: var(--link);
   font:
     650 clamp(17px, 4vw, 24px) Consolas,
     monospace;
