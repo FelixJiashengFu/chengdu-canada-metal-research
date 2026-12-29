@@ -2,7 +2,7 @@ import { AppModel, Tab } from '../AppModel';
 import { SERVER } from '../Config';
 import { Office, WebPage } from '../Office';
 import { rawText } from '../data/RawText';
-import { BigButton, Hint, IconButton, Ink, Panel, Title } from './Theme';
+import { BigButton, Card, Hint, IconButton, Ink, Title } from './Theme';
 
 interface Section {
   path: string;
@@ -70,7 +70,7 @@ export struct OfficePage {
         }, (page: WebPage) => String(page.id))
         if (this.office.failed) {
           Column() {
-            Panel() {
+            Card() {
               Title({ text: '暂时无法连接' })
               Hint({ text: '请检查网络后重试。业务操作不会自动补交，上次提交没有收到回执时请先核对记录。' })
               BigButton({ text: '重新连接', press: () => this.office.show('home') })

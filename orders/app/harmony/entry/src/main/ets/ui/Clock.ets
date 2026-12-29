@@ -1,6 +1,6 @@
 import { AppModel } from '../AppModel';
 import { accuracy, addMonths, Attendance, chengdu, duration, moment, Shift, Site, Stop, Tone } from '../data/Attendance';
-import { BigButton, Hint, Ink, Link, Notice, Panel, QuietButton, Title } from './Theme';
+import { BigButton, Card, Hint, Ink, Link, Notice, QuietButton, Title } from './Theme';
 
 @ComponentV2
 export struct ClockPage {
@@ -82,7 +82,7 @@ struct PunchPanel {
   }
 
   build() {
-    Panel({ inset: 0 }) {
+    Card({ inset: 0 }) {
       Column({ space: 4 }) {
         Row() {
           Text(this.now.slice(0, 10) + ' · 成都时间')
@@ -214,7 +214,7 @@ struct MonthPanel {
   }
 
   build() {
-    Panel() {
+    Card() {
       Row() {
         Link({
           text: '上个月',
@@ -240,7 +240,7 @@ struct ShiftPanel {
   @Require @Param shift: Shift;
 
   build() {
-    Panel() {
+    Card() {
       Row() {
         Title({ text: this.shift.day })
         Text(this.shift.clockOut === null ? '进行中' : duration(this.shift.clockOut - this.shift.clockIn))

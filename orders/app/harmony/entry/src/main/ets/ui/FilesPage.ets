@@ -2,7 +2,7 @@ import { AppModel } from '../AppModel';
 import { explain } from '../data/Api';
 import { chengdu } from '../data/Attendance';
 import { Files, SavedFile } from '../data/Files';
-import { Hint, IconButton, Ink, Panel, Title } from './Theme';
+import { Card, Hint, IconButton, Ink, Title } from './Theme';
 
 function size(bytes: number): string {
   if (bytes < 1000) {
@@ -71,7 +71,7 @@ export struct FilesPage {
       }
       if (this.list.length === 0) {
         ListItem() {
-          Panel() {
+          Card() {
             Title({ text: '还没有文件' })
             Hint({ text: '在「业务」里导出表格或下载附件后，会自动出现在这里。' })
           }
@@ -79,7 +79,7 @@ export struct FilesPage {
       }
       ForEach(this.list, (file: SavedFile) => {
         ListItem() {
-          Panel({ inset: { left: 16, right: 4, top: 10, bottom: 10 } }) {
+          Card({ inset: { left: 16, right: 4, top: 10, bottom: 10 } }) {
             Row({ space: 12 }) {
               Row({ space: 12 }) {
                 Image($r('app.media.ic_files_on'))

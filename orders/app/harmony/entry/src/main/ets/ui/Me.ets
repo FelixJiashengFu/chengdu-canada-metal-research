@@ -4,7 +4,7 @@ import { BUNDLE, FILING } from '../Config';
 import { Advice, explain } from '../data/Api';
 import { Support } from '../data/DeviceKey';
 import { Person } from '../data/Store';
-import { Hint, Ink, Panel, QuietButton, Title } from './Theme';
+import { Card, Hint, Ink, QuietButton, Title } from './Theme';
 
 const ROLE = (person: Person): string => person.role === 'owner' ? '负责人' : person.attendanceOnly ? '打卡员工' : '业务同事';
 
@@ -102,7 +102,7 @@ export struct MePage {
     Scroll() {
       Column({ space: 12 }) {
         if (this.person) {
-          Panel() {
+          Card() {
             Title({ text: this.person.name, large: 24 })
             Hint({ text: ROLE(this.person) })
           }
@@ -115,7 +115,7 @@ export struct MePage {
             ready: !this.busy && (this.support === Support.READY || this.fingerprint),
             press: () => this.switchFingerprint()
           })
-          Line({ title: '账号与设备', under: '更换登录码，查看已绑定的设备', press: () => this.model.openOffice('settings/access') })
+          LinkRow({ title: '账号与设备', under: '更换登录码，查看已绑定的设备', press: () => this.model.openOffice('settings/access') })
         }
         if (!this.person?.attendanceOnly) {
           Group({ title: '提醒' }) {
@@ -128,14 +128,14 @@ export struct MePage {
           }
         }
         Group({ title: '关于' }) {
-          Line({ title: '检查更新', under: `当前版本 ${this.version}，由应用市场更新`, press: () => this.openStore() })
-          Line({ title: '隐私政策', under: '含个人信息清单和权限用途', press: () => { this.model.reading = PRIVACY; } })
-          Line({ title: '用户协议', press: () => { this.model.reading = TERMS; } })
+          LinkRow({ title: '检查更新', under: `当前版本 ${this.version}，由应用市场更新`, press: () => this.openStore() })
+          LinkRow({ title: '隐私政策', under: '含个人信息清单和权限用途', press: () => { this.model.reading = PRIVACY; } })
+          LinkRow({ title: '用户协议', press: () => { this.model.reading = TERMS; } })
           if (FILING) {
-            Line({ title: 'APP 备案号', under: FILING, press: () => { this.model.office.allows('https://beian.miit.gov.cn/', true); } })
+            LinkRow({ title: 'APP 备案号', under: FILING, press: () => { this.model.office.allows('https://beian.miit.gov.cn/', true); } })
           }
-          Line({ title: '撤回隐私同意', under: '停止使用并退出应用', press: () => { this.withdraw(); } })
-          Line({ title: '注销账号', under: '由公司负责人办理', press: () => this.closeAccount() })
+          LinkRow({ title: '撤回隐私同意', under: '停止使用并退出应用', press: () => { this.withdraw(); } })
+          LinkRow({ title: '注销账号', under: '由公司负责人办理', press: () => this.closeAccount() })
         }
         QuietButton({ text: '退出登录', ready: !this.busy, press: () => { this.signOut(); } })
       }
@@ -158,7 +158,7 @@ struct Group {
   @BuilderParam content: () => void = nothing;
 
   build() {
-    Panel({ inset: { left: 16, right: 16, top: 12, bottom: 4 } }) {
+    Card({ inset: { left: 16, right: 16, top: 12, bottom: 4 } }) {
       Text(this.title)
         .fontSize(14)
         .fontWeight(FontWeight.Medium)
@@ -172,7 +172,7 @@ struct Group {
 }
 
 @ComponentV2
-struct Line {
+struct LinkRow {
   @Param title: string = '';
   @Param under: string = '';
   @Event press: () => void = () => {};

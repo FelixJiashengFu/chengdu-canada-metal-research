@@ -244,7 +244,7 @@ export class AppModel {
     if (!this.session) {
       return false;
     }
-    const limited = this.session.person.attendanceOnly;
+    const limited = this.session.person.attendanceOnly === true;
     if (this.tab === Tab.OFFICE) {
       if (this.office.canGoBack) {
         this.office.back();

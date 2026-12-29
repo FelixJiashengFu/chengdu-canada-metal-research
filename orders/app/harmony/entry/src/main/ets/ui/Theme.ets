@@ -20,7 +20,7 @@ function nothing() {
 
 /** A white card. */
 @ComponentV2
-export struct Panel {
+export struct Card {
   @Param inset: Padding | number = 16;
   @BuilderParam content: () => void = nothing;
 

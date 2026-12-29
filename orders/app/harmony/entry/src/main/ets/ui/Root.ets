@@ -6,7 +6,7 @@ import { FilesPage } from './FilesPage';
 import { MePage } from './Me';
 import { OfficePage } from './OfficePage';
 import { ConsentPage, SignInPage } from './SignIn';
-import { Hint, Ink, Panel, Title } from './Theme';
+import { Card, Hint, Ink, Title } from './Theme';
 
 ThemeControl.setDefaultTheme({ colors: { brand: Ink.link, fontPrimary: Ink.text } });
 
@@ -37,7 +37,7 @@ struct Root {
       }
       if (this.model.purpose) {
         Column() {
-          Panel() {
+          Card() {
             Title({ text: this.model.purpose?.title ?? '' })
             Hint({ text: this.model.purpose?.text ?? '' })
           }

@@ -1,6 +1,6 @@
 import { AppModel, PRIVACY, TERMS } from '../AppModel';
 import { explain } from '../data/Api';
-import { BigButton, Hint, Ink, Link, Notice, Panel, QuietButton, Title } from './Theme';
+import { BigButton, Card, Hint, Ink, Link, Notice, QuietButton, Title } from './Theme';
 
 @ComponentV2
 struct Brand {
@@ -51,7 +51,7 @@ export struct ConsentPage {
     Scroll() {
       Column({ space: 14 }) {
         Brand({ title: '立圣业务', under: '成都立圣金属结构有限公司' })
-        Panel() {
+        Card() {
           Title({ text: '个人信息保护提示', large: 22 })
           Text('本应用供立圣金属员工处理询价、业务单、报价和考勤。使用前请阅读并同意隐私政策和用户协议。')
             .fontSize(16)
@@ -147,12 +147,12 @@ export struct SignInPage {
             Notice({ text: this.problem })
           }
           if (this.keyOwner) {
-            Panel() {
+            Card() {
               BigButton({ text: '指纹登录', ready: !this.busy, icon: $r('app.media.ic_key'), press: () => this.useFingerprint() })
               Hint({ text: `上次在这台手机开启指纹登录的是${this.keyOwner}。` })
             }
           }
-          Panel() {
+          Card() {
             Title({ text: '登录码或开通链接' })
             Row() {
               TextInput({ text: this.typed, placeholder: '粘贴到这里' })
@@ -210,7 +210,7 @@ struct JoinPage {
       if (this.problem) {
         Notice({ text: this.problem })
       }
-      Panel() {
+      Card() {
         Title({ text: '先保存您的登录码' })
         Hint({ text: '换手机或退出后要用它登录。请存进密码管理器，不要发到聊天或群里。' })
         Text(this.shown ? this.readable : '•'.repeat(24))
