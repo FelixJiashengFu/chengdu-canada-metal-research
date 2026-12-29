@@ -102,6 +102,19 @@
   const refreshPortfolio = installPortfolio({ ...shared, ...gallery });
   details = installDetails({ ...shared, projects: projectList, ...gallery });
 
+  const pages = installPages({
+    ...shared,
+    ...gallery,
+    ...details,
+    storeImage,
+    currentSection,
+    updateLanguage(en) {
+      if (english === en) return;
+      english = en;
+      changeLanguage();
+    }
+  });
+
   function changeLanguage() {
     for (const [node, attr, zh, en] of translations) node[attr] = t(zh, en);
     document.documentElement.lang = t('zh-Hans', 'en');
@@ -109,15 +122,6 @@
     for (const link of all('[data-guide]')) {
       link.setAttribute('href', t('/', '/en/') + 'products/' + link.dataset.guide + '/');
     }
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) {
-      canonical.href = document.querySelector('link[hreflang="' + t('zh-Hans', 'en') + '"]').href;
-      document.querySelector('meta[property="og:url"]').content = canonical.href;
-    }
-    document.title = t(
-      '成都立圣金属结构有限公司 | 不锈钢工程、玻璃护栏与门窗系统',
-      'Lisheng Metal | Stainless Steelwork, Railings, Doors and Windows'
-    );
     inquiry.refresh();
     gallery.refresh();
     refreshPortfolio();
@@ -127,21 +131,11 @@
   byId('lang').onclick = () => {
     english = !english;
     changeLanguage();
-    const next = new URL(location.href);
-    if (document.body.hasAttribute('data-home')) {
-      next.pathname = t('/', '/en/');
-      next.searchParams.delete('lang');
-    } else if (english) next.searchParams.set('lang', 'en');
-    else next.searchParams.delete('lang');
-    if (next.hash === '#en') next.hash = '';
-    try {
-      history.replaceState(null, '', next);
-    } catch {
-      /* file viewers may block URL updates */
-    }
+    pages.translate();
   };
   inquiry.connect();
   changeLanguage();
+  pages.start();
   const asset = path => (document.body.dataset.assets || '') + path;
   const email = byId('company-email').querySelector('strong');
   byId('copy-email').onclick = () =>
@@ -156,18 +150,31 @@
       const label = isWechat ? t('微信', 'WeChat') : 'WhatsApp';
       const image = byId('qr-' + key);
       byId('code-heading').textContent = label + t(isWechat ? '二维码' : ' 二维码', ' QR code');
+      byId('code-icon').setAttribute('href', isWechat ? '#wechat-icon' : '#wa-icon');
+      const kind = isWechat ? t('微信号', 'WeChat ID') : t('电话', 'Phone');
+      const number = byId('code-number');
+      number.textContent = byId(isWechat ? 'wechat' : 'tel-china').querySelector('strong').textContent;
+      byId('code-kind').textContent = kind;
+      const copy = byId('code-copy');
+      copy.onclick = () =>
+        ui.copyText(isWechat ? number.textContent : byId('tel-china').getAttribute('href').slice(4), {
+          source: number,
+          success: isWechat
+            ? t('微信号已复制', 'WeChat ID copied')
+            : t('电话号码已复制', 'Phone number copied')
+        });
       byId('code-image').src = image.src;
       byId('code-image').alt = image.alt;
       byId('code-hint').textContent = isWechat
         ? t(
-            '使用微信扫一扫，或保存后从相册识别。',
-            'Scan with WeChat, or save the QR code and select it in WeChat’s scanner.'
+            '微信扫一扫添加好友，也可保存后从相册识别。',
+            'Scan to add Mr. Fu, or save the code and select it in WeChat’s scanner.'
           )
-        : t('请使用 WhatsApp 扫码，或直接打开对话。', 'Scan with WhatsApp or open the chat directly.');
+        : t('用 WhatsApp 扫码，或直接打开对话。', 'Scan with WhatsApp or open the chat directly.');
       byId('save-code').href = image.src;
       byId('save-code').download = 'Lisheng-' + key + '.png';
       byId('open-chat').href = byId('chat-' + key).href;
-      byId('open-chat-title').textContent = t('打开', 'Open ') + label;
+      byId('open-chat-title').textContent = t(isWechat ? '打开' : '打开 ', 'Open ') + label;
       ui.show(byId('code-viewer'));
     };
   }
@@ -232,7 +239,7 @@
       details.openProduct(hash.slice(8));
     } else return;
     try {
-      history.replaceState(null, '', location.pathname + location.search);
+      history.replaceState(history.state, '', location.pathname + location.search);
     } catch {
       /* local file */
     }

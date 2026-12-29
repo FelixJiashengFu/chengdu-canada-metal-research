@@ -310,7 +310,7 @@ column: '44 46 1188 888',
 function loadPreview(img) {
 if (!img.dataset.preview) return;
 if (img.dataset.responsive) {
-img.sizes = 'auto, 360px';
+if (!img.sizes) img.sizes = 'auto, 360px';
 img.srcset = img.dataset.responsive;
 delete img.dataset.responsive;
 }
@@ -359,7 +359,10 @@ target.append(preview(set[Number(target.dataset.thumb)], { thumbnail: true }));
 gallery.addEventListener('close', () => {
 if (!gallery.open) nearbyThumbs?.disconnect();
 });
-function preview(p, { thumbnail = false, hero = false, cover = false, full = false } = {}) {
+function preview(
+p,
+{ thumbnail = false, hero = false, cover = false, full = false, chapter = false } = {}
+) {
 const img = make('img');
 [img.width, img.height] = stationPhotos.images[p.file];
 img.alt = '';
@@ -388,6 +391,16 @@ img.dataset.preview = size;
 if (!full && !thumbnail && p.file !== 'canopy') {
 const pixels = illustrations.has(p.file) ? (typeof p.file === 'number' ? 1536 : 1086) : img.width;
 img.dataset.responsive = size + ' 640w, ' + original + ' ' + pixels + 'w';
+}
+if (chapter) {
+img.loading = 'eager';
+img.sizes = '(max-width: 760px) 90vw, (max-width: 1440px) 46vw, 660px';
+if ([20, 33, 'grid'].includes(p.file)) {
+img.dataset.responsive =
+size + ' 640w, ' + prefix + 'assets/previews/' + p.file + '-guide.webp 1120w';
+} else if (p.file === 13 && matchMedia('(max-width: 640px)').matches) {
+delete img.dataset.responsive;
+}
 }
 if (cover && nearViewport) nearViewport.observe(img);
 else loadPreview(img);
@@ -443,7 +456,7 @@ const previous = heroIndex;
 heroIndex = (heroIndex + shift + slides.length) % slides.length;
 const slide = slides[heroIndex],
 frame = byId('hero-frame');
-banner.querySelector('h1').textContent = t(...slide.copy[0]);
+byId('main-title').textContent = t(...slide.copy[0]);
 banner.querySelector('p').textContent = t(...slide.copy[1]);
 byId('hero-caption').textContent = slide.title();
 all('#slide-steps button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === heroIndex)));
@@ -520,7 +533,7 @@ rotate(!rotation.on);
 byId('hero-photo').onclick = () =>
 open(shots, shots.indexOf(shots.find(p => p.file === slides[heroIndex].file)));
 window.addEventListener('beforeprint', () => {
-banner.querySelector('h1').textContent = t(...slides[0].copy[0]);
+byId('main-title').textContent = t(...slides[0].copy[0]);
 banner.querySelector('p').textContent = t(...slides[0].copy[1]);
 });
 window.addEventListener('afterprint', () => showHero());
@@ -1388,7 +1401,10 @@ function installNavigation({ byId, all }) {
 const nav = byId('navigation');
 const toggle = byId('menu-toggle');
 const links = all('a', nav);
-const sections = links.map(link => [link, byId(link.hash.slice(1))]);
+const sections = links.map(link => [
+link,
+byId({ products: 'applications', about: 'about' }[link.dataset.page] || link.hash.slice(1))
+]);
 const compact = matchMedia('(max-width: 58.75em)');
 function menu(open) {
 nav.classList.toggle('open', open);
@@ -1422,8 +1438,9 @@ toggle.focus();
 }
 });
 for (const [link, target] of sections) {
-link.addEventListener('click', () => {
+link.addEventListener('click', event => {
 menu(false);
+if (link.dataset.page || document.body.dataset.page || event.defaultPrevented) return;
 target.tabIndex = -1;
 target.focus({ preventScroll: true });
 });
@@ -1431,15 +1448,18 @@ target.focus({ preventScroll: true });
 let active;
 const mast = document.querySelector('.mast');
 function update() {
-mast.classList.toggle('solid', window.scrollY > 24);
+const page = document.body.dataset.page;
+mast.classList.toggle('solid', !!page || window.scrollY > 24);
 const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
 const edge = mast.offsetHeight + 12;
-const next = last
+const next = page
+? links.find(link => link.dataset.page === page)
+: last
 ? links.at(-1)
 : sections.findLast(([, section]) => section.getBoundingClientRect().top <= edge)?.[0];
-if (next === active) return;
+if (next === active && active?.getAttribute('aria-current') === (page ? 'page' : 'location')) return;
 for (const link of links) link.removeAttribute('aria-current');
-next?.setAttribute('aria-current', 'location');
+next?.setAttribute('aria-current', page ? 'page' : 'location');
 active = next;
 }
 let queued = false;
@@ -2993,6 +3013,13 @@ if (score >= 0) matches.push({ item, score });
 return matches.sort((a, b) => b.score - a.score).map(entry => entry.item);
 };
 }
+const productFamilies = {
+railings: 'rail',
+doors: 'door',
+transit: 'desk barrier amenity floor canopy',
+materials: 'steel aluminium glass openings',
+custom: 'custom decor'
+};
 function installCatalogue({
 byId: $,
 make,
@@ -3050,6 +3077,7 @@ const countText = () => t('对比产品', 'Compare') + (selection.size ? ' (' + 
 const itemName = id => product(id).name();
 const displayLink = hash => {
 const link = new URL(document.querySelector('link[rel=canonical]')?.href || location.href);
+if (document.body.hasAttribute('data-home')) link.pathname = t('/', '/en/');
 link.search = '';
 link.hash = hash;
 return link.href;
@@ -3378,22 +3406,18 @@ e.preventDefault();
 openCatalogue($('finder-input').value);
 };
 $('compare-open').onclick = () => openComparison();
-const systems = {
-railings: 'rail',
-doors: 'door',
-transit: 'desk barrier amenity floor canopy',
-materials: 'steel aluminium glass openings',
-custom: 'custom decor'
-};
+function openFamily(key) {
+Object.assign(filters, { word: '', group: productFamilies[key], online: false });
+openCatalogue();
+}
 for (const card of all('[data-system]:not([data-guide])'))
 card.onclick = e => {
 e.preventDefault();
-Object.assign(filters, { word: '', group: systems[card.dataset.system], online: false });
-openCatalogue();
+openFamily(card.dataset.system);
 };
 $('choose-another').onclick = () => openCatalogue('');
 for (const link of all('[data-catalogue]:not([type="submit"])')) link.onclick = () => openCatalogue('');
-return { openCatalogue, openComparison, productInfo, refresh, displayLink, canCompare };
+return { openCatalogue, openFamily, openComparison, productInfo, refresh, displayLink, canCompare };
 }
 ;
 'use strict';
@@ -4083,6 +4107,8 @@ return {
 openProduct,
 openProject,
 openCatalogue,
+openFamily: catalogue.openFamily,
+openCredential,
 openComparison,
 refresh() {
 catalogue.refresh();
@@ -4090,6 +4116,217 @@ drawCloseUps();
 if (sheet.open && redraw) present(redraw, { keep: true });
 }
 };
+}
+;
+'use strict';
+function installPages(context) {
+const { byId: $, all, t, make, notify, currentSection, updateLanguage } = context;
+const body = document.body;
+const hosted = body.hasAttribute('data-home');
+const home = $('home-flow');
+const stage = $('chapters');
+const routes = ['products', 'about'];
+const titles = {
+home: [
+'成都立圣金属结构有限公司 | 不锈钢工程、玻璃护栏与门窗系统',
+'Lisheng Metal | Stainless Steelwork, Railings, Doors and Windows'
+],
+about: ['关于立圣 · 发展历程 | 成都立圣金属结构有限公司', 'About Lisheng | Company history'],
+products: ['产品体系 | 成都立圣金属结构有限公司', 'Products | Lisheng Metal']
+};
+const route = () => {
+const key = hosted
+? location.pathname.split('/').filter(x => x && x !== 'en')[0]
+: new URLSearchParams(location.search).get('view');
+return routes.includes(key) ? key : '';
+};
+const primary = (page, en) => (en ? '/en/' : '/') + (page ? page + '/' : '');
+function address(page, { hash = '', slide = '', keep = false } = {}) {
+const url = new URL(location.href);
+const en = t(false, true);
+if (hosted) {
+url.pathname = primary(page, en);
+url.searchParams.delete('lang');
+} else {
+if (page) url.searchParams.set('view', page);
+else url.searchParams.delete('view');
+if (en) url.searchParams.set('lang', 'en');
+else url.searchParams.delete('lang');
+}
+if (!keep) {
+url.hash = hash;
+for (const name of ['slide', 'diagram', 'point']) url.searchParams.delete(name);
+if (slide) url.searchParams.set('slide', slide);
+}
+if (url.hash === '#en') url.hash = '';
+return url;
+}
+function links(page) {
+document.title = t(...titles[page || 'home']);
+for (const link of all('a[data-page]')) link.href = address(link.dataset.page);
+for (const link of all('header a:not([data-page]), footer a[href*="#"]:not([data-page])')) {
+if (link.hash) link.href = page ? address('', { hash: link.hash }) : link.hash;
+}
+if (!hosted) return;
+const canonical = document.querySelector('link[rel="canonical"]');
+const origin = new URL(canonical.href).origin;
+canonical.href = origin + primary(page, t(false, true));
+for (const a of all('link[hreflang]')) a.href = origin + primary(page, a.hreflang === 'en');
+document.querySelector('meta[property="og:url"]').content = canonical.href;
+document.querySelector('meta[property="og:title"]').content = document.title;
+}
+let assets;
+function load() {
+if (!body.dataset.chapterScript) {
+return typeof installChapters === 'function' ? Promise.resolve() : Promise.reject();
+}
+if (!assets) {
+const style = make('link');
+style.rel = 'stylesheet';
+style.href = body.dataset.chapterStyle;
+const script = make('script');
+script.src = body.dataset.chapterScript;
+const nodes = typeof installChapters === 'function' ? [style] : [style, script];
+$('navigation').setAttribute('aria-busy', 'true');
+assets = Promise.all(
+nodes.map(
+node =>
+new Promise((resolve, reject) => {
+node.onload = resolve;
+node.onerror = reject;
+document.head.append(node);
+})
+)
+)
+.catch(error => {
+style.remove();
+script.remove();
+assets = null;
+throw error;
+})
+.finally(() => $('navigation').removeAttribute('aria-busy'));
+}
+return assets;
+}
+let carousel;
+let navigation = 0;
+function render(page, { focus = false, position, slide } = {}) {
+const was = body.dataset.page;
+carousel?.destroy();
+carousel = null;
+stage.replaceChildren();
+const oldHeading = $('main-title');
+const tag = page ? 'h2' : 'h1';
+if (oldHeading.localName !== tag) {
+const heading = make(tag, oldHeading.textContent);
+heading.id = oldHeading.id;
+oldHeading.replaceWith(heading);
+}
+home.hidden = !!page;
+stage.hidden = !page;
+if (page) {
+body.dataset.page = page;
+const initial = slide || new URLSearchParams(location.search).get('slide');
+const hooks = { ...context, homeAddress: id => address('', { hash: '#' + id }) };
+carousel = installChapters(hooks, stage, page, initial, id => {
+history.replaceState(history.state, '', address(page, { slide: id }));
+});
+} else delete body.dataset.page;
+links(page);
+currentSection();
+const target = page ? $('chapters-title') : $(location.hash.slice(1)) || $('main');
+if (focus) {
+target.tabIndex = -1;
+target.focus({ preventScroll: true });
+}
+if (position !== undefined) window.scrollTo({ top: position, behavior: 'instant' });
+else if (focus && !page) target.scrollIntoView({ behavior: 'instant' });
+if ((was || page) && was !== page && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+const view = page ? stage : home;
+view.animate?.([{ transform: 'translateX(' + (page ? 84 : -84) + 'px)' }, { transform: 'none' }], {
+duration: 340,
+easing: 'cubic-bezier(.2,.7,.2,1)'
+});
+}
+}
+async function navigate(page, { hash, back = false, initial = false, fromHistory = false } = {}) {
+const request = ++navigation;
+const originY = scrollY;
+if (page) {
+try {
+await load();
+} catch {
+if (request === navigation)
+notify(t('页面加载失败，请重试。', 'Page could not load. Please try again.'));
+return;
+}
+}
+if (request !== navigation) return;
+const prior = body.dataset.page;
+const from = history.state?.from;
+if (!initial && !fromHistory) {
+const fromHash = prior ? history.state?.homeHash : location.hash;
+const next = address(page, { hash: back ? fromHash || '' : hash });
+if (next.href !== location.href) {
+history.replaceState({ ...history.state, y: originY }, '', location.href);
+history.pushState(page ? { from: prior ? from : originY, homeHash: fromHash } : {}, '', next);
+}
+}
+const position = fromHistory ? history.state?.y : back ? from || 0 : page ? 0 : undefined;
+render(page, { focus: !initial, position: initial ? undefined : position });
+if (fromHistory && position !== undefined) {
+requestAnimationFrame(() => {
+if (request === navigation) window.scrollTo({ top: position, behavior: 'instant' });
+});
+}
+}
+function start() {
+const first = route();
+if (first) navigate(first, { initial: true });
+else links('');
+document.addEventListener('click', event => {
+if (
+event.defaultPrevented ||
+event.button ||
+event.metaKey ||
+event.ctrlKey ||
+event.altKey ||
+event.shiftKey
+)
+return;
+const link = event.target.closest('a');
+if (!link || link.target || link.hasAttribute('download')) return;
+const page = link.dataset.page;
+if (page) {
+event.preventDefault();
+navigate(page);
+} else if (body.dataset.page && link.matches('header a,footer a,#chapters [data-home-link]')) {
+if (!link.hash || !$(link.hash.slice(1))) return;
+event.preventDefault();
+navigate('', { hash: link.hash, back: link.hasAttribute('data-return') });
+} else navigation++;
+});
+window.addEventListener('popstate', () => {
+const page = route();
+updateLanguage(
+hosted
+? location.pathname.startsWith('/en/') || new URLSearchParams(location.search).get('lang') === 'en'
+: new URLSearchParams(location.search).get('lang') === 'en' || location.hash === '#en'
+);
+if (page || body.dataset.page) navigate(page, { fromHistory: true });
+else links('');
+});
+}
+function translate() {
+const page = body.dataset.page || '';
+try {
+history.replaceState(history.state, '', address(page, { keep: true }));
+} catch {
+}
+if (page && carousel) render(page, { slide: carousel.selected() });
+else links(page);
+}
+return { start, translate };
 }
 ;
 'use strict';
@@ -4117,7 +4354,9 @@ const endpoint = 'https://lisheng-rfq.molastria.workers.dev/api/inquiries';
 const sitekey = '0x4AAAAAAHEncvWSfAd0i8Jt';
 if (
 location.origin !== 'https://www.cdlishengmetal.com' ||
-!/^\/(?:company\/|en\/)?(?:index\.html)?$/.test(location.pathname)
+!['/', '/company/', '/en/', '/about/', '/en/about/', '/products/', '/en/products/'].includes(
+location.pathname.replace(/\/index\.html$/, '/')
+)
 )
 return;
 document.body.classList.add('online');
@@ -4751,6 +4990,18 @@ frame.append(gallery.pictureFor(+key || key, { cover: true }));
 }
 const refreshPortfolio = installPortfolio({ ...shared, ...gallery });
 details = installDetails({ ...shared, projects: projectList, ...gallery });
+const pages = installPages({
+...shared,
+...gallery,
+...details,
+storeImage,
+currentSection,
+updateLanguage(en) {
+if (english === en) return;
+english = en;
+changeLanguage();
+}
+});
 function changeLanguage() {
 for (const [node, attr, zh, en] of translations) node[attr] = t(zh, en);
 document.documentElement.lang = t('zh-Hans', 'en');
@@ -4758,15 +5009,6 @@ byId('lang').lang = t('en', 'zh-Hans');
 for (const link of all('[data-guide]')) {
 link.setAttribute('href', t('/', '/en/') + 'products/' + link.dataset.guide + '/');
 }
-const canonical = document.querySelector('link[rel="canonical"]');
-if (canonical) {
-canonical.href = document.querySelector('link[hreflang="' + t('zh-Hans', 'en') + '"]').href;
-document.querySelector('meta[property="og:url"]').content = canonical.href;
-}
-document.title = t(
-'成都立圣金属结构有限公司 | 不锈钢工程、玻璃护栏与门窗系统',
-'Lisheng Metal | Stainless Steelwork, Railings, Doors and Windows'
-);
 inquiry.refresh();
 gallery.refresh();
 refreshPortfolio();
@@ -4776,21 +5018,11 @@ currentSection();
 byId('lang').onclick = () => {
 english = !english;
 changeLanguage();
-const next = new URL(location.href);
-if (document.body.hasAttribute('data-home')) {
-next.pathname = t('/', '/en/');
-next.searchParams.delete('lang');
-} else if (english) next.searchParams.set('lang', 'en');
-else next.searchParams.delete('lang');
-if (next.hash === '#en') next.hash = '';
-try {
-history.replaceState(null, '', next);
-} catch {
-/* file viewers may block URL updates */
-}
+pages.translate();
 };
 inquiry.connect();
 changeLanguage();
+pages.start();
 const asset = path => (document.body.dataset.assets || '') + path;
 const email = byId('company-email').querySelector('strong');
 byId('copy-email').onclick = () =>
@@ -4805,18 +5037,31 @@ const isWechat = key === 'wechat';
 const label = isWechat ? t('微信', 'WeChat') : 'WhatsApp';
 const image = byId('qr-' + key);
 byId('code-heading').textContent = label + t(isWechat ? '二维码' : ' 二维码', ' QR code');
+byId('code-icon').setAttribute('href', isWechat ? '#wechat-icon' : '#wa-icon');
+const kind = isWechat ? t('微信号', 'WeChat ID') : t('电话', 'Phone');
+const number = byId('code-number');
+number.textContent = byId(isWechat ? 'wechat' : 'tel-china').querySelector('strong').textContent;
+byId('code-kind').textContent = kind;
+const copy = byId('code-copy');
+copy.onclick = () =>
+ui.copyText(isWechat ? number.textContent : byId('tel-china').getAttribute('href').slice(4), {
+source: number,
+success: isWechat
+? t('微信号已复制', 'WeChat ID copied')
+: t('电话号码已复制', 'Phone number copied')
+});
 byId('code-image').src = image.src;
 byId('code-image').alt = image.alt;
 byId('code-hint').textContent = isWechat
 ? t(
-'使用微信扫一扫，或保存后从相册识别。',
-'Scan with WeChat, or save the QR code and select it in WeChat’s scanner.'
+'微信扫一扫添加好友，也可保存后从相册识别。',
+'Scan to add Mr. Fu, or save the code and select it in WeChat’s scanner.'
 )
-: t('请使用 WhatsApp 扫码，或直接打开对话。', 'Scan with WhatsApp or open the chat directly.');
+: t('用 WhatsApp 扫码，或直接打开对话。', 'Scan with WhatsApp or open the chat directly.');
 byId('save-code').href = image.src;
 byId('save-code').download = 'Lisheng-' + key + '.png';
 byId('open-chat').href = byId('chat-' + key).href;
-byId('open-chat-title').textContent = t('打开', 'Open ') + label;
+byId('open-chat-title').textContent = t(isWechat ? '打开' : '打开 ', 'Open ') + label;
 ui.show(byId('code-viewer'));
 };
 }
@@ -4880,7 +5125,7 @@ if (!details.openComparison(hash.slice(8).split(','))) return;
 details.openProduct(hash.slice(8));
 } else return;
 try {
-history.replaceState(null, '', location.pathname + location.search);
+history.replaceState(history.state, '', location.pathname + location.search);
 } catch {
 /* local file */
 }
