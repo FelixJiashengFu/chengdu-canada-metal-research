@@ -31,6 +31,10 @@
   <symbol id="menu" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></symbol>
   <symbol id="file" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="email-icon" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="1.5"/><path d="m3.5 6 8.5 7L20.5 6"/></symbol>
+  <symbol id="wechat-icon" viewBox="0 0 24 24"><path d="M9.5 15.8a9 9 0 0 1-2.7-.3l-3.2 1.8.9-3.2a6.1 6.1 0 0 1-2.6-4.9c0-3.7 3.7-6.4 8.2-6.4 4.2 0 7.6 2.5 8 5.8"/><path d="M22.3 14.6a5.1 5.1 0 0 1-2.1 4.1l.6 2.4-2.7-1.3c-.7.2-1.5.3-2.4.3-3.8 0-6.8-2.4-6.8-5.5s3-5.5 6.8-5.5 6.6 2.4 6.6 5.5Z"/><path d="M7.2 7.5h.2m5.1 0h.2m.7 5.8h.2m4.1 0h.2" stroke-width="2.3"/></symbol>
+  <symbol id="wa-icon" viewBox="0 0 24 24"><path d="M2.5 21.5 4 16.6a9.6 9.6 0 1 1 3.4 3.5Z"/><path fill="currentColor" stroke="none" d="M8.8 6.7c.4 0 .6.2.8.6l1 2.3c.2.4 0 .7-.2 1l-.8.9c-.2.2-.1.4.1.7.8 1.4 2 2.4 3.6 3 .3.1.5 0 .7-.2l.9-1.2c.2-.3.5-.4.8-.2l2.3 1.1c.4.2.5.4.4.9-.2 1.4-1.6 2.5-3.3 2.3-3.8-.5-8.4-4.6-8.6-8a3.6 3.6 0 0 1 1.3-3c.2-.2.7-.2 1-.2Z"/></symbol>
+  <symbol id="clip-icon" viewBox="0 0 24 24"><path d="m20.5 11-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l9.5-9.5a3.8 3.8 0 0 1 5.4 5.4l-9.4 9.4a2.1 2.1 0 0 1-3-3l8.4-8.3"/></symbol>
   <symbol id="phone" viewBox="0 0 24 24"><path d="M7.5 3H4c-1 0-1.6.6-1.5 1.7.8 8.4 8.4 16 16.8 16.8 1.1.1 1.7-.5 1.7-1.5v-3.7l-5.6-2-2.1 2.1a15 15 0 0 1-5.7-5.7l2.1-2.1z"/></symbol>
   <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="1.5"/><path d="M16 5V3H3v13h2"/></symbol>
   <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
@@ -129,8 +133,8 @@
     </div>
   </div>
   <div class="wrap fallback" id="inquiry">
-    <p data-en="For a quote, call us or send your project details on WeChat.">电话或微信均可询价，请告知产品、尺寸和交货地点。</p>
-    <a href="#contact" data-en="Phone and WeChat">查看电话和微信</a>
+    <p data-en="Send your requirements by phone, email, WeChat or WhatsApp.">欢迎通过电话、邮件、微信或 WhatsApp 咨询产品和报价。</p>
+    <a href="#contact" data-en="Contact us">查看联系方式</a>
   </div>
   <section class="wrap section" id="process" aria-labelledby="process-title">
     <div class="section-title">
@@ -356,19 +360,42 @@
   </section>
   <section class="request" id="contact" aria-labelledby="contact-h">
     <div class="wrap call">
-      <div><p class="kicker" lang="en">Contact</p>
-        <h2 id="contact-h" data-en="Contact Mr. Fu">联系付先生</h2>
-        <p data-en="Tell us what you need, where it will be installed and the expected quantity. Include a drawing number if available. You can also contact Mr. Fu by phone or WeChat.">请说明使用位置、规格、数量和交货地点。有图纸可注明图号，其他定制需求可直接联系付先生。</p>
-        <button type="button" class="primary" data-open-list aria-haspopup="dialog"><span data-en="Open RFQ list">打开询价清单</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
-      </div>
-      <div class="contact-lines">
-        <a id="tel-china" href="tel:+8618200475850"><span data-en="China">中国电话</span><strong>+86 182 0047 5850</strong><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
-        <a id="tel-america" href="tel:+14164573476"><span data-en="North America">北美电话</span><strong>+1 416 457 3476</strong><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
-        <button type="button" id="wechat"><span data-en="WeChat">微信号</span><strong>18200475850</strong><svg class="ic" aria-hidden="true"><use href="#copy-icon"/></svg></button>
-        <small data-en="The China mobile number is also the WeChat ID. Tap a phone number to call, or tap the WeChat ID to copy it.">中国手机号同时是微信号。点电话直接拨号，点微信号复制。</small>
+      <div class="contact-info">
+        <h2 id="contact-h" data-en="Contact us">联系我们</h2>
+        <h3 data-en="Chengdu Lisheng Metal Structure Co., Ltd.">成都立圣金属结构有限公司</h3>
+        <div class="contact-lines">
+          <a id="tel-china" href="tel:+8618200475850"><svg class="ic" aria-hidden="true"><use href="#phone"/></svg><strong>+86 182 0047 5850</strong><span data-en="Mr. Fu · Manager">付经理</span></a>
+          <div class="email-row">
+            <a id="company-email" href="mailto:info@cdlishengmetal.com"><svg class="ic" aria-hidden="true"><use href="#email-icon"/></svg><strong>info@cdlishengmetal.com</strong></a>
+            <button type="button" id="copy-email" aria-label="复制公司邮箱" data-label="Copy company email"><svg class="ic" aria-hidden="true"><use href="#copy-icon"/></svg></button>
+          </div>
+          <button type="button" id="wechat"><svg class="ic" aria-hidden="true"><use href="#wechat-icon"/></svg><span data-en="WeChat">微信</span><strong>18200475850</strong><svg class="ic" aria-hidden="true"><use href="#copy-icon"/></svg></button>
+          <p class="contact-address"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span data-en="Room 501, Building 3, 133 West Section 3, Second Ring Road, Jinniu District, Chengdu, China">成都市金牛区二环路西三段 133 号 3 幢 501 室</span></p>
+        </div>
+        <div class="contact-codes">
+          <div>
+            <button type="button" data-code="wechat" aria-label="放大微信二维码" data-label="Enlarge WeChat QR code" aria-haspopup="dialog"><img id="qr-wechat" src="assets/qr-wechat.png" width="180" height="180" alt="微信二维码" data-alt="WeChat QR code" loading="lazy"></button>
+            <a id="chat-wechat" href="https://u.wechat.com/EPTZFASSjURn4-qGLeayy0k?s=2" target="_blank" rel="noopener noreferrer"><span data-en="WeChat">微信</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+          </div>
+          <div>
+            <button type="button" data-code="whatsapp" aria-label="放大 WhatsApp 二维码" data-label="Enlarge WhatsApp QR code" aria-haspopup="dialog"><img id="qr-whatsapp" src="assets/qr-whatsapp.png" width="180" height="180" alt="WhatsApp 二维码" data-alt="WhatsApp QR code" loading="lazy"></button>
+            <a id="chat-whatsapp" href="https://wa.me/qr/ZYA6YJ2CXBCNN1?s=p" target="_blank" rel="noopener noreferrer">WhatsApp<svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+          </div>
+        </div>
         <div class="contact-options">
-          <button type="button" id="vcard"><span data-en="Save contact">保存联系人</span><svg class="ic" aria-hidden="true"><use href="#file"/></svg></button>
-          <button type="button" id="view-card" aria-haspopup="dialog"><span data-en="Business card">查看名片</span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></button>
+          <button type="button" id="vcard"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Save contact">保存联系人</span></button>
+          <button type="button" id="view-card" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#zoom"/></svg><span data-en="Business card">查看名片</span></button>
+        </div>
+      </div>
+      <div class="contact-request">
+        <div class="contact-request-header">
+          <h2 id="quick-title" data-en="Request a quote">快速询价</h2>
+          <button type="button" class="text-link" data-open-list aria-haspopup="dialog"><span data-en="Open RFQ list">打开询价清单</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+        <!-- ONLINE_QUICK -->
+        <div class="quick-fallback">
+          <p data-en="Please include the product, dimensions, quantity and delivery location in your email.">请在邮件中注明产品、尺寸、数量和交货地点，可随信附上图纸。</p>
+          <a class="outline" href="mailto:info@cdlishengmetal.com"><svg class="ic" aria-hidden="true"><use href="#email-icon"/></svg><span data-en="Email your enquiry">邮件询价</span></a>
         </div>
       </div>
     </div>
@@ -379,8 +406,8 @@
     <div class="address">
       <a class="brand" href="#top" aria-label="立圣金属 Lisheng Metal"><svg class="logo" viewBox="0 0 60 54" aria-hidden="true"><use href="#mark"/></svg><span lang="zh-Hans">立圣金属<small lang="en">LISHENG METAL</small></span></a>
       <p data-en="Room 501, Building 3, 133 West Section 3, Second Ring Road, Jinniu District, Chengdu, China">成都市金牛区二环路西三段 133 号 3 幢 501 室</p>
-      <p><span data-en="China">中国</span> <a href="tel:+8618200475850">+86 182 0047 5850</a></p>
-      <p><span data-en="North America">北美</span> <a href="tel:+14164573476">+1 416 457 3476</a></p>
+      <p><span data-en="Phone">电话</span> <a href="tel:+8618200475850">+86 182 0047 5850</a></p>
+      <p><span data-en="Email">邮箱</span> <a href="mailto:info@cdlishengmetal.com">info@cdlishengmetal.com</a></p>
       <p><span data-en="WeChat">微信</span> 18200475850</p>
     </div>
     <div><h2 data-en="Products">产品与服务</h2>
@@ -417,11 +444,31 @@
   </svg>
   <p data-en="Detail of the AI-assisted storefront view">门店正面示意局部 · AI 辅助制作</p>
 </dialog>
+<aside class="contact-rail" aria-label="快捷联系" data-label="Contact shortcuts">
+  <button type="button" data-code="wechat" aria-label="微信二维码" data-label="WeChat QR code" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#wechat-icon"/></svg></button>
+  <button type="button" data-code="whatsapp" aria-label="WhatsApp 二维码" data-label="WhatsApp QR code" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#wa-icon"/></svg></button>
+  <a href="tel:+8618200475850" aria-label="致电付经理" data-label="Call Mr. Fu"><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
+  <a href="mailto:info@cdlishengmetal.com" aria-label="发送邮件" data-label="Send an email"><svg class="ic" aria-hidden="true"><use href="#email-icon"/></svg></a>
+</aside>
+<dialog id="code-viewer" aria-labelledby="code-heading">
+  <div class="dialog-head"><h2 id="code-heading"></h2><button data-close type="button" aria-label="关闭二维码" data-label="Close QR code"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <div class="dialog-body">
+    <img id="code-image" width="315" height="315" alt="">
+    <p id="code-hint"></p>
+  </div>
+  <div class="dialog-foot">
+    <a id="save-code" class="outline" download><span data-en="Save QR code">保存二维码</span></a>
+    <a id="open-chat" class="primary" target="_blank" rel="noopener noreferrer"><span id="open-chat-title"></span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
+  </div>
+</dialog>
 <dialog id="card" aria-labelledby="card-title">
   <div class="dialog-head"><h2 id="card-title" data-en="Lisheng business card">立圣金属名片</h2><button data-close type="button" aria-label="关闭名片" data-label="Close business card"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
-  <div class="card-pane"><img id="contact-card" alt="付先生 · 立圣金属 · 中国 +86 182 0047 5850 · 北美 +1 416 457 3476 · 微信 18200475850" width="1080" height="1440"></div>
+  <div class="card-pane"><div class="card-print"><img id="contact-card" alt="付经理 · 立圣金属 · +86 182 0047 5850 · info@cdlishengmetal.com · 微信 18200475850" width="1800" height="1080">
+    <button type="button" data-code="wechat" aria-label="放大名片上的微信二维码" data-label="Enlarge the WeChat code on this card" aria-haspopup="dialog"></button>
+    <button type="button" data-code="whatsapp" aria-label="放大名片上的 WhatsApp 二维码" data-label="Enlarge the WhatsApp code on this card" aria-haspopup="dialog"></button>
+  </div></div>
   <div class="dialog-foot">
-    <span data-en="Scan to open the company website">扫码访问公司官网</span>
+    <span data-en="Select a QR code to enlarge it">点击二维码放大查看</span>
     <a id="download-card" class="primary" download="Lisheng-Metal.png"><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Download PNG">保存名片</span></a>
   </div>
 </dialog>
@@ -520,7 +567,7 @@
 <dialog id="review-order" aria-labelledby="review-title">
   <div class="dialog-head"><h2 id="review-title" data-en="Review request">核对询价清单</h2><button type="button" id="close-review" data-close aria-label="关闭" data-label="Close"><svg aria-hidden="true" class="ic"><use href="#x"/></svg></button></div>
   <div class="dialog-body"><div class="privacy">
-    <p data-en="Copy the full list and paste it into a WeChat message to Mr. Fu. Nothing is sent automatically.">核对后，复制整份清单，粘贴到与付先生的微信对话中发送。网页不会自动发送。</p>
+    <p data-en="Copy the full list and paste it into a WeChat message to Mr. Fu. Nothing is sent automatically.">核对后，复制整份清单，粘贴到与付经理的微信对话中发送。网页不会自动发送。</p>
     <button id="copy-wechat" type="button"><span data-en="Copy WeChat ID">复制微信号</span>　<strong>18200475850</strong></button>
   </div><pre id="preview-text"></pre></div>
   <div class="dialog-foot"><button type="button" class="outline" id="resume" data-en="Edit list">返回修改</button><button type="button" id="copy-final" class="primary" data-en="Copy list">复制整单</button><button type="button" id="save-text" class="outline" data-en="Save text">保存为文本</button></div>

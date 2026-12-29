@@ -210,11 +210,11 @@ async function company(browser,url){
     await p.locator('#plaque-frame[open]').waitFor();
     await p.keyboard.press('Escape');
     assert.deepEqual(await p.locator('.contact-lines a').evaluateAll(els=>els.map(a=>[a.getAttribute('href'),a.querySelector('strong').textContent])),
-      [['tel:+8618200475850','+86 182 0047 5850'],['tel:+14164573476','+1 416 457 3476']]);
+      [['tel:+8618200475850','+86 182 0047 5850'],['mailto:info@cdlishengmetal.com','info@cdlishengmetal.com']]);
     assert.equal(await p.locator('#estimate').count(),0);
     assert.equal(await p.locator('#wechat strong').textContent(),'18200475850');
     const card=await download(p,'#vcard');
-    assert(card.includes('TEL;TYPE=CELL,VOICE:+8618200475850')&&card.includes('TEL;TYPE=WORK,VOICE:+14164573476')&&card.includes('NOTE:WeChat 18200475850'));
+    assert(card.includes('TEL;TYPE=CELL,VOICE:+8618200475850')&&card.includes('EMAIL;TYPE=INTERNET,WORK:info@cdlishengmetal.com')&&card.match(/TEL;TYPE=/g).length===1&&card.includes('NOTE:WeChat 18200475850'));
     await p.locator('#view-card').click();
     await p.locator('#contact-card').evaluate(img=>img.decode());
     await fit(p,'Contact card '+width);

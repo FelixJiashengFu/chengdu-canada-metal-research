@@ -14,7 +14,7 @@ def uri(name):
     if p.suffix=='.webp':
         assert blob[:4]==b'RIFF' and blob[8:12]==b'WEBP' and not (blob[12:16]==b'VP8X' and blob[20]&0x2c)
     if p.suffix=='.png':
-        assert hashlib.sha256(blob).hexdigest() in ('890bf2cb2eea96742b618aa518e7a782b8fa793acb46b6642cf3e3af9d6f5b76','69f4525caca6df47920f191b20fe7fc2f5c44c425a13cc9a2cdbaecee800a493')
+        assert hashlib.sha256(blob).hexdigest() in ('d334141c896daa905422f3d81225c89bf899753dbb8ef0a281a7e1340a73162f','6dfe3c69d6d293a9c82d8e290364a2b3388114a5802c795f4a618a3bb6a561f3')
     mime={'.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png'}[p.suffix]
     return 'data:'+mime+';base64,'+base64.b64encode(blob).decode('ascii')
 
@@ -45,7 +45,7 @@ class Inspector(HTMLParser):
             link=data[key]
             if link.startswith('#'):self.links.append(link[1:])
             elif not link.startswith('data:'):
-                assert tag=='a' and link.startswith(('https://www.gsxt.gov.cn/','https://www.crccep.cn/','http://zbcg.sdhsg.com/','http://www.cr8gc.com/','tel:+14164573476')),link[:40]
+                assert tag=='a' and link.startswith(('https://www.gsxt.gov.cn/','https://www.crccep.cn/','http://zbcg.sdhsg.com/','http://www.cr8gc.com/','tel:+8618200475850','mailto:info@cdlishengmetal.com')),link[:40]
 
 def check(html):
     for key in ['<script src=','<link rel="stylesheet"','turnstile','/api/inquiries','/api/admin','workers.dev','xwechat_files','codex-clipboard','docs.google.com','drive.google.com','file://','C:\\Users\\','SETUP_HASH','DATA_KEY','#setup=','/research/','search-index.js','<iframe','fetch(']:

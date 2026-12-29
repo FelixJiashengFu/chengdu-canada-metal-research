@@ -30,7 +30,7 @@
 |导出与交接|在资料下载区获取报告、核查册、工作簿和 CSV。阅读及核查进度只在页面内存中保存，关闭前请导出 JSON，勿提交填好的记录。|
 |查找和比较产品|在[产品目录](https://www.cdlishengmetal.com/#catalogue)输入产品名、编号或多个关键词，例如“商场 自动门”。选择两至三种产品，可以对比适用位置、默认单位、规格、量尺提示及询价渠道。[查看三种门的对比](https://www.cdlishengmetal.com/#compare-D1,D2,D3)。|
 |向立圣询价|在[公司站在线询价](https://www.cdlishengmetal.com/#inquiry)，添加产品后按清单提示选择渠道。网上提交请留存回执编号，微信询价请核对并手动发送清单。离线版只提供本地清单、下载和打印。|
-|处理客户询价|在[业务收单台](https://lisheng-rfq.molastria.workers.dev/admin/)登录后查看清单、更新跟进状态或配置付先生的微信提醒。仓库权限不包含后台登录权限。|
+|处理客户询价|在[业务收单台](https://lisheng-rfq.molastria.workers.dev/admin/)登录后查看清单、更新跟进状态或配置付经理的微信提醒。仓库权限不包含后台登录权限。|
 
 ## 内容与访问
 

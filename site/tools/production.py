@@ -53,8 +53,9 @@ def schema(en, path, title, image):
             'streetAddress':'Room 501, Building 3, 133 West Section 3, Second Ring Road, Jinniu District'
                             if en else '金牛区二环路西三段 133 号 3 幢 501 室'
         },
-        'contactPoint':[{'@type':'ContactPoint','contactType':'sales','telephone':number}
-                        for number in ('+8618200475850','+14164573476')]
+        'email':'info@cdlishengmetal.com',
+        'contactPoint':[{'@type':'ContactPoint','contactType':'sales','telephone':'+8618200475850',
+                         'email':'info@cdlishengmetal.com'}]
     }
     page = {'@type':'WebPage', '@id':ORIGIN+path+'#page', 'url':ORIGIN+path, 'name':title,
             'image':ORIGIN+image, 'inLanguage':'en' if en else 'zh-Hans',

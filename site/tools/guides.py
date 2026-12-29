@@ -151,9 +151,9 @@ def guide_body(slug, en, data):
   </div>
 </main>
 <footer><div class="wrap">
-  <div><b>{t('联系付先生','Contact Mr. Fu')}</b><p>{t('微信','WeChat')} 18200475850</p></div>
-  <div><a href="tel:+8618200475850">{t('中国','China')} +86 182 0047 5850</a>
-  <a href="tel:+14164573476">{t('北美','North America')} +1 416 457 3476</a></div>
+  <div><b>{t('联系付经理','Contact Mr. Fu')}</b><p>{t('微信','WeChat')} 18200475850</p></div>
+  <div><a href="tel:+8618200475850">{t('电话','Phone')} +86 182 0047 5850</a>
+  <a href="mailto:info@cdlishengmetal.com">info@cdlishengmetal.com</a></div>
   <a href="#top">{t('返回顶部','Back to top')} ↑</a>
 </div></footer>
 </body></html>'''

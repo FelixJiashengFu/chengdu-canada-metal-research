@@ -45,6 +45,10 @@ function installRequests({
     lastBody = '',
     requestId = '',
     lastReceipt = null;
+  const quickForm = $('quick-form');
+  const fileInput = $('quick-file');
+  let quick = null;
+  let quickId = '';
   const contacts = { phone: '', wechat: '', email: '' };
   let previous = 'phone';
 
@@ -97,7 +101,7 @@ function installRequests({
   function verification(text = '', retry = false) {
     $('challenge-note').textContent = text;
     $('reload-check').hidden = !retry;
-    $('manual-review').hidden = !retry;
+    $('manual-review').hidden = !retry || Boolean(quick);
   }
   function lockSending(active) {
     inFlight = active;
@@ -110,7 +114,7 @@ function installRequests({
       'consent',
       'reload-check'
     ]) {
-      $(el).disabled = active;
+      $(el).disabled = active || Boolean(quick && el.startsWith('buyer-'));
     }
     submit.disabled = active || !token;
     submit.querySelector('span').textContent = active
@@ -248,27 +252,148 @@ function installRequests({
     if (date) box.append(make('p', t('期望交期　', 'Requested date · ') + date));
     if (notes) box.append(make('p', t('其他要求　', 'Other requirements · ') + notes));
   }
-  $('continue-submit').onclick = () => {
-    if (!canSubmit() || !ready()) return;
-    summary();
-    contactType();
+  function confirmRequest() {
+    dialog.dataset.kind = quick ? 'quick' : 'list';
+    $('edit-list').textContent = t('返回修改', quick ? 'Edit enquiry' : 'Back to list');
+    form.querySelector('.request-summary').open = Boolean(quick);
     message();
     $('consent').checked = false;
     $('receipt').hidden = true;
     form.hidden = false;
     for (const input of [buyer, $('buyer-name'), $('consent')]) clearError(input);
     $('checkout-title').textContent = t('确认询价', 'Confirm your request');
-    list.close();
+    lockSending(false);
     show(dialog);
     form.querySelector('.dialog-body').scrollTop = 0;
-    lockSending(false);
     void verify();
+  }
+  $('continue-submit').onclick = () => {
+    if (!canSubmit() || !ready()) return;
+    quick = null;
+    summary();
+    contactType();
+    list.close();
+    confirmRequest();
   };
   $('edit-list').onclick = () => {
     if (inFlight) return;
     dialog.close();
-    show(list, { focus: $('continue-submit') });
+    if (quick) $('quick-message').focus();
+    else show(list, { focus: $('continue-submit') });
   };
+
+  // This form and the catalogue have separate contents, retry keys and completion state.
+  const fileTypes = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
+  function selectedFile() {
+    return fileInput.files[0];
+  }
+  function fileLabel(file) {
+    return file.name + ' · ' + Math.ceil(file.size / 1000) + ' KB';
+  }
+  function describeFile() {
+    const file = selectedFile();
+    $('quick-filename').textContent = file ? fileLabel(file) : '';
+    $('file-help').hidden = Boolean(file);
+    $('remove-file').hidden = !file;
+  }
+  function quickError(message = '', input) {
+    const error = $('quick-error');
+    error.textContent = message;
+    error.hidden = !message;
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'quick-error');
+      input.focus();
+    }
+  }
+  function editQuick() {
+    quickId = '';
+    for (const field of quickForm.querySelectorAll('[aria-invalid]')) {
+      field.removeAttribute('aria-invalid');
+      if (field === fileInput) field.setAttribute('aria-describedby', 'file-help');
+      else field.removeAttribute('aria-describedby');
+    }
+    quickError();
+  }
+  function validFile(file) {
+    if (!file) return true;
+    const ext = file.name.split('.').at(-1).toLowerCase();
+    return (
+      Object.hasOwn(fileTypes, ext) &&
+      (!file.type || file.type === fileTypes[ext]) &&
+      file.name.includes('.') &&
+      file.size > 0 &&
+      file.size <= 1000000
+    );
+  }
+  function checkFile() {
+    const file = selectedFile();
+    describeFile();
+    if (validFile(file)) return true;
+    quickError(
+      t('请选择不超过 1 MB 的 PDF、JPG 或 PNG 文件。', 'Choose a PDF, JPG or PNG up to 1 MB.'),
+      fileInput
+    );
+    return false;
+  }
+  quickForm.addEventListener('input', editQuick);
+  fileInput.onchange = () => {
+    editQuick();
+    checkFile();
+  };
+  $('remove-file').onclick = () => {
+    fileInput.value = '';
+    editQuick();
+    describeFile();
+    fileInput.focus();
+  };
+  quickForm.onsubmit = event => {
+    event.preventDefault();
+    if (inFlight || dialog.open) return;
+    const name = $('quick-name').value.trim();
+    const email = $('quick-email').value.trim();
+    const phone = $('quick-phone').value.trim();
+    const notes = $('quick-message').value.trim();
+    if (!name) return quickError(t('请填写您的称呼。', 'Enter your name.'), $('quick-name'));
+    if (phone && (!/^[+\d][\d(). \-]{5,28}$/.test(phone) || phone.replace(/\D/g, '').length < 7))
+      return quickError(t('请检查电话号码。', 'Check the phone number.'), $('quick-phone'));
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      return quickError(t('请检查邮箱地址。', 'Check the email address.'), $('quick-email'));
+    if (!notes) return quickError(t('请填写询价内容。', 'Describe your requirements.'), $('quick-message'));
+    if (!checkFile()) return;
+    quickError();
+    const file = selectedFile();
+    quick = { name, email, phone, notes, file };
+    quickId ||= requestIdentifier();
+    $('summary-title').textContent = t('快速询价', 'Enquiry details');
+    const box = $('summary-items');
+    box.replaceChildren();
+    for (const [label, value] of [
+      [t('联系人', 'Name'), name],
+      [t('联系电话', 'Phone'), phone],
+      [t('电子邮箱', 'Email'), email],
+      [t('询价内容', 'Project requirements'), notes],
+      [t('附件', 'Attachment'), file && fileLabel(file)]
+    ]) {
+      if (!value) continue;
+      const line = make('div');
+      line.append(make('b', label), make('span', value));
+      box.append(line);
+    }
+    confirmRequest();
+  };
+  quickForm.hidden = false;
+
+  // Read a file only after the customer has reviewed the request and agreed to send it.
+  async function packFile(file) {
+    const raw = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onabort = reader.onerror = () => reject(new Error('attachment'));
+      reader.readAsDataURL(file);
+    });
+    return { type: fileTypes[file.name.split('.').at(-1).toLowerCase()], data: raw };
+  }
   dialog.addEventListener('cancel', e => {
     if (inFlight) e.preventDefault();
   });
@@ -276,12 +401,14 @@ function installRequests({
     if (!inFlight) dialog.close();
   };
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     clearChallenge();
-    if (!$('receipt').hidden) {
+    if (!quick && !$('receipt').hidden) {
       $('buyer-name').value = '';
       buyer.value = '';
       for (const key of Object.keys(contacts)) contacts[key] = '';
     }
+    quick = null;
   });
   $('finish').onclick = () => dialog.close();
   $('copy-number').onclick = async () => {
@@ -289,7 +416,11 @@ function installRequests({
     if (await copyText(source.textContent, { source })) $('copy-number').textContent = t('已复制', 'Copied');
   };
   function showReceipt(receipt) {
-    complete();
+    if (quick) {
+      quickForm.reset();
+      editQuick();
+      describeFile();
+    } else complete();
     clearChallenge();
     form.hidden = true;
     $('receipt').hidden = false;
@@ -314,21 +445,53 @@ function installRequests({
       return t('安全验证未通过，请重新验证再提交。', 'Verification failed. Please verify again.');
     if (error === 'too_many')
       return t(
-        '请求较多，请稍后再试或直接联系付先生。',
+        '请求较多，请稍后再试或直接联系付经理。',
         'Too many requests. Please try later or contact Mr. Fu.'
+      );
+    if (quick && (error === 'attachment' || error === 'size'))
+      return t(
+        '文件无法接收，请返回后更换附件或改用公司邮箱。',
+        'Unable to accept the file. Choose a different attachment or contact us by email.'
+      );
+    if (quick && error === 'attachment_capacity')
+      return t(
+        '附件暂时无法接收。请移除附件后提交，并通过公司邮箱补充文件。',
+        'Attachments are temporarily unavailable. Remove the file and send it separately by email.'
+      );
+    if (quick)
+      return t(
+        '尚未取得回执，请重试或通过公司邮箱联系。已为您保留本次内容。',
+        'No receipt yet. Your enquiry is still here. Retry or contact us by email.'
       );
     if (error === 'size')
       return t('清单过长，请分批提交。', 'This request is too long. Please split it into smaller requests.');
     if (['invalid_fields', 'quantity', 'date', 'items', 'contact', 'consent'].includes(error))
       return t('请检查联系信息、材料数量和日期。', 'Check the contact details, quantities and date.');
     return t(
-      '未取得回执。内容已保留，重试相同清单不会重复收单。也可返回复制清单，发给付先生。',
+      '未取得回执。内容已保留，重试相同清单不会重复收单。也可返回复制清单，发给付经理。',
       'No receipt yet. Your list is still here. Retry with the same details, or go back and copy your request for Mr. Fu.'
     );
   }
   form.onsubmit = async event => {
     event.preventDefault();
-    if (inFlight || !token || !snapshot || !canSubmit() || !$('consent').checked) return;
+    if (inFlight || !token || !$('consent').checked) return;
+    if (quick) {
+      const { name, email, phone, notes } = quick;
+      return sendRequest(
+        {
+          name,
+          email,
+          phone,
+          notes,
+          language: t('zh', 'en'),
+          consent: true,
+          policy: 'quick-1',
+          website: $('unfilled').value
+        },
+        quickId
+      );
+    }
+    if (!snapshot || !canSubmit()) return;
     const method = $('buyer-method').value,
       contact = buyer.value.trim(),
       name = $('buyer-name').value.trim();
@@ -370,12 +533,16 @@ function installRequests({
       showReceipt(lastReceipt);
       return;
     }
+    return sendRequest(payload, requestId);
+  };
+  async function sendRequest(payload, id) {
     lockSending(true);
     message();
     const controller = new AbortController();
     const retryTimer = setTimeout(() => controller.abort(), 18000);
     try {
-      const response = await fetch(endpoint, {
+      if (quick?.file) payload.attachment = await packFile(quick.file);
+      const response = await fetch(quick ? endpoint + '/quick' : endpoint, {
         method: 'POST',
         mode: 'cors',
         credentials: 'omit',
@@ -384,7 +551,7 @@ function installRequests({
         redirect: 'error',
         headers: { 'content-type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ ...payload, requestId, token })
+        body: JSON.stringify({ ...payload, requestId: id, token })
       });
       const result = await response.json();
       if (
@@ -395,7 +562,7 @@ function installRequests({
       ) {
         throw new Error(result.error || 'unavailable');
       }
-      lastReceipt = result;
+      if (!quick) lastReceipt = result;
       showReceipt(result);
     } catch (e) {
       message(errorText(e.message));
@@ -404,5 +571,5 @@ function installRequests({
       clearTimeout(retryTimer);
       lockSending(false);
     }
-  };
+  }
 }

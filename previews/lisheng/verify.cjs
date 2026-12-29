@@ -109,7 +109,7 @@ async function fit(p,label){
     assert.match(englishCsv,/Hot-dip galvanized plates/);assert.match(englishCsv,/Floor-spring doors/);
     await click('#clear');await esc();
     await click('#view-card');await l('#contact-card').evaluate(img=>img.decode());await fit(page,'contact card');await esc();
-    const c=await downloaded(page,'#vcard');assert(c.includes('TEL;TYPE=WORK,VOICE:+14164573476')&&c.includes('WeChat 18200475850'));
+    const c=await downloaded(page,'#vcard');assert(c.includes('TEL;TYPE=CELL,VOICE:+8618200475850')&&c.includes('EMAIL;TYPE=INTERNET,WORK:info@cdlishengmetal.com')&&c.includes('WeChat 18200475850'));
     await l('#projects details').nth(1).locator('summary').click();
     assert(await l('#projects details').nth(1).locator('.record').isVisible());
     if(width===390||width===1440){

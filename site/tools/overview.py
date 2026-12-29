@@ -137,6 +137,8 @@ def online_company():
         '<!-- ONLINE_INTRO -->':'<p class="live-intro" data-en="Review your list, then add contact details. Nothing is sent until you confirm. You can also copy your list to WeChat.">核对清单后再填写联系方式，确认提交前不会发送。也可复制清单发微信。</p>',
         '<!-- ONLINE_BUTTON -->':'<button id="continue-submit" type="button" class="primary" aria-haspopup="dialog" disabled><span data-en="Next · Contact details">下一步 · 提交询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>',
         '<!-- ONLINE_CONFIRM -->':read(COMPANY/'submit.html'),
+        '<!-- ONLINE_QUICK -->':read(COMPANY/'quick.html'),
+        'id="contact-card"':f'id="contact-card" data-version="{CARDS["contact"][:8]}{CARDS["contact-en"][:8]}"',
         '<!-- ONLINE_SCRIPT -->':'<script src="submit.js"></script>',
     }
     for token,value in replacements.items():

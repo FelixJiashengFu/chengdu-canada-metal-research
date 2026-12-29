@@ -109,8 +109,11 @@ def verify_site(site):
         data = json.loads(re.search(r'<script type="application/ld\+json">([^<]+)</script>',html)[1])
         assert data['@graph'][1]['url'] == ORIGIN + route
         assert data['@graph'][0]['@type'] == 'Organization'
-        assert {x['telephone'] for x in data['@graph'][0]['contactPoint']} == {
-            a[4:] for a in page.links if a.startswith('tel:')}
+        org = data['@graph'][0]
+        assert {x['telephone'] for x in org['contactPoint']} == {
+            a[4:] for a in page.links if a.startswith('tel:')} == {'+8618200475850'}
+        assert {x['email'] for x in org['contactPoint']} == {
+            a[7:] for a in page.links if a.startswith('mailto:')} == {org['email']} == {'info@cdlishengmetal.com'}
         if '/products/' in route:
             printed[en].update(a['id'] for a in page.select('article'))
             assert len(page.select('a', **{'class':'guide-compare'})) == 1

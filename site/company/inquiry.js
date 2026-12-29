@@ -84,7 +84,7 @@ function installInquiry({
     route.textContent =
       reason +
       t(
-        '核对后复制整份清单，发给付先生（微信 18200475850）。',
+        '核对后复制整份清单，发给付经理（微信 18200475850）。',
         'Review and copy the full list for Mr. Fu on WeChat (18200475850).'
       );
     list.classList.toggle('wechat-only', byWechat);
@@ -568,10 +568,11 @@ function installInquiry({
       make('b', t('成都立圣金属结构有限公司', 'Chengdu Lisheng Metal Structure Co., Ltd.')),
       make(
         'p',
-        t('付先生　中国 ', 'Mr. Fu　China ') +
+        t('付经理　电话 ', 'Mr. Fu　Tel. ') +
           '+86 182 0047 5850　' +
-          t('北美 ', 'North America ') +
-          '+1 416 457 3476　' +
+          t('邮箱 ', 'Email ') +
+          byId('company-email').textContent.trim() +
+          '　' +
           t('微信 ', 'WeChat ') +
           '18200475850'
       )

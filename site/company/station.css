@@ -75,7 +75,8 @@
   font-variant-numeric: tabular-nums;
 }
 #card {
-  width: min(540px, 96vw);
+  width: min(820px, 96vw);
+  width: min(820px, 96vw, max(360px, calc((96dvh - 136px) * 5 / 3)));
   margin: auto;
   max-height: 96dvh;
 }
@@ -94,7 +95,7 @@
   padding-inline: 14px;
 }
 .card-pane {
-  display: flex;
+  display: block;
   background: #e6edf5;
   min-height: 0;
   overflow: auto;
@@ -103,8 +104,33 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: calc(96dvh - 132px);
-  object-fit: contain;
+}
+.card-print {
+  position: relative;
+  aspect-ratio: 5 / 3;
+}
+.card-print button {
+  position: absolute;
+  top: 31%;
+  width: 24%;
+  height: 41%;
+  cursor: zoom-in;
+}
+.card-print [data-code='wechat'] {
+  left: 45.8%;
+}
+.card-print [data-code='whatsapp'] {
+  left: 71%;
+}
+.card-print button:hover {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+#card .dialog-foot {
+  flex-wrap: wrap;
+}
+#card .dialog-foot .primary {
+  margin-left: auto;
 }
 @media (max-width: 760px) {
   #gallery {

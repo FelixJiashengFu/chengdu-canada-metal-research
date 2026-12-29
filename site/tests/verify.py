@@ -35,8 +35,8 @@ class Document(HTMLParser):
             if url.startswith(('https://','http://')):
                 assert tag=='a', ('non-local resource',url)
                 self.external.add(urlsplit(url).hostname)
-            elif url.startswith('tel:'):
-                assert url in ('tel:+8618200475850','tel:+14164573476'),url
+            elif url.startswith(('tel:', 'mailto:')):
+                assert url in ('tel:+8618200475850','mailto:info@cdlishengmetal.com'),url
             else: self.links.append(url)
 
 
@@ -75,7 +75,7 @@ def check_links(package,is_private):
         assert set(docs)=={'index.html','market-brief.html','market-brief-en.html','company/index.html'}
         assert docs['index.html'].external=={'github.com','www.naturalearthdata.com','www.statcan.gc.ca',
                                              'www150.statcan.gc.ca','www23.statcan.gc.ca','open.canada.ca'}
-        assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com','beijing.tianditu.gov.cn'}
+        assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com','beijing.tianditu.gov.cn','wa.me','u.wechat.com'}
     print('Verified',len(docs),'pages and',sum(len(d.links) for d in docs.values()),'internal references')
 
 

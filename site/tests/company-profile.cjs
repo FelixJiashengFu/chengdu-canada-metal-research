@@ -76,6 +76,30 @@ module.exports = async function companyProfile({ browser, fixture, check, origin
     assert.equal(await sheet.getAttribute('data-view'), 'detail');
     assert.match(await sheet.locator('h2').textContent(), /南飞鸿|Nanfeihong/);
     await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#company-email').getAttribute('href'), 'mailto:info@cdlishengmetal.com');
+    await p.locator('#copy-email').click();
+    assert.equal(await p.evaluate(() => window.copiedCode), 'info@cdlishengmetal.com');
+    await p.locator('#view-card').click();
+    await p.waitForFunction(() => document.getElementById('contact-card').naturalWidth === 1800);
+    await check(p, 'contact-card-' + width);
+    for (const key of ['wechat', 'whatsapp']) {
+      await p.locator('#card [data-code="' + key + '"]').click();
+      await p.locator('#code-viewer[open]').waitFor();
+      await p.waitForFunction(() => document.getElementById('code-image').naturalWidth > 0);
+      assert.equal(
+        await p.locator('#open-chat').getAttribute('href'),
+        await p.locator('#chat-' + key).getAttribute('href')
+      );
+      assert.equal(
+        await p.locator('#save-code').getAttribute('href'),
+        await p.locator('#code-image').getAttribute('src')
+      );
+      await check(p, 'contact-qr-' + key + '-' + width);
+      await p.keyboard.press('Escape');
+      await p.locator('#code-viewer').waitFor({ state: 'hidden' });
+      assert(await p.locator('#card').isVisible());
+    }
+    await p.keyboard.press('Escape');
     await p.locator('#lang').click();
     assert.equal(await tab.nth(1).getAttribute('aria-pressed'), 'true');
     assert.equal(await pins.nth(1).textContent(), en ? '西安' : 'Xi’an');

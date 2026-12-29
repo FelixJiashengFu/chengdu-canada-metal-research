@@ -277,6 +277,9 @@ async function fallbacks(browser) {
     await page.goto(origin + start);
     assert(await page.locator('.fallback').isVisible());
     assert(await page.locator('#tel-china').isVisible());
+    assert(await page.locator('#company-email').isVisible());
+    assert(await page.locator('.quick-fallback').isVisible());
+    assert(!(await page.locator('#quick-form').isVisible()));
     assert(!(await page.locator('.quote-link').isVisible()));
     await page.locator('[data-guide=doors]').click();
     assert.equal(new URL(page.url()).pathname, start + 'products/doors/');

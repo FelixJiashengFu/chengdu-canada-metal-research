@@ -7,8 +7,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / 'company'
 CARDS = {
-    'contact':'05c75ab72da5d92024ea2bb0734b327858ddf08e237a7e04867f956205a923a8',
-    'contact-en':'94edef2f6c1db28298bcdadd71039e4124a7580c5c31802f0da30738b236640c',
+    'contact':'d334141c896daa905422f3d81225c89bf899753dbb8ef0a281a7e1340a73162f',
+    'contact-en':'6dfe3c69d6d293a9c82d8e290364a2b3388114a5802c795f4a618a3bb6a561f3',
+    'qr-wechat':'ee40954763911ac0902e4fdf185866cfa7b92a413a38592210827c05aa1cf0fa',
+    'qr-whatsapp':'c3d8de4977c48a6da4d1cd6312a2dc74770ff00c3f1cf216e6c35992505f7411',
 }
 LEGACY_PHOTOS = (
     'rail-joint canopy portal-face portal seat seat-front guard flood storage threshold '
@@ -96,7 +98,10 @@ def standalone():
     if sorted(shots)!=sorted(files):
         raise ValueError('Photo inventory does not match station gallery')
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'
-    cards = {name:data_uri(ROOT/'assets'/f'{name}.png') for name in CARDS}
+    for code in ('qr-wechat', 'qr-whatsapp'):
+        img = f'assets/{code}.png'
+        html = html.replace('src="'+img+'"', 'src="'+data_uri(ROOT / img)+'"')
+    cards = {name:data_uri(ROOT/'assets'/f'{name}.png') for name in ('contact', 'contact-en')}
     station += '\nstationPhotos.cards=' + json.dumps(cards, separators=(',', ':')) + ';'
     for key, script in [('station', station),*((name,(ROOT/f'{name}.js').read_text('utf-8')) for name in SCRIPTS)]:
         html = html.replace(f'<script src="{key}.js"></script>', f'<script>{script}</script>')
