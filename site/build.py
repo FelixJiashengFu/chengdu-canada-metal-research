@@ -4,6 +4,8 @@ from pathlib import Path
 from tools.catalog import SITE, GUIDE, REPORT, pages, read
 from tools.company import standalone, ROOT as COMPANY
 from tools.library import build_library
+from tools.markets import assets
+from tools.brief import brief
 from tools.readers import guide_reader, study_reader
 
 
@@ -22,8 +24,10 @@ def private_site():
     study=read(REPORT/'index.html')
     downloads,more=build_library(out)
     out['index.html'],out['assets/search-index.js']=pages(study,downloads,more)
+    out['market-brief.html']=brief(edition='private')
     out['assets/portal.js']='\n'.join(read(SITE/key) for key in ['feature.js','portal.js','search.js','explore-data.js','explore.js'])
-    out['assets/portal.css']+='\n'+read(SITE/'explore.css')
+    out['assets/portal.css']+='\n'+read(SITE/'explore.css')+assets('css')
+    out['assets/portal.js']+=assets('js')
     out['assets/rail.webp']=(COMPANY/'assets/station/rail-joint.webp').read_bytes()
     out['research/index.html']=study_reader(study)
     out['guide/index.html']=guide_reader(read(GUIDE/'index.html'))

@@ -1,6 +1,7 @@
 // The directory list describes itself: what the current filter contains, and a way through it file by file.
 function drawMix(){
  const box=el('list-mix');if(!box||!shown)return;
+ el('bundle-export').disabled=!requiredProducts.length||!shown.length;
  const counts=keys.map(k=>[k,shown.filter(v=>v.matrix[k]===2).length,shown.filter(v=>v.matrix[k]===1).length]);
  const top=Math.max(1,...counts.map(c=>c[1]+c[2])),now=el('product').value;
  const places=new Map();for(const v of shown)places.set(v.city,(places.get(v.city)||0)+1);

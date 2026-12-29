@@ -18,6 +18,7 @@ function setupLinks(){
      clearFilters();
      const p=q.get('province');
      if(p&&Object.hasOwn(D.prov,p)) province=p;
+     applyBundle(q);
      for(const key of ['sector','product','level','evidence']){
        const select=el(key), value=q.get(key);
        if(value&&Array.from(select.options).some(o=>o.value===value)) select.value=value;

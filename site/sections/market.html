@@ -1,0 +1,86 @@
+  <section class="chapter markets" id="market" aria-labelledby="market-title">
+    <div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="market-title" data-en="Six provinces in focus">六省市场对比</h2>
+          <p data-en="Statistics Canada · Monthly data through October 2026 and a June 2026 business snapshot.">加拿大统计局 · 月度数据截至 2026 年 10 月，行业统计为 2026 年 6 月快照。</p>
+        </div>
+        <div class="research-actions">
+          <a class="brief-link" href="market-brief.html" data-brief><svg class="ic" aria-hidden="true"><use href="#book"/></svg><span data-en="Read the brief">阅读研究简报</span></a>
+          <button type="button" id="market-share"><svg class="ic" aria-hidden="true"><use href="#link-icon"/></svg><span data-en="Copy view link">复制图表链接</span></button>
+          <button type="button" id="market-export"><svg class="ic" aria-hidden="true"><use href="#download"/></svg><span data-en="Export data">导出数据</span></button>
+        </div>
+      </div>
+      <div class="research-modes" role="group" aria-label="选择市场指标" data-label="Select market indicator">
+        <button type="button" data-mode="invest" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#build-icon"/></svg><span data-en="Construction">建筑投资</span></button>
+        <button type="button" data-mode="trade" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#cargo-icon"/></svg><span data-en="Imports">进口贸易</span></button>
+        <button type="button" data-mode="locations" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#places-icon"/></svg><span data-en="Industry">行业分布</span></button>
+      </div>
+      <div class="market-filters">
+        <label><span id="series-label">建筑类型</span><select id="series-select"></select></label>
+        <label><span id="basis-label">价格口径</span><select id="basis-select"></select></label>
+        <label id="period-field"><span data-en="Period">统计时段</span><select id="period-select"></select></label>
+        <label><span data-en="Region">观察区域</span><select id="area-select"></select></label>
+      </div>
+      <div id="custom-period" class="custom-period" hidden>
+        <label><span data-en="From">开始月份</span><select id="period-from"></select></label>
+        <label><span data-en="Through">截止月份</span><select id="period-to"></select></label>
+        <p class="note" data-en="Choose up to 12 months. The previous year supplies the comparison.">最多选择连续 12 个月，自动匹配上年同期。</p>
+      </div>
+      <p id="market-message" class="research-message" role="status"></p>
+      <div class="market-view">
+        <section class="market-chart" aria-labelledby="plot-title">
+          <h3 id="plot-title"></h3>
+          <div id="headline-value" role="status"></div>
+          <div id="legend"></div>
+          <div id="plot">
+            <div id="plot-svg"></div>
+            <input type="range" id="plot-index" min="0" max="9" step="1" value="9" aria-label="逐点读取图表" data-label="Read each chart value">
+          </div>
+          <p id="plot-readout"></p>
+        </section>
+        <section class="market-rank" aria-labelledby="ranking-title">
+          <h3 id="ranking-title"></h3>
+          <div id="market-rows"></div>
+          <p id="market-context"></p>
+        </section>
+      </div>
+      <div class="market-analysis" id="data-note"></div>
+      <details class="research-detail" id="scope-desk" hidden>
+        <summary><span data-en="Import checks before quoting">报价前要复核哪些进口条件</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div id="scope-detail"></div>
+      </details>
+      <details class="research-detail" id="detail-values">
+        <summary><span data-en="Exact values and comparisons">查看原值与同期对照</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div id="market-table"></div>
+      </details>
+      <details class="research-detail" id="market-method">
+        <summary><span data-en="Sources and calculation notes">数据来源与计算方法</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div class="source-grid">
+          <section>
+            <h3 data-en="Building investment">建筑投资</h3>
+            <p data-en="Unadjusted monthly investment across all work types. Compare matching months in current CAD or constant 2023 CAD. Building totals include subcategories. Never add those to their parent total.">采用各类工程合计的未季调月值，比较两年相同月份。可选现价或 2023 年不变价。建筑大类已含下属细项，不能再加一次。</p>
+            <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410029301" target="_blank" rel="noopener noreferrer">StatCan 34-10-0293-01 ↗</a>
+            <a href="https://open.canada.ca/data/en/dataset/80017dc7-5c64-4b9a-9d33-7cb1e8c67637" target="_blank" rel="noopener noreferrer" data-en="Open Government data ↗">政府开放数据备选入口 ↗</a>
+            <a href="https://www150.statcan.gc.ca/n1/daily-quotidien/261218/dq261218b-eng.htm" target="_blank" rel="noopener noreferrer" data-en="December release and price basis ↗">12 月发布说明与基期 ↗</a>
+          </section>
+          <section>
+            <h3 data-en="Customs-based imports">海关口径进口额</h3>
+            <p data-en="Monthly HS6 values in CAD, by province of customs clearance. World includes China (CN). CN share is the sum of CN values divided by the sum for all origins. Customs categories can include uses beyond façades.">使用 HS 六位码的月度加元金额，按清关省份归集。全球含中国（CN）。中国占比用区间内中国原产额除以全球来源总额。商品可能有幕墙以外的用途。</p>
+            <a href="https://open.canada.ca/data/dataset/2909a648-5753-4924-878a-b069392d9cde" target="_blank" rel="noopener noreferrer" data-en="CIMT import files ↗">CIMT 进口原表 ↗</a>
+            <a href="https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/concepts-eng.htm" target="_blank" rel="noopener noreferrer" data-en="Trade definitions ↗">清关地与原产地定义 ↗</a>
+            <a href="https://www23.statcan.gc.ca/imdb/p2SV.pl?Function=getSurvey&amp;Id=314493" target="_blank" rel="noopener noreferrer" data-en="Clearance vs. importer location ↗">清关省与进口商所在地 ↗</a>
+          </section>
+          <section>
+            <h3 data-en="Statistical locations">行业经营地点</h3>
+            <p data-en="June 2026, NAICS Canada 2022. Each active location with employees counts once, including separate locations of one business. Size bands cannot be used to estimate headcount. This is a snapshot, not a growth series.">2026 年 6 月快照，按加拿大 NAICS 2022 分类。统计有雇员的活跃经营地点，同一企业可有多处。员工档位不能反推总人数，单期快照不计算同比。</p>
+            <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3310117401" target="_blank" rel="noopener noreferrer">StatCan 33-10-1174-01 ↗</a>
+            <a href="https://open.canada.ca/data/en/dataset/1ba3740f-030f-4a77-8963-38a94944d6a7" target="_blank" rel="noopener noreferrer" data-en="Open Government data ↗">政府开放数据备选入口 ↗</a>
+          </section>
+        </div>
+        <p class="note" data-en="The six-province total sums published values. A dash marks a combination with no published value. No percentage is shown for a missing or zero base. Canadian totals cover all provinces and territories. Calculations use unrounded inputs.">六省合计只加总原表列出的金额或地点数。横线表示没有列值，基期缺失或为零时不算增幅。全国数包含所有省区。计算先用原值，最后才四舍五入。</p>
+        <p lang="en" class="note">Adapted from Statistics Canada, Investment in Building Construction and Canadian International Merchandise Trade (Jan 2023–Oct 2026), Canadian Business Counts, with employees (June 2026). This does not constitute an endorsement by Statistics Canada of this product. <a href="https://www.statcan.gc.ca/en/terms-conditions/open-licence" target="_blank" rel="noopener noreferrer">Statistics Canada Open Licence ↗</a></p>
+      </details>
+      <noscript><p>2026 年前十个月，东部六省非住宅建筑投资合计约 456.69 亿加元，现价同比增长 1.85%，按 2023 年不变价下降 1.89%。请启用 JavaScript 查看更多图表。</p></noscript>
+    </div>
+  </section>

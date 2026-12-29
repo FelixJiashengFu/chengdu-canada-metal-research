@@ -38,9 +38,12 @@
 
   const slides=all('.page');
   let index=0,touch;
+  const picks=all('.topic-list button');
+  picks.forEach((b,i)=>{b.onclick=()=>changeSlide(i-index);});
   function changeSlide(step){
     index=(index+step+slides.length)%slides.length;
     slides.forEach((slide,i)=>{slide.hidden=i!==index;});
+    picks.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     $('position').textContent=String(index+1).padStart(2,'0');
     $('position').parentElement.style.setProperty('--step',(index*100)+'%');
     const label=document.documentElement.lang==='en'?'Topic ':'专题 ';
@@ -53,6 +56,7 @@
     event.preventDefault();
     const fromSlide=event.target.closest('.page');
     changeSlide(event.key==='ArrowRight'?1:-1);
+    if(event.target.closest('.topic-list'))picks[index].focus({preventScroll:true});
     if(fromSlide)slides[index].querySelector('a').focus({preventScroll:true});
   });
   $('feature').addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null;},{passive:true});

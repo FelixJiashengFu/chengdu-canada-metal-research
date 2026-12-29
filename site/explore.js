@@ -89,13 +89,17 @@
     for(const [k,v] of rows){const d=make('div');d.append(make('dt',k),make('dd',v));facts.append(d);}
     about.append(facts);
     if(place_.top.length)about.append(make('p',t('档案较多的地方：','Most profiles: ')+place_.top.map(([c,k])=>c+' '+k).join(t('、',', ')),'note'));
+    const market=make('div',undefined,'province-market');
+    market.append(button(t('查看本省建筑投资','Building investment'),'step-link',()=>window.openMarket?.({mode:'invest',item:'nonres',basis:'nominal',area:p})),
+      button(t('查铝门窗类进口','Door and window imports'),'step-link',()=>window.openMarket?.({mode:'trade',item:'761010',basis:'world',area:p})));
+    about.append(market);
     const range=make('section');range.append(make('h4',t('这些产品能找到几家','Who lists each product')));
     const rowsBox=make('div',undefined,'coverage'),max=Math.max(1,...Object.values(data.matrix).map(m=>m[p][0]+m[p][1]));
     for(const [tag,m] of Object.entries(data.matrix)){
       const [same,part]=m[p],isPart=exploreText.parts.some(x=>x.id===tag),label=say(exploreText.products[tag]);
-      const row=members?make('a',undefined,'cover-row'):isPart?button(undefined,'cover-row',()=>window.portalPart?.(tag,true)):make('div',undefined,'cover-row');
+      const row=members?make('a',undefined,'cover-row'):button(undefined,'cover-row',()=>isPart?window.portalPart?.(tag,true):window.openProductMatch?.(tag));
       if(members)row.href=listLink(p,tag);
-      row.setAttribute('aria-label',label+t('，同类 '+same+' 份，部分相关 '+part+' 份',', '+same+' similar, '+part+' partly related'));
+      row.setAttribute('aria-description',t('同类 '+same+' 份，部分相关 '+part+' 份',same+' similar, '+part+' partly related'));
       const track=make('span',undefined,'stack'),a=make('i'),b=make('i');a.style.width=100*same/max+'%';b.style.width=100*part/max+'%';track.append(a,b);
       row.append(make('span',label),track,make('b',String(same)));rowsBox.append(row);
     }
@@ -211,7 +215,7 @@
       for(const p of codes){
         const [same,rest]=counts[p],row=members?make('a',undefined,'cover-row'):button(undefined,'cover-row',()=>window.portalProvince?.(p));
         if(members)row.href=listLink(p,chosen);
-        row.setAttribute('aria-label',place(p)+t('，同类 '+same+' 份，部分相关 '+rest+' 份',', '+same+' similar, '+rest+' partly related'));
+        row.setAttribute('aria-description',t('同类 '+same+' 份，部分相关 '+rest+' 份',same+' similar, '+rest+' partly related'));
         const track=make('span',undefined,'stack'),a=make('i'),b=make('i');a.style.width=100*same/max+'%';b.style.width=100*rest/max+'%';track.append(a,b);
         row.append(make('span',place(p)),track,make('b',String(same)));bars.append(row);
       }
@@ -269,7 +273,7 @@
         const set=make('div');
         for(let i=a-1;i<b;i++){
           const c=button(undefined,'column',()=>show(i)),bar=make('i');bar.style.height=100*data.checks[i]/max+'%';
-          c.setAttribute('aria-label',t('第 '+(i+1)+' 章，','Chapter '+(i+1)+', ')+data.checks[i]+t(' 个检查项',' checks'));
+          c.setAttribute('aria-description',t('第 '+(i+1)+' 章，','Chapter '+(i+1)+', ')+data.checks[i]+t(' 个检查项',' checks'));
           c.append(make('b',String(data.checks[i])),bar,make('span',String(i+1).padStart(2,'0')));set.append(c);
         }
         g.append(set,make('p',say(pair)));return g;
@@ -299,6 +303,11 @@
       all('#term-groups button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)));
     }
     input.oninput=()=>{word=input.value.trim();fill();};
+    window.portalTerm=code=>{
+      if(!exploreText.terms.some(x=>x[0]===code))return;
+      group='';word='';input.value='';current=code;fill();
+      $('terms').scrollIntoView();
+    };
     return ()=>{
       input.placeholder=t('搜索缩写、中文或英文','Search in Chinese or English');
       $('term-groups').replaceChildren(...[['',['全部','All']],...Object.entries(exploreText.termGroups)].map(([k,pair])=>{const b=button(say(pair),'tab',()=>{group=k;fill();});b.dataset.group=k;return b;}));
@@ -347,7 +356,19 @@
       [['执行检查单','Project checks'],['208 项，可以记录进度并导出。','208 items with progress tracking and export.']],
       [['资金测算','Cash flow calculator'],['改工期和账期，看垫资峰值在哪一周。','Change duration and payment terms to see the peak funding week.']]
     ];
-    box.replaceChildren(...items.map(([name,text])=>{const d=make('details'),s=make('summary',say(name));s.append(icon('plus'));d.append(s,make('p',say(text)));return d;}));
+    const base=$('repo-link').href+'/tree/main/';
+    const study=base+'research/lisheng-eastern-canada-20261227/';
+    const guide=base+'canada-construction-entry/';
+    const destinations=[study.replace('/tree/','/blob/')+'REPORT.md',study+'provinces',study+'pdf',guide,guide+'data',guide+'chapters'];
+    items.push([['市场统计与复算','Market data'],['统计原表、提取方法、数据校验与复核记录。','Source tables, extraction method, checks and review log.']]);
+    destinations.push(base+'research/eastern-markets-20261229/');
+    box.replaceChildren(...items.map(([name,text],i)=>{
+      const d=make('details'),s=make('summary',say(name));
+      s.append(icon('plus'));
+      const url=destinations[i];
+      const p=make('p',say(text));p.append(' ',outside(t('查看资料','Open files'),url));
+      d.append(s,p);return d;
+    }));
   });
   window.addEventListener('site-language',()=>redraws.forEach(draw=>draw()));
   window.portalSparks=sparks;

@@ -151,7 +151,9 @@ async function overview(browser,base){
     await p.locator('#lang').click();
     assert.match(await p.locator('.corporate').getAttribute('href'),/company\/(index.html)?$/);
     assert.equal(await p.locator('a[download]').count(),0);
-    assert.equal(await p.locator('#members a').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research');
+    assert.equal(await p.locator('#repo-link').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research');
+    assert.equal(await p.locator('#members .btn').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research/archive/refs/heads/main.zip');
+    assert.equal(await p.locator('#member-files details a').count(),7);
     if(width===1440)console.log('Overview header tree:',(await p.locator('header').ariaSnapshot()).slice(0,470));
     await p.close();
   }

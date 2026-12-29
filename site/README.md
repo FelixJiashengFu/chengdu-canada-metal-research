@@ -1,5 +1,28 @@
 # 网站维护
 
+## 2026 年 12 月 29 日研究更新
+
+官网的研究入口为 [中文](https://www.cdlishengmetal.com/research.html) 与 [English](https://www.cdlishengmetal.com/en/research.html)，各有一份可打印的六页简报。旧版 `?lang=en` 继续可用。公司站和收单接口单独维护。本轮统计版本、可复现脚本与企业补充查询见[研究说明](../research/eastern-markets-20261229/README.md)。
+
+- `tools/markets.py` 从三个提取表读取数值，验证时间轴、统计档位、CN 子集与数据总数。企业产品证据只编译为省份、主营方向、同类与部分相关的标志组合及其频数。公开构建不放入企业、商号、证据编号或登记资料。
+- `markets/series.js` 计算区间、同比和导出原值，`plot.js` 与 `market.js` 生成图表和等价表格。图内可点击或拖动，也可聚焦后按方向键、Home 或 End 逐点读取。自选区间最长 12 个月。
+- `markets/pack.js` 用最短集合覆盖计算需要查阅的档案下限，`match.js` 做产品交集或并集。复算时固定“同类”阈值并报告缺项。切换普通筛选的“部分相关”不会改变拆分计算。
+- `tools/brief.py` 和 `markets/brief.css` 从相同快照生成双语简报，打印采用 A4。快照更新时需重审解读段落、贸易措施、引用、链接与自动化测试基准。
+- `study-bundle.js` 在离线阅读器中解析白名单参数，提供多项筛选、补充证据卡和逐项导出。档案补充引用来自 `reviews.json`，不更改原始研究和校验清单。官网复制的链接只带公开筛选字段。
+
+除下文的回归外，发布前从仓库根目录运行以下检查。测试模拟本机站点与剪贴板，不访问业务接口。
+
+```sh
+node site/tests/market-model.cjs ../company-release
+node site/tests/research.cjs ../company-release ../member-portal
+node site/tests/research.cjs ../company-release .
+node site/tests/mobile.cjs ../company-release --research
+```
+
+2026-12-29 的本机复测采用下文相同的移动网络和 CPU 设置，Chrome 159 各测三次。原版研究页 LCP 中位数为 1,460 ms，传输 259,074 字节。增加数据后使用两档 AVIF 与内联样式，最终生产目录的 LCP 为 780 ms、FCP 为 568 ms、CLS 为 0，传输 178,084 字节。该结果只用于相同环境下对照。浏览器、缓存、硬件和实际网络均会改变结果。
+
+市场专项回归可追加 `chrome`、`webkit` 或 `firefox` 作为第三个参数。2026-12-29 版覆盖 320、390、768、1024 与 1440 像素，测试统计切换、日期校验、内容搜索、双语跳转、链接、导出、拆分与离线明细。模型测试独立核对 528 种统计视图、342 个自选月份区间、20,460 组产品筛选及 420 个拆分案例。
+
 ## 页面和资料
 
 |位置|作用|
@@ -40,7 +63,7 @@ python -B site/build.py --edition checkout --out ../repo-preview
 - `public` 提供原有研究首页与 `company/`，用于通用预览、兼容性测试和本机模拟收单。
 - `private` 是自包含的多文件成员资料包，含完整索引和 18 个资料文件。该构建名称沿用历史用语，不提供访问控制。解压后打开 `index.html`，无需本地服务器。
 - `company` 把样式、脚本、照片和双语名片内嵌进 `index.html`。这一个文件可单独使用。外部公告和二维码指向的网页需要联网。
-- `checkout` 生成六个相对路径文件，供维护者审查后更新根目录 `index.html` 和 `site/generated/`。这个版本复用仓库中的原始资料及图片，须在完整仓库中打开。
+- `checkout` 生成七个相对路径文件，供维护者审查后更新根目录 `index.html` 和 `site/generated/`。这个版本复用仓库中的原始资料及图片，须在完整仓库中打开。
 
 ## 更新公司内容
 
@@ -99,7 +122,7 @@ node site/tests/browser.cjs - .
 GitHub Pages 的源是 `company-home` 分支根目录。只同步 `production` 构建。发布前拉取最新远端提交，在独立工作树内核对变动，运行 `python -B site/tests/production.py <工作树目录>` 做逐文件比对，再以快进方式推送。请保留现有域名、验证文件和历史图片链接。发布异常时可在该分支回退本次发布提交并重新验证。研究原文、完整搜索索引、预览包、订单后台都不进入官网构建。
 
 - [中文首页](https://www.cdlishengmetal.com/)与[英文首页](https://www.cdlishengmetal.com/en/)直接提供正文。`/company/` 和旧名片的 `?lang=en` 链接继续可用。
-- [公开研究概览](https://www.cdlishengmetal.com/research.html)沿用原研究资源。离线资料包与网站发布清单分开维护。
+- [公开研究概览](https://www.cdlishengmetal.com/research.html)采用独立的双语研究模板，站点地图同时收录两个研究页和两份简报。离线资料包与网站发布清单分开维护。
 - [站点地图](https://www.cdlishengmetal.com/sitemap.xml)列出两个首页和五组双语产品指南。[抓取规则](https://www.cdlishengmetal.com/robots.txt)指向该地图。百度验证材料在 `site/domain/`，原样发布。
 - 发布后核对 Pages 构建提交、首页正文、旧链接和询价入口，再到[百度普通收录](https://ziyuan.baidu.com/linksubmit/index)按配额提交可直接访问的规范网址。提交与实际收录是两个状态。不要把平台的 API 凭据写入项目或网站。
 

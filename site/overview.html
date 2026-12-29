@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="以成都立圣建筑材料采购为线索，了解加拿大东部六省金属与幕墙企业的区域分布，以及工程承包与焊工准入的研究范围。">
+  <meta name="description" content="对比加拿大东部六省的建筑投资、中国原产与全球进口额及行业经营地点数。按十类产品筛选 400 份企业档案，查阅幕墙材料、工程准入手册和数据来源。">
   <meta name="theme-color" content="#102a46">
   <meta property="og:type" content="website">
   <meta property="og:title" content="中加金属研究 | 加拿大东部六省金属与幕墙市场研究">
-  <meta property="og:description" content="六省企业分布、产品对照与工程准入研究概览。">
+  <meta property="og:description" content="加拿大统计局 46 个月数据，18 类商品的进口对照，六省企业样本与工程准入研究。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
   <title>中加金属研究 · 加拿大东部六省金属与幕墙市场研究</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
@@ -20,17 +20,19 @@
 @ICONS@
 <header class="sitehead">
   <div class="wrap bar">
-    <a class="brand" href="#home"><img src="assets/brand.svg" width="43" height="43" alt=""><span>中加金属研究<small lang="en">CN–CA METAL RESEARCH</small></span></a>
+    <a class="brand" href="#home"><img src="assets/brand.svg" width="43" height="43" alt=""><span><b data-en="Metal Research">中加金属研究</b><small lang="en" data-en="CHINA · CANADA">CN–CA METAL RESEARCH</small></span></a>
     <nav id="primary" aria-label="主要导航" data-label="Main navigation">
-      <a href="#home" aria-current="location" data-en="Overview">研究概览</a>
+      <a href="#home" aria-current="location" data-en="Overview">概览</a>
+      <a href="#market" data-en="Market data">市场数据</a>
+      <a href="#match" data-en="Products">产品对照</a>
       <a href="#provinces" data-en="Provinces">六省分布</a>
       <a href="#facade" data-en="Façade">幕墙拆解</a>
       <a href="#journey" data-en="Guide">工程手册</a>
-      <a href="#terms" data-en="Terms">术语</a>
-      <a href="#members" data-en="Research files">研究资料</a>
+      <a href="#members" data-en="Resources">研究资料</a>
     </nav>
     <div class="tools">
-      <button class="language" type="button" id="lang" aria-label="Switch to English" data-label="切换至中文">@ICON_GLOBE@<span data-en="中">EN</span></button>
+      <button class="find-launch" type="button" id="open-finder" aria-haspopup="dialog" aria-label="搜索研究内容" data-label="Search research">@ICON_SEARCH@</button>
+      <button class="language" type="button" id="lang" aria-label="EN · Switch to English" data-label="中 · 切换至中文">@ICON_GLOBE@<span data-en="中">EN</span></button>
       <a class="corporate" href="company/" data-company><span data-en="Lisheng">立圣金属</span> @ICON_NE@</a>
       <button type="button" class="menu" id="menu" aria-expanded="false" aria-label="主菜单" data-label="Menu" aria-controls="primary">@ICON_MENU@</button>
     </div>
@@ -38,22 +40,22 @@
 </header>
 <main id="main">
   <section id="feature" aria-label="研究专题" data-label="Featured topics" aria-roledescription="轮播">
-    <h1 class="visually-hidden" data-en="China–Canada Metal Research">中加金属研究</h1>
+    <h1 class="visually-hidden" data-en="Metals and façades in Eastern Canada">加拿大东部六省金属与幕墙市场研究</h1>
     <div class="slides">
       <article class="page toronto" aria-labelledby="slide1">
         <div class="wrap cover">
-          <p class="tagline"><span data-en="Market research">市场调研</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
+          <p class="tagline"><span data-en="Market research">市场研究</span><i></i><time datetime="2026-12-29">2026.12.29</time></p>
           <h2 id="slide1"><span data-en="Metals and façades">加拿大东部六省</span><br><span data-en="in Eastern Canada">金属与幕墙市场研究</span></h2>
-          <p class="deck" data-en="A survey of six Canadian provinces, starting with the materials in a Chengdu construction tender.">从成都立圣的采购清单出发，了解加拿大东部六省<br class="wide">金属、玻璃幕墙与门窗企业的分布。</p>
+          <p class="deck" data-en="Compare building investment and imports across six provinces. Explore 400 profiles by product, from glass to finished windows.">从建筑投资和中加贸易看六省市场，<br class="wide">按幕墙、门窗和金属材料对照 400 份企业档案。</p>
           <div class="buttons">
-            <a class="btn strong" href="#provinces"><span data-en="Explore the map">查看六省分布</span>@ICON_ARR@</a>
-            <a class="btn glass" href="#calls">@ICON_GLOBE@<span data-en="Time to call">中加电话时间</span></a>
+            <a class="btn strong" href="#market"><span data-en="Market data">对比六省市场</span>@ICON_ARR@</a>
+            <a class="btn glass" href="#match"><span data-en="Match products">查产品覆盖</span>@ICON_ARR@</a>
           </div>
         </div>
       </article>
       <article class="page profiles" aria-labelledby="slide2" hidden>
         <div class="wrap cover">
-          <p class="tagline"><span data-en="Procurement">采购研究</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
+          <p class="tagline"><span data-en="Procurement">材料采购</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
           <h2 id="slide2"><span data-en="From specifications">建筑材料采购</span><br><span data-en="to suppliers">与供应商对照</span></h2>
           <p class="deck" data-en="Compare what suppliers offer, from individual aluminium profiles and glazing to complete window systems.">一份幕墙门窗采购清单，涉及钢材、铝材与玻璃。<br class="wide">按产品和工序，区分材料商、加工方与系统供应商。</p>
           <div class="buttons">
@@ -75,6 +77,7 @@
       </article>
     </div>
     <div class="wrap switchbar">
+@TOPICS@
       <div class="switch" role="group" aria-label="切换专题" data-label="Change featured topic">
         <span class="paging"><b id="position">01</b><i></i>03</span>
         <button type="button" id="previous" aria-label="上一个专题" data-label="Previous topic">@ICON_PREV@</button>
@@ -91,6 +94,8 @@
       <button type="button" data-fact="sources" aria-haspopup="dialog"><span><b>@REFERENCES@</b><span data-en="Source entries">来源索引条目</span></span></button>
     </div>
   </nav>
+@MARKET@
+@MATCH@
   <section id="provinces" class="chapter territory"><div class="wrap">
     <div class="heading">
       <h2 data-en="Profiles by province">六省企业分布</h2>
@@ -158,25 +163,40 @@
   </div></section>
   <section class="access" id="members"><div class="wrap">
     <h2><span data-en="Research files">研究资料</span></h2>
-    <p data-en="The full report, company directory and checklists are in the GitHub repository. Check the source and reuse notes before sharing.">完整报告、企业名录和核查清单收录在 GitHub 仓库中。使用或转发前请查阅原始来源和再利用说明。</p>
-    <a class="btn" href="@REPO@" target="_blank" rel="noreferrer noopener"><span data-en="Open repository">查看研究仓库</span>@ICON_NE@</a>
+    <p data-en="For individual profiles, extract the full ZIP and open index.html in Chrome or Edge. Look for Product coverage to reproduce your selection. The full survey and guide are in Chinese.">查看企业名称和逐项依据，请解压完整资料包，用 Chrome 或 Edge 打开根目录的 index.html，在“产品对照”重选条件。原报告和工程手册为中文。</p>
+    <div class="resource-links">
+      <a id="repo-link" href="@REPO@" target="_blank" rel="noreferrer noopener"><span data-en="View repository">查看研究仓库</span>@ICON_NE@</a>
+      <a class="brief-pdf" href="@REPO@/tree/main/research/eastern-markets-20261229/pdf" target="_blank" rel="noopener noreferrer"><span data-en="Briefs in PDF">双语简报 PDF</span>@ICON_NE@</a>
+      <a class="btn" href="@REPO@/archive/refs/heads/main.zip" rel="noreferrer noopener"><span data-en="Full ZIP">下载完整资料包</span>@ICON_DOWNLOAD@</a>
+    </div>
     <div id="member-files"></div>
   </div></section>
 </main>
 <footer>
   <div class="wrap base">
-    <p><b>中加金属研究</b><span data-en="Chengdu · Eastern Canada">成都 · 加拿大东部六省</span></p>
+    <p><b data-en="China–Canada Metal Research">中加金属研究</b><span data-en="Chengdu · Eastern Canada">成都 · 加拿大东部六省</span></p>
     <a href="company/" data-company><span data-en="Lisheng Metal">立圣金属</span> @ICON_NE@</a>
     <a href="#home"><span data-en="Back to top">回到顶部</span> @ICON_UP@</a>
   </div>
-  <div class="wrap disclaimer" data-en="Research snapshot · 27 Dec 2026 UTC. Source counts are index entries across both studies. Featured illustrations are AI-generated.">资料基准日为 2026 年 12 月 27 日 UTC。来源数为两套资料的索引条目合计，可能含同一机构的不同入口。专题封面为 AI 示意图。</div>
+  <div class="wrap disclaimer" data-en="Market data compiled 29 Dec 2026. The 27 Dec survey and guide have separate source indexes. Their combined count excludes the new statistical series. Cover illustrations are AI-generated.">市场数据整理于 2026 年 12 月 29 日。企业调查与工程手册基准日为 12 月 27 日，来源数仅合计这两套索引，另列的统计表不计入。封面为 AI 示意图。</div>
 </footer>
+<dialog id="finder" aria-labelledby="find-title">
+  <div class="find-top">
+    <h2 class="visually-hidden" id="find-title" data-en="Research search">研究内容搜索</h2>
+    @ICON_SEARCH@
+    <input type="search" id="find-input" autocomplete="off" maxlength="80" aria-label="搜索省份、产品、商品编码或术语" data-label="Find a province, product, code or term" autofocus>
+    <button type="button" class="close" id="find-close" aria-label="关闭搜索" data-label="Close search">@ICON_CLOSE@</button>
+  </div>
+  <p id="find-summary" role="status"></p>
+  <div id="find-results"></div>
+</dialog>
 <dialog id="fact" aria-labelledby="fact-title">
   <div class="fact-head"><h2 id="fact-title"></h2><button type="button" class="close" data-close aria-label="关闭" data-label="Close">@ICON_CLOSE@</button></div>
   <div id="fact-body"></div>
 </dialog>
 <script type="application/json" id="regional-data">@REGIONS@</script>
 <script type="application/json" id="insight-data">@INSIGHTS@</script>
+<script type="application/json" id="market-data">@MARKET_DATA@</script>
 <script src="assets/portal.js"></script>
 </body>
 </html>

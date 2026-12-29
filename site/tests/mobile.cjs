@@ -8,6 +8,7 @@ const { extname, resolve, sep } = require('node:path');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const directory = process.argv[2];
+const research = process.argv[3] === '--research';
 if (!directory) throw Error('Pass the production build directory');
 const base = resolve(directory);
 const types = {
@@ -95,7 +96,7 @@ async function visit(browser, url) {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
-    const url = 'http://127.0.0.1:' + server.address().port + '/';
+    const url = 'http://127.0.0.1:' + server.address().port + (research?'/research.html':'/');
     const runs = [];
     for (let i = 0; i < 3; i++) runs.push(await visit(browser, url));
     const median = key => runs.map(row => row[key]).sort((a, b) => a - b)[1];

@@ -11,6 +11,8 @@
   const dialog=$('lookup'),query=$('query'),out=$('results'),status=$('search-status');
   const categories=['全部','企业','研究','手册','检查项','来源'];
   const shortcuts=[
+    ['研究','六省市场简报','按建筑用途、进口商品与行业核查原值','market-brief.html'],
+    ['研究','组合筛选与采购拆分','按十项产品查看资料覆盖范围','index.html#match'],
     ['企业','六省企业名录','按省份、业务和证据状态筛选','research/index.html#directory'],
     ['研究','七类材料对照','西江河采购需求与六省产品资料','research/index.html#mapping-3'],
     ['手册','焊工资格与经验认定','工程手册 · 第 10 章','guide/index.html#c10'],

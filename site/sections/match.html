@@ -1,0 +1,65 @@
+  <section id="match" class="chapter" aria-labelledby="match-title">
+    <div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="match-title" data-en="Product coverage">哪些产品能配套</h2>
+          <p data-en="Choose products to find profiles that document them together. Each column covers one province.">勾选多项，查看同一份档案能覆盖哪些产品。表格按省列出每项的档案数。</p>
+        </div>
+        <div class="research-actions">
+          <button type="button" id="match-share"><svg class="ic" aria-hidden="true"><use href="#link-icon"/></svg><span data-en="Copy filter link">复制筛选链接</span></button>
+          <button type="button" id="match-export"><svg class="ic" aria-hidden="true"><use href="#download"/></svg><span data-en="Export table">导出对照表</span></button>
+        </div>
+      </div>
+      <div class="match-tools">
+        <label><span data-en="Preset">常用组合</span><select id="match-kit">
+          <option value="system" data-en="Curtain walls + windows &amp; doors">幕墙 + 铝门窗</option>
+          <option value="steel" data-en="Plates + steel tubes">钢板件 + 钢矩管</option>
+          <option value="glass" data-en="Glass + aluminium extrusions">安全玻璃 + 铝型材</option>
+          <option value="door" data-en="Entrance doors + windows">地弹门 + 铝门窗</option>
+          <option value="tender" data-en="All seven tender items">采购单全部七项</option>
+          <option value="custom" data-en="Custom selection">自选产品</option>
+        </select></label>
+        <label><span data-en="Evidence">证据范围</span><select id="match-depth">
+          <option value="direct" data-en="Similar products only">仅同类产品</option>
+          <option value="related" data-en="Include partial matches">包含部分相关</option>
+        </select></label>
+        <label><span data-en="Condition">匹配方式</span><select id="match-rule">
+          <option value="all" data-en="All selected products">同时满足全部</option>
+          <option value="any" data-en="Any selected product">符合其中任一项</option>
+        </select></label>
+        <label><span data-en="Primary sector">主营方向</span><select id="match-sector"><option value="" data-en="All sectors">全部业务方向</option></select></label>
+      </div>
+      <p id="match-message" class="research-message" role="status"></p>
+      <div class="match-content">
+        <div class="matrix-frame">
+          <table id="product-matrix">
+            <caption class="visually-hidden" data-en="Number of profiles for each product and province">每种产品在各省有资料的档案数</caption>
+            <thead></thead><tbody></tbody><tfoot></tfoot>
+          </table>
+          <p class="note matrix-key"><span aria-hidden="true"></span><span data-en="Darker cells mean more profiles. The bottom row counts matching profiles once per province.">色块越深，单项档案越多。末行按组合计算，每省每份档案只计一次。</span></p>
+        </div>
+        <section class="match-result" aria-labelledby="match-result-title">
+          <div class="result-top"><h3 id="match-result-title" data-en="Matching profiles">匹配结果</h3><button type="button" id="match-reset" data-en="Reset">重置</button></div>
+          <div id="match-outcome" role="status"></div>
+          <div id="match-next"></div>
+        </section>
+      </div>
+      <details class="research-detail" id="pack">
+        <summary><span data-en="How many profiles would cover the selected products?">如果拆开采购，最少要看几份档案？</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div class="pack-layout">
+          <div>
+            <label><span data-en="Search area">采购范围</span><select id="pack-area"></select></label>
+            <p data-en="Uses only direct matches for the checked products in the selected sector. Each provincial profile counts once. This calculation is independent of the related and any-product options above.">沿用已勾选的产品与主营方向，只按同类资料计算。每份分省档案算一次，不采用上方的部分相关或任一项条件。</p>
+          </div>
+          <div id="pack-results" aria-live="polite"></div>
+        </div>
+        <p data-en="One minimum combination is shown where possible. Counts beside each group include all profiles documenting that group. This is an evidence exercise. It cannot confirm a single contracting party, technical compatibility, capacity, price or a joint bid.">有多种最小组合时只列一种，各组旁的数字是覆盖该组的全部档案数。这里计算的是资料覆盖，不能认定签约主体、技术兼容性、产能、价格或联合投标关系。</p>
+      </details>
+      <details class="research-detail" id="match-method">
+        <summary><span data-en="What counts as a match?">如何判断同类与部分相关</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <p data-en="The 27 Dec 2026 survey contains 400 provincial profiles across 357 business groups. A group can appear in several provinces. Evidence describes products or services and does not establish local manufacturing, verified supply, price, certification or a relationship with Lisheng.">2026 年 12 月 27 日调查收录 400 条分省档案，涉及 357 个经营组合。同一组合可以跨省出现。资料只能说明公开列示的产品或服务，不能证明本地生产、实际供货、报价、认证或与立圣存在合作。</p>
+        <p data-en="A similar match needs an explicit product or process. A partial match covers related parts, services or a broader category. A blank finding is inconclusive. The tender includes M1 to M7. CW is a system, W and T refer to other projects.">同类要求明确提及该产品或相应工序。部分相关包括配件、相关服务或更宽泛的品类。未找到正向资料时，仍需另行核实。采购七项仅含 M1 至 M7，CW 为幕墙系统，W 和 T 来自其他项目。</p>
+        <div id="match-definitions"></div>
+      </details>
+    </div>
+  </section>

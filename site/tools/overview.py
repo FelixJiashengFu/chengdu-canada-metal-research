@@ -3,6 +3,8 @@ from html import escape
 from hashlib import sha256
 import json
 import re
+from .markets import assets, market_sections
+from .brief import brief
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
 from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, LEGACY_PHOTOS, without_references
@@ -14,7 +16,7 @@ COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(nam
                  # Preserve old photo links already shared with customers.
                  *(f'assets/station/{name}.webp' for name in LEGACY_PHOTOS if name!='canopy'))
 PUBLIC_PATHS = frozenset({
-    '.nojekyll','index.html','assets/portal.js','assets/portal.css','assets/brand.svg',
+    '.nojekyll','index.html','market-brief.html','market-brief-en.html','assets/portal.js','assets/portal.css','assets/brand.svg',
     'assets/toronto.webp','assets/profiles.webp','assets/welding.webp',
     'company/index.html',*('company/'+name for name in COMPANY_FILES),
 })
@@ -77,6 +79,9 @@ def validate_public(out, *, production=False):
         # CSV is a locally generated customer request, never an uploaded research file.
         if name in ('company/inquiry.js','company/website.js'):
             body=re.sub(r"name\(\)\s*\+\s*'\.csv'", "name()+'.export'", body)
+        if name=='assets/portal.js':
+            # Only the local export filename may mention CSV. Never publish a raw CSV asset.
+            body=body.replace("a.download = name + '.csv';", "a.download = name + '.export';")
         if name in ('company/notes.js','company/website.js'):body=without_references(body)
         if forbidden.search(body):
             raise ValueError('Unexpected reference in public page: '+name)
@@ -88,7 +93,7 @@ def public_site(out):
     stats=region_stats(data)
     checks=csv_rows(GUIDE/'data/checklist.csv')
     args={
-        **sections(),
+        **sections(), **market_sections(data),
         'INSIGHTS':encoded(insights(data,checks,sorted((GUIDE/'chapters').glob('*.md')))),
         'ICONS':read(SITE/'icons.svg'),'DATE':data['date'],'DISPLAY_DATE':data['date'].replace('-','.'),
         'REPO':REPO,'MAP':public_map(),'BARS':public_bars(stats,data),'REGIONS':encoded(stats),
@@ -100,12 +105,16 @@ def public_site(out):
         key=match[1]
         return icon(key[5:].lower()) if key.startswith('ICON_') else str(args[key])
     out['index.html']=re.sub(r'@([A-Z_]+)@',expand,read(SITE/'overview.html'))
+    out['market-brief.html']=brief(edition='public')
+    out['market-brief-en.html']=brief(True, edition='public')
     common=read(SITE/'portal.css')
     # The public overview has no private library, report, or search dialogs.
     shared=common[:common.index('.procurement{grid-template-columns:')]+common[common.index('footer{background:'):]
     responsive=read(SITE/'responsive.css')
     out['assets/portal.css']=shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')+'\n'+read(SITE/'explore.css')
     out['assets/portal.js']='\n'.join(read(SITE/name) for name in ('feature.js','public.js','explore-data.js','explore.js'))
+    for ext in ('css', 'js'):
+        out['assets/portal.'+ext] += assets(ext, public=True)
     for name in COMPANY_FILES:
         path=COMPANY/name
         out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png')) else read(path)

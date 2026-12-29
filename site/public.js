@@ -7,10 +7,13 @@
   const bars=all('.region-link');
   const regions=all('.region,.region-link');
   const names=Object.fromEntries(bars.map(b=>[b.dataset.prov,[b.querySelector('strong').textContent,b.dataset.english]]));
-  const words=all('[data-en]').map(node=>[node,Array.from(node.childNodes),node.dataset.en]);
-  const labels=all('[data-label]').map(node=>[node,node.getAttribute('aria-label'),node.dataset.label]);
-  const zhTitle=document.title;
-  let en=new URLSearchParams(location.search).get('lang')==='en';
+  const words=all('[data-en]').map(node=>[node,node.hasAttribute('data-zh-en')?[document.createTextNode(node.dataset.zhEn)]:Array.from(node.childNodes),node.dataset.en]);
+  const labels=all('[data-label]').map(node=>[node,node.dataset.zhLabel||node.getAttribute('aria-label'),node.dataset.label]);
+  const zhTitle='中加金属研究 · 加拿大东部六省金属与幕墙市场研究';
+  const live=document.body.hasAttribute('data-live');
+  const initialEn=document.documentElement.lang==='en';
+  const requested=new URLSearchParams(location.search).get('lang');
+  let en=requested ? requested==='en':initialEn;
   let selected='';
   const t=(zh,english)=>en?english:zh;
   const name=key=>t(...names[key]);
@@ -48,8 +51,9 @@
       const color=!n?'#d4dee6':ratio>=.8?'#123655':ratio>=.45?'#275c82':ratio>=.2?'#5486a9':ratio>=.15?'#73a7c7':ratio>=.1?'#8cb8cf':'#b1ccde';
       const desc=name(p)+t(' · '+n+' 条分省记录，查看业务构成',' · '+n+' profiles, view sector mix');
       el.setAttribute('aria-expanded',String(p===selected));
-      el.setAttribute('aria-label',desc);
+      el.setAttribute('aria-description',desc);
       if(el.classList.contains('region-link')){
+        el.removeAttribute('aria-label');
         el.querySelector('strong').textContent=name(p);
         el.querySelector('b').textContent=n;
         el.style.setProperty('--width',100*ratio+'%');
@@ -61,6 +65,8 @@
         text.firstChild.data=en?({NL:'NL',PE:'PEI',NB:'New Brunswick',NS:'Nova Scotia'}[p]||name(p)):name(p);
         el.querySelector('.areaN').firstChild.data=n;
         el.querySelector('.areaP').textContent=en?'':'　'+p;
+        el.removeAttribute('aria-label');
+        el.querySelector('title').textContent=[text.firstChild.data,n,en?'':p].join(' ').trim();
         if(['ON','QC'].includes(p))text.setAttribute('fill',ratio>=.45?'#fff':'#102a46');
       }
     }
@@ -106,9 +112,14 @@
     for(const [node,zh,english] of labels)node.setAttribute('aria-label',t(zh,english));
     $('feature').setAttribute('aria-roledescription',t('轮播','carousel'));
     for(const link of all('[data-company]')){
-      const href=link.getAttribute('href');
       const page=location.protocol==='file:'?'company/index.html':'company/';
-      link.setAttribute('href',page+(en?'?lang=en':'')+link.hash);
+      const href=live ? (location.protocol==='file:'?(initialEn?'../':'')+(en?'en/index.html':'index.html'):(en?'/en/':'/'))
+                     :page+(en?'?lang=en':'');
+      link.setAttribute('href',href+link.hash);
+    }
+    for(const link of all('[data-brief]')){
+      const prefix=live?(location.protocol==='file:'?(initialEn?'../':''):'/'):'';
+      link.href=prefix+(live && en?'en/':'')+(en&&!live?'market-brief-en.html':'market-brief.html')+link.hash;
     }
     update();
     window.dispatchEvent(new Event('site-language'));
@@ -116,7 +127,9 @@
   $('lang').onclick=()=>{
     en=!en;language();
     const next=new URL(location.href);
-    if(en)next.searchParams.set('lang','en');else next.searchParams.delete('lang');
+    if(live&&location.protocol!=='file:'){
+      next.pathname=en?'/en/research.html':'/research.html';next.searchParams.delete('lang');
+    }else if(en!==initialEn)next.searchParams.set('lang',en?'en':'zh');else next.searchParams.delete('lang');
     try{history.replaceState(null,'',next);}catch{ /* Local file viewers may block address updates. */ }
   };
   // Other sections can point at a province or a sector on the map.

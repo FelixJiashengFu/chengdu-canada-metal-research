@@ -20,9 +20,11 @@
   <div class="wrap bar">
     <a class="brand" href="#home"><img width="46" height="46" src="assets/brand.svg" alt=""><span>中加金属研究<small lang="en">CN–CA METAL RESEARCH</small></span></a>
     <nav id="primary" aria-label="主要导航">
-      <a href="#home" aria-current="location">研究概览</a>
+      <a href="#home" aria-current="location">概览</a>
+      <a href="#market">市场数据</a>
+      <a href="#match">产品对照</a>
       <a href="#provinces">六省企业</a>
-      <a href="#procurement">采购对照</a>
+      <a href="#procurement">采购证据</a>
       <a href="#facade">幕墙拆解</a>
       <a href="#handbook">工程手册</a>
       <a href="#library">资料下载</a>
@@ -40,18 +42,18 @@
     <div class="slides">
       <article class="page active toronto" aria-labelledby="slide1">
         <div class="wrap cover">
-          <p class="tagline"><span>市场调研</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
+          <p class="tagline"><span>市场研究</span><i></i><time datetime="2026-12-29">2026.12.29</time></p>
           <h2 id="slide1">加拿大东部六省<br>金属与幕墙市场研究</h2>
-          <p class="deck">以成都立圣的采购清单为起点，查找六省同类企业，<br class="wide">对照产品范围、供应角色与工程准入条件。</p>
+          <p class="deck">从建筑投资和中加贸易看六省市场，<br class="wide">按产品组合筛选企业，逐项核对供应范围和依据。</p>
           <div class="buttons">
             <a class="btn strong" href="research/index.html#directory">查阅企业名录 @ICON_ARR@</a>
-            <a class="btn glass" href="research/index.html">@ICON_BOOK@ 阅读研究报告</a>
+            <a class="btn glass" href="#market">对比六省市场 @ICON_ARR@</a>
           </div>
         </div>
       </article>
       <article class="page profiles" aria-labelledby="slide2" hidden>
         <div class="wrap cover">
-          <p class="tagline"><span>采购调查</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
+          <p class="tagline"><span>材料采购</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
           <h2 id="slide2">成都立圣<br>采购与材料对照</h2>
           <p class="deck">查阅西江河项目的七项材料需求，区分成交与评审推荐，<br class="wide">按材料筛选有同类产品记录的企业。</p>
           <div class="buttons">
@@ -73,6 +75,7 @@
       </article>
     </div>
     <div class="wrap switchbar">
+@TOPICS@
       <div class="switch" role="group" aria-label="切换专题">
         <span class="paging"><b id="position">01</b><i></i>03</span>
         <button type="button" id="previous" aria-label="上一个专题">@ICON_PREV@</button>
@@ -89,6 +92,8 @@
       <a href="#references"><span><b>@REFERENCES@</b>来源索引条目</span></a>
     </div>
   </nav>
+@MARKET@
+@MATCH@
   <section id="provinces" class="wrap chapter territory" aria-labelledby="regions-heading">
     <div class="heading">
       <h2 id="regions-heading">六省企业分布</h2>
@@ -236,6 +241,7 @@
 </dialog>
 <script id="regional-data" type="application/json">@REGIONS@</script>
 <script id="insight-data" type="application/json">@INSIGHTS@</script>
+<script id="market-data" type="application/json">@MARKET_DATA@</script>
 <script id="peek-data" type="application/json">@PEEK@</script>
 <script src="assets/portal.js"></script>
 <script src="assets/search-index.js" defer></script>

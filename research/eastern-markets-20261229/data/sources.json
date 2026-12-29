@@ -1,0 +1,276 @@
+{
+  "asOf": "2026-12-29",
+  "months": [
+    "2023-01",
+    "2023-02",
+    "2023-03",
+    "2023-04",
+    "2023-05",
+    "2023-06",
+    "2023-07",
+    "2023-08",
+    "2023-09",
+    "2023-10",
+    "2023-11",
+    "2023-12",
+    "2024-01",
+    "2024-02",
+    "2024-03",
+    "2024-04",
+    "2024-05",
+    "2024-06",
+    "2024-07",
+    "2024-08",
+    "2024-09",
+    "2024-10",
+    "2024-11",
+    "2024-12",
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10"
+  ],
+  "geographies": {
+    "ON": "Ontario",
+    "QC": "Quebec",
+    "NS": "Nova Scotia",
+    "NB": "New Brunswick",
+    "NL": "Newfoundland and Labrador",
+    "PE": "Prince Edward Island",
+    "CA": "Canada"
+  },
+  "structures": {
+    "nonres": [
+      "非住宅合计",
+      "Total non-residential"
+    ],
+    "commercial": [
+      "商业建筑",
+      "Total commercial"
+    ],
+    "industrial": [
+      "工业建筑",
+      "Total industrial"
+    ],
+    "public": [
+      "机构与政府建筑",
+      "Total institutional and governmental"
+    ],
+    "res": [
+      "住宅合计",
+      "Total residential"
+    ],
+    "all": [
+      "住宅及非住宅合计",
+      "Total residential and non-residential"
+    ],
+    "multi": [
+      "多户住宅",
+      "Multiple dwelling building total"
+    ],
+    "office": [
+      "办公楼",
+      "Office buildings"
+    ],
+    "warehouse": [
+      "仓库",
+      "Warehouses"
+    ],
+    "plant": [
+      "工厂",
+      "Factories, plants"
+    ],
+    "school": [
+      "学校与教育设施",
+      "Schools, education"
+    ],
+    "health": [
+      "医疗设施与医院",
+      "Medical, hospital"
+    ]
+  },
+  "industries": {
+    "332321": [
+      "金属门窗制造",
+      "Metal window and door manufacturing"
+    ],
+    "238150": [
+      "玻璃及安装承包",
+      "Glass and glazing contractors"
+    ],
+    "332329": [
+      "其他装饰与建筑金属制品制造",
+      "Other ornamental and architectural metal product manufacturing"
+    ],
+    "238120": [
+      "钢结构与预制混凝土承包",
+      "Structural steel and precast concrete contractors"
+    ],
+    "327215": [
+      "外购玻璃再加工",
+      "Glass product manufacturing from purchased glass"
+    ],
+    "331317": [
+      "铝压延、拉拔、挤压与合金加工",
+      "Aluminum rolling, drawing, extruding and alloying"
+    ],
+    "332311": [
+      "预制金属建筑及部件制造",
+      "Prefabricated metal building and component manufacturing"
+    ],
+    "332319": [
+      "其他板金与结构制品制造",
+      "Other plate work and fabricated structural product manufacturing"
+    ],
+    "332619": [
+      "其他金属丝制品制造",
+      "Other fabricated wire product manufacturing"
+    ],
+    "327214": [
+      "玻璃制造",
+      "Glass manufacturing"
+    ],
+    "236220": [
+      "商业与机构建筑施工",
+      "Commercial and institutional building construction"
+    ],
+    "236210": [
+      "工业建筑及构筑物施工",
+      "Industrial building and structure construction"
+    ]
+  },
+  "employeeBands": [
+    "Total, with employees",
+    "1 to 4 employees",
+    "5 to 9 employees",
+    "10 to 19 employees",
+    "20 to 49 employees",
+    "50 to 99 employees",
+    "100 to 199 employees",
+    "200 to 499 employees",
+    "500 plus employees"
+  ],
+  "products": {
+    "761010": [
+      "铝制门窗、框架及门槛",
+      "Aluminium doors, windows, frames & thresholds"
+    ],
+    "761090": [
+      "其他铝结构及部件",
+      "Other aluminium structures & parts"
+    ],
+    "760421": [
+      "铝合金空心型材",
+      "Hollow aluminium alloy profiles"
+    ],
+    "760429": [
+      "其他铝合金棒、杆及型材",
+      "Other aluminium alloy bars, rods & profiles"
+    ],
+    "760612": [
+      "矩形铝合金板片带，厚度超过 0.2 mm",
+      "Rectangular aluminium alloy sheet, plate & strip over 0.2 mm"
+    ],
+    "700719": [
+      "其他钢化安全玻璃",
+      "Other tempered safety glass"
+    ],
+    "700729": [
+      "其他夹层安全玻璃",
+      "Other laminated safety glass"
+    ],
+    "700800": [
+      "多层中空玻璃单元",
+      "Insulating glass units"
+    ],
+    "730661": [
+      "焊接方形或矩形钢铁管及空心型材",
+      "Welded square or rectangular iron or steel hollow sections"
+    ],
+    "730890": [
+      "其他钢铁结构及部件",
+      "Other iron or steel structures & parts"
+    ],
+    "830241": [
+      "建筑用贱金属配件",
+      "Base metal fittings for buildings"
+    ],
+    "830260": [
+      "贱金属自动闭门器",
+      "Base metal automatic door closers"
+    ],
+    "731420": [
+      "特定规格焊接钢铁丝网栅",
+      "Heavy welded iron or steel mesh"
+    ],
+    "731431": [
+      "镀锌焊接钢铁丝网栅",
+      "Zinc-coated welded iron or steel mesh"
+    ],
+    "731439": [
+      "其他焊接钢铁丝网栅",
+      "Other welded iron or steel mesh"
+    ],
+    "731441": [
+      "其他镀锌钢铁丝网栅",
+      "Other zinc-coated iron or steel mesh"
+    ],
+    "731442": [
+      "塑料涂覆钢铁丝网栅",
+      "Plastic-coated iron or steel mesh"
+    ],
+    "731449": [
+      "其他钢铁丝网栅",
+      "Other iron or steel mesh"
+    ]
+  },
+  "inventory": {
+    "investment": 7728,
+    "imports": 7209,
+    "locations": 463
+  },
+  "inputs": {
+    "inv": {
+      "url": "https://www150.statcan.gc.ca/n1/tbl/csv/34100293-eng.zip",
+      "sha256": "c9f53967330f836a48aefbd37c665dce7cc421c5aac1160c58142ff99e279a2a"
+    },
+    "biz": {
+      "url": "https://www150.statcan.gc.ca/n1/tbl/csv/33101174-eng.zip",
+      "sha256": "1243e3524c19ba37603a9c06933ceac61040f3734bef882f33736e386824ff59"
+    },
+    "trade-2023": {
+      "url": "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Imp_2023.zip",
+      "sha256": "512d82ed29ebc5fe0dfd0ed643a2366cb805e2dbd2cfd0035e7011ce55777bd1"
+    },
+    "trade-2024": {
+      "url": "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Imp_2024.zip",
+      "sha256": "3f1dfb08f58cb20403bcfe9c876dfe60ca1a199741a8b5290d86ffd0ef36cbed"
+    },
+    "trade-2025": {
+      "url": "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Imp_2025.zip",
+      "sha256": "b4e36e0cfd5e8a3927cf76a7a16fc820dd599320757f134891c7494990f6f777"
+    },
+    "trade-2026": {
+      "url": "https://www150.statcan.gc.ca/n1/pub/71-607-x/2021004/zip/CIMT-CICM_Imp_2026.zip",
+      "sha256": "b1e0b69a8389d5bc8609d89215ae719de538aa6ce1051cb8c328f2903639cb64"
+    }
+  }
+}
