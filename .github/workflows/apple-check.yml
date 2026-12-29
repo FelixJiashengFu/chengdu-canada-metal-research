@@ -1,0 +1,26 @@
+name: Lisheng iOS verification
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  xcode:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: orders/apple
+      - name: Compile for iOS and test iPhone and iPad
+        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng"
+      - name: Retain simulator screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lisheng-simulator
+          path: ${{ runner.temp }}/lisheng/Results/
+          retention-days: 7
+          if-no-files-found: warn

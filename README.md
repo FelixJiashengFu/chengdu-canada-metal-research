@@ -88,6 +88,7 @@
 - **询价**　选好规格后加入[工程询价清单](https://www.cdlishengmetal.com/#inquiry)。在线提交后保留回执编号。微信询价需自行核对并发送。离线版可编辑、下载和打印。
 - **跟进**　授权人员登录[业务系统](https://lisheng-rfq.molastria.workers.dev/admin/)处理询价、报价和收款。[查看演示和操作说明](orders/README.md)。
 - **手机办公**　[扫码安装立圣业务系统](orders/APP.md)或[打开考勤打卡](https://lisheng-rfq.molastria.workers.dev/admin/#/attendance)。负责人可在门店或工地设置打卡范围，给员工开通仅限考勤的账号。
+- **苹果原生版**　[打开 iPhone 与 iPad 内测工程](orders/apple/README.md)。用虚构数据试用负责人工作台、询价转单、报价、收款和员工打卡。TestFlight 尚未分发。
 
 ## 04　做项目
 
