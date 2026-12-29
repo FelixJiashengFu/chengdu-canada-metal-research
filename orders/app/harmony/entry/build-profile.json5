@@ -1,0 +1,9 @@
+{
+  "apiType": "stageMode",
+  "buildOption": {},
+  // Sharing needs a Huawei kit that the public SDK does not contain, so it exists twice.
+  "targets": [
+    { "name": "default", "source": { "sourceRoots": ["./src/default"] } },
+    { "name": "harmonyos", "source": { "sourceRoots": ["./src/harmonyos"] } }
+  ]
+}

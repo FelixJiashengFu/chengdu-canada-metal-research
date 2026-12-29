@@ -1,0 +1,11 @@
+{
+  "app": {
+    // Fixed for good once the app is filed and listed. The filing and the store refer to it.
+    "bundleName": "com.cdlishengmetal.app",
+    "vendor": "成都立圣金属结构有限公司",
+    "versionCode": 1000000,
+    "versionName": "1.0.0",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}
