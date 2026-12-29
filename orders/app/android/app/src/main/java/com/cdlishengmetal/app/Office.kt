@@ -56,15 +56,16 @@ class Office(private val activity: MainActivity, private val model: AppModel) {
     fun show(path: String) {
         val shown = view
         if (shown != null && ready && !failed) {
-            shown.evaluateJavascript("dispatchEvent(new CustomEvent('lisheng:go',{detail:${JSONObject.quote(path)}}))", null)
+            shown.evaluateJavascript("LishengApp.go(${JSONObject.quote(path)})", null)
         } else {
-            failed = false
+            // A failed document would treat the new address as a jump within itself and load nothing.
+            if (failed) close()
             ready = false
-            (shown ?: create()).loadUrl("${Api.origin}/admin/#/$path")
+            (view ?: create()).loadUrl("${Api.origin}/admin/#/$path")
         }
     }
 
-    fun back() { view?.goBack() }
+    fun back() { view?.evaluateJavascript("LishengApp.back()", null) }
 
     fun retry() {
         close()
@@ -106,7 +107,7 @@ class Office(private val activity: MainActivity, private val model: AppModel) {
 
     private fun receive(message: JSONObject) {
         when (message.getString("type")) {
-            "section" -> { section = message.getString("name"); ready = true }
+            "section" -> { section = message.getString("name"); canGoBack = message.getBoolean("back"); ready = true }
             "signin" -> model.expired()
             "offline" -> failed = true
             "file" -> save(message)
@@ -159,8 +160,6 @@ class Office(private val activity: MainActivity, private val model: AppModel) {
             if (request.isForMainFrame && address.scheme in setOf("https", "tel", "mailto")) leaveFor(address)
             return true
         }
-
-        override fun doUpdateVisitedHistory(page: WebView, url: String?, reload: Boolean) { canGoBack = page.canGoBack() }
 
         override fun onReceivedError(page: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (request.isForMainFrame) failed = true

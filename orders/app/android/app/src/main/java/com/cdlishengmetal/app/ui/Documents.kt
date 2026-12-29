@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.cdlishengmetal.app.R
 
-/** The files come from orders/app/legal, which also feeds the public pages the app stores link to. */
+/** The files come from orders/app/legal, shared with the HarmonyOS app. */
 enum class Document(val title: String, val file: String) { 
     PRIVACY("隐私政策", "privacy.md"), TERMS("用户协议", "terms.md"),
     COLLECTED("已收集个人信息清单", "collected.md"), SHARED("第三方共享清单", "shared.md"),

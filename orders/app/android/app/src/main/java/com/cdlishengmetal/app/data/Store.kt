@@ -47,10 +47,10 @@ class Store(context: Context) {
         get() = saved.getBoolean("workNotices", false)
         set(value) = saved.edit { putBoolean("workNotices", value) }
 
-    /** What the last check saw, so that each change is announced once. */
-    var seenEnquiries: Int
-        get() = saved.getInt("seenEnquiries", 0)
-        set(value) = saved.edit { putInt("seenEnquiries", value) }
+    /** The newest enquiry already announced. */
+    var seenEnquiry: Long
+        get() = saved.getLong("seenEnquiry", 0)
+        set(value) = saved.edit { putLong("seenEnquiry", value) }
     var remindedOn: String
         get() = saved.getString("remindedOn", "").orEmpty()
         set(value) = saved.edit { putString("remindedOn", value) }
@@ -74,6 +74,6 @@ class Store(context: Context) {
 
     /** Consent and reminders belong to the person who gave them. */
     fun forgetPerson() = saved.edit {
-        for (key in listOf("person", "locationConsent", "workNotices", "seenEnquiries", "remindedOn", "expiryTold", "clockIn", "clockOut", "workdays")) remove(key)
+        for (key in listOf("person", "locationConsent", "workNotices", "seenEnquiry", "remindedOn", "expiryTold", "clockIn", "clockOut", "workdays")) remove(key)
     }
 }

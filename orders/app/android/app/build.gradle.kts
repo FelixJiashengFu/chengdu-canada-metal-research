@@ -3,7 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-fun setting(name: String) = providers.gradleProperty("lisheng.$name").get()
+// Gradle reads gradle.properties as Latin-1, which would garble Chinese values.
+fun setting(name: String) = String(providers.gradleProperty("lisheng.$name").get().toByteArray(Charsets.ISO_8859_1), Charsets.UTF_8)
 fun quoted(name: String) = "\"${setting(name)}\""
 val keystore: String? = System.getenv("LISHENG_KEYSTORE")
 
@@ -22,6 +23,7 @@ android {
         buildConfigField("String", "SERVER_ORIGIN", quoted("server"))
         buildConfigField("String", "UPDATES", quoted("updates"))
         buildConfigField("String", "FILING", quoted("filing"))
+        buildConfigField("String", "STORAGE", quoted("storage"))
     }
 
     flavorDimensions += "source"

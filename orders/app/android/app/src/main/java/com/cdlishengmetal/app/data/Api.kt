@@ -27,6 +27,9 @@ object Api {
     private const val SESSION = "__Host-ls"
     private const val LIMIT = 4 * 1024 * 1024
 
+    /** Called on the main thread when the server stops accepting the session. */
+    @Volatile var onExpired: (() -> Unit)? = null
+
     fun signedIn() = cookie()?.isNotEmpty() == true
 
     private fun cookie() = CookieManager.getInstance().getCookie("$origin/")
@@ -46,7 +49,10 @@ object Api {
         } catch (error: IOException) {
             throw ApiError("no_answer").initCause(error)
         }
-        if (status == 401 && cookie() == sent) forgetSession()
+        if (status == 401 && cookie() == sent) {
+            forgetSession()
+            withContext(Dispatchers.Main) { onExpired?.invoke() }
+        }
         val data = try { JSONObject(answer) } catch (_: JSONException) { throw ApiError("no_answer") }
         if (status !in 200..299) throw ApiError(data.optString("error", "unavailable"))
         CookieManager.getInstance().run {

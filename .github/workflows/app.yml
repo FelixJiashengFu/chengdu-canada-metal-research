@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v6
-        with: {gradle-version: 9.8.1}
+        with: {gradle-version: 9.8.1, cache-read-only: false}
       - run: gradle lintDirectDebug testDirectDebugUnitTest assembleDirectTrial assembleStoreTrial bundleStoreRelease --stacktrace
       - uses: actions/upload-artifact@v7
         if: always()
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v6
         with: {node-version: 24}
       - uses: gradle/actions/setup-gradle@v6
-        with: {gradle-version: 9.8.1}
+        with: {gradle-version: 9.8.1, cache-read-only: false}
       - run: npm ci && npm run build
         working-directory: orders
       - run: gradle assembleDirectTrial assembleDirectDebug assembleDirectDebugAndroidTest -Plisheng.server=https://localhost:8799

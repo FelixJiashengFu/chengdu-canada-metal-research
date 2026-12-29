@@ -13,7 +13,6 @@ import com.cdlishengmetal.app.BuildConfig
 import com.cdlishengmetal.app.data.Advice
 import com.cdlishengmetal.app.data.readLimited
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -40,13 +39,13 @@ object Updates {
     suspend fun check(context: Context): Update? = withContext(Dispatchers.IO) {
         val connection = open(BuildConfig.UPDATES)
         try {
+            // Nothing has been published yet.
+            if (connection.responseCode == 404) return@withContext null
             val json = JSONObject(connection.inputStream.use { it.readLimited(64 * 1024) })
             if (json.getInt("versionCode") <= BuildConfig.VERSION_CODE || Build.VERSION.SDK_INT < json.optInt("minSdk", 26)) return@withContext null
             val source = Source(json.getString("url"), json.getString("sha256").lowercase(), json.getLong("size"))
             if (!source.url.startsWith("https://")) throw Advice("更新地址不安全，已停止。请联系负责人。")
             Update(json.getString("versionName"), json.optString("notes"), source.size) { on, progress -> install(on, source, progress) }
-        } catch (_: FileNotFoundException) {
-            null // Nothing has been published yet.
         } catch (error: IOException) {
             throw Advice("没有连上更新服务器，请稍后再试。").initCause(error)
         } catch (error: JSONException) {

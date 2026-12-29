@@ -14,6 +14,7 @@ import com.cdlishengmetal.app.data.Store
 import com.cdlishengmetal.app.data.chengdu
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 /**
  * Asks the server for counts about every 15 minutes, the shortest interval Android allows.
@@ -24,8 +25,11 @@ class WorkCheck(context: Context, parameters: WorkerParameters) : CoroutineWorke
         val store = Store(applicationContext)
         val person = store.person
         if (!store.workNotices || person == null || person.attendanceOnly) return Result.success()
+        var newest = 0L
         val now = try {
             if (!Api.signedIn()) throw ApiError("sign_in")
+            // The newest open enquiry tells whether one arrived. The count alone stays the same when another was handled.
+            newest = Api.call("list", JSONObject().put("state", "new")).getJSONArray("orders").optJSONObject(0)?.getLong("seq") ?: 0
             Api.call("overview")
         } catch (error: ApiError) {
             if (error.reason == "sign_in" && !store.expiryTold) {
@@ -35,10 +39,10 @@ class WorkCheck(context: Context, parameters: WorkerParameters) : CoroutineWorke
             return if (error.unanswered) Result.retry() else Result.success()
         }
         val fresh = now.getInt("fresh")
-        if (fresh > store.seenEnquiries) {
+        if (newest > store.seenEnquiry) {
             Notices.show(applicationContext, Notices.Kind.ENQUIRIES, "有新的询价", "待处理询价 $fresh 条，点开查看。")
         }
-        store.seenEnquiries = fresh
+        store.seenEnquiry = maxOf(newest, store.seenEnquiry)
         val clock = ZonedDateTime.now(chengdu)
         val today = clock.toLocalDate().toString()
         val due = now.getJSONObject("due")

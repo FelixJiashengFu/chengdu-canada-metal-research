@@ -92,11 +92,15 @@ class Attendance(private val scope: CoroutineScope, private val locator: Locator
                 seconds = data.getJSONObject("summary").getLong("seconds")
                 more = if (data.isNull("next")) null else data.getLong("next")
                 val asked = uncertain
+                val now = data.optJSONObject("open")?.getLong("id")
+                // The punch without an answer did arrive, so its number must not be used for another one.
+                if (punch?.let { if (it.shift == null) now != null else now != it.shift } == true) punch = null
                 apply(data)
                 if (asked) note = Note("已核对服务器记录，当前" + (if (open == null) "未在岗" else "在岗") + "。确认没有登记后再打卡。")
                 else if (note?.tone == Tone.BAD) note = null
             } catch (error: ApiError) {
-                note = Note(explain(error), Tone.BAD)
+                // A list that did not load must not hide the receipt of a punch.
+                if (note?.tone != Tone.GOOD) note = Note(explain(error), Tone.BAD)
             } finally {
                 reading = false
             }
@@ -148,6 +152,11 @@ class Attendance(private val scope: CoroutineScope, private val locator: Locator
                 punch = null
                 apply(answer)
                 val row = shift(answer.getJSONObject("row"))
+                if (answer.optBoolean("repeated") && if (leaving == null) open?.id != row.id else open != null) {
+                    note = Note("上次请求已经登记，当前班次已变化。请核对记录，没有新增打卡。")
+                    read(YearMonth.from(now()))
+                    return@launch
+                }
                 val at = moment(if (leaving == null) row.start else row.end ?: row.start).toLocalTime()
                 note = Note((if (leaving == null) "上班" else "下班") + "打卡成功 · $at · " + (if (leaving == null) row.startSite else row.endSite ?: row.startSite).name +
                     (if (answer.optBoolean("repeated")) "（此前已登记）" else ""), Tone.GOOD)

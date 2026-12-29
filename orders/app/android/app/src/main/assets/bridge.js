@@ -36,15 +36,34 @@
     writeText: async text => {send('copy', {text: String(text)});}
   }});
 
+  // The app's own buttons stay usable while a window is open in the page, so they close it first.
+  const opened = () => [...document.querySelectorAll('dialog[open]')].pop();
+  const dismiss = () => {
+    const top = opened();
+    if (top && !top.inert) {if (top.dismiss) {top.dismiss();} else {top.close();}}
+  };
+  window.LishengApp = {
+    back() {if (opened()) {dismiss();} else {history.back();}},
+    go(path) {
+      for (let last; opened() && opened() !== last;) {last = opened(); dismiss();}
+      if (!opened()) {dispatchEvent(new CustomEvent('lisheng:go', {detail: path}));}
+    }
+  };
+
+  // A script that did not arrive leaves a page that can do nothing.
+  addEventListener('error', event => {if (event.target?.tagName === 'SCRIPT') {send('offline');}}, true);
   document.addEventListener('DOMContentLoaded', () => {
-    const login = document.getElementById('login'), menu = document.getElementById('menu');
-    if (!login || !menu) {send('offline'); return;}
+    const login = document.getElementById('login'), problem = document.getElementById('load-error');
+    if (!login || !problem) {send('offline'); return;}
+    let last = '';
     const report = () => {
-      if (!login.hidden) {send('signin'); return;}
-      const tab = menu.querySelector('[aria-current=page]');
-      if (tab) {send('section', {name: tab.dataset.view});}
+      if (!login.hidden) {last = ''; send('signin'); return;}
+      const tab = document.querySelector('#menu [aria-current=page]');
+      if (!tab && problem.hidden) {return;}
+      // WebView skips history entries made without a touch in the page, so the console's own counter decides.
+      const state = {name: tab?.dataset.view || '', back: Boolean(opened()) || (history.state?.at || 0) > 0};
+      if (last !== (last = JSON.stringify(state))) {send('section', state);}
     };
-    new MutationObserver(report).observe(login, {attributes: true, attributeFilter: ['hidden']});
-    new MutationObserver(report).observe(menu, {attributes: true, attributeFilter: ['aria-current'], subtree: true});
+    new MutationObserver(report).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'hidden', 'aria-current']});
   });
 })();

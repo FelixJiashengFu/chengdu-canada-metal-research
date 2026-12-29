@@ -23,6 +23,8 @@ class RulesTest {
         assertNull(AppModel.ticketIn("ab".repeat(20)))
     }
 
+    @Test fun chineseSettingsSurviveTheBuild() = assertEquals("位于中国境外的", BuildConfig.STORAGE.take(7))
+
     @Test fun loginCodesMayBeTypedWithDashesAndSpaces() {
         val code = AppModel.newCode()
         assertEquals(40, code.length)

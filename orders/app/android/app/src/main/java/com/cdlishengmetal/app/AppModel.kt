@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.cdlishengmetal.app.data.Api
 import com.cdlishengmetal.app.data.ApiError
 import com.cdlishengmetal.app.data.Attendance
+import com.cdlishengmetal.app.data.DeviceKey
 import com.cdlishengmetal.app.data.Files
 import com.cdlishengmetal.app.data.Locator
 import com.cdlishengmetal.app.data.Person
@@ -44,9 +45,15 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     /** The page the web part should show next. */
     var route by mutableStateOf<String?>(null)
 
+    /** The invitation being opened and the login code shown for it. Kept, so that going back does not change the code. */
+    var joining by mutableStateOf<Pair<String, String>?>(null); private set
+
     init {
+        Api.onExpired = ::expired
         if (agreed) resume()
     }
+
+    override fun onCleared() { Api.onExpired = null }
 
     fun agree() {
         store.consent = CONSENT
@@ -95,9 +102,19 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         signedIn()
     }
 
-    suspend fun join(ticket: String, code: String) {
-        Api.call("activate", JSONObject().put("ticket", ticket).put("code", code))
+    fun open(ticket: String) { if (joining?.first != ticket) joining = ticket to newCode() }
+
+    suspend fun join() {
+        val (ticket, code) = joining ?: return
+        try {
+            Api.call("activate", JSONObject().put("ticket", ticket).put("code", code))
+        } catch (error: ApiError) {
+            // The first answer may have been lost after the server had already accepted this code.
+            if (error.reason != "invitation") throw error
+            try { Api.call("login", JSONObject().put("code", code)) } catch (_: ApiError) { throw error }
+        }
         signedIn()
+        joining = null
     }
 
     /** The server no longer accepts the session. Reminders stay as they are for the next sign-in. */
@@ -115,6 +132,10 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             // Without an answer the session could stay open on the server, so the person has to know.
             if (error.reason != "sign_in") throw error
         }
+        clear()
+    }
+
+    private fun clear() {
         Api.forgetSession()
         store.forgetPerson()
         applyReminders()
@@ -127,7 +148,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         session = null
     }
 
-    fun withdrawConsent() {
+    /** Works without a connection too. Everything about the person leaves this phone except the files they saved. */
+    suspend fun withdrawConsent(key: DeviceKey) {
+        try { if (Api.signedIn()) Api.call("logout") } catch (_: ApiError) { }
+        clear()
+        key.forget()
         store.consent = 0
         agreed = false
     }

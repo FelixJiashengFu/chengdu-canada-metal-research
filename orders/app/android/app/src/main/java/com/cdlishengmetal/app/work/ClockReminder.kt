@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.cdlishengmetal.app.data.Store
 import com.cdlishengmetal.app.data.nextReminder
 import java.time.ZonedDateTime
@@ -32,7 +33,9 @@ class ClockReminder : BroadcastReceiver() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 val next = minutes?.let { nextReminder(ZonedDateTime.now(), it, store.workdays) }
                 if (next == null) alarms.cancel(target)
-                else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), target)
+                // Android 12 and later keep exact alarms behind a special permission. Ten minutes is the shortest window without it.
+                else if (Build.VERSION.SDK_INT >= 31) alarms.setWindow(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), 10 * 60_000L, target)
+                else alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), target)
             }
         }
     }

@@ -3,17 +3,18 @@ package com.cdlishengmetal.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -90,7 +92,7 @@ fun SignInPage(activity: MainActivity, model: AppModel) {
     var problem by remember { mutableStateOf(model.notice) }
     var typed by remember { mutableStateOf("") }
     var shown by remember { mutableStateOf(false) }
-    var ticket by remember { mutableStateOf<String?>(null) }
+    var joining by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf<Document?>(null) }
     var hasKey by remember { mutableStateOf(activity.deviceKey.enabled) }
 
@@ -112,7 +114,7 @@ fun SignInPage(activity: MainActivity, model: AppModel) {
     }
     fun submit() {
         // An invitation pasted into the wrong field is still an invitation.
-        AppModel.ticketIn(typed)?.let { ticket = it; typed = ""; problem = null; return }
+        AppModel.ticketIn(typed)?.let { model.open(it); joining = true; typed = ""; problem = null; return }
         val code = AppModel.cleanCode(typed)
         if (!Regex("[a-f0-9]{40}").matches(code)) { problem = "登录码应为 40 位数字和字母，请检查是否复制完整。首次使用请粘贴负责人发来的开通链接。"; return }
         attempt { model.signIn(code) }
@@ -120,7 +122,9 @@ fun SignInPage(activity: MainActivity, model: AppModel) {
     fun useFingerprint() = attempt { if (activity.deviceKey.signIn()) model.signedIn() }
 
     reading?.let { return DocumentPage(it) { reading = null } }
-    ticket?.let { return JoinPage(activity, problem, busy, { ticket = null; problem = null }) { code -> attempt { model.join(it, code) } } }
+    model.joining?.takeIf { joining }?.let { (_, code) ->
+        return JoinPage(activity, code, problem, busy, { joining = false; problem = null }) { attempt { model.join() } }
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) {
         Brand("立圣业务", "员工登录")
@@ -143,13 +147,13 @@ fun SignInPage(activity: MainActivity, model: AppModel) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center) {
             TextButton({ reading = Document.PRIVACY }) { Text("隐私政策") }
             TextButton({ reading = Document.TERMS }) { Text("用户协议") }
+            TextButton({ attempt { model.withdrawConsent(activity.deviceKey); activity.finishAndRemoveTask() } }) { Text("撤回同意") }
         }
     }
 }
 
 @Composable
-private fun JoinPage(activity: MainActivity, problem: String?, busy: Boolean, back: () -> Unit, start: (String) -> Unit) {
-    val code = remember { AppModel.newCode() }
+private fun JoinPage(activity: MainActivity, code: String, problem: String?, busy: Boolean, back: () -> Unit, start: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     BackHandler(!busy) { back() }
@@ -164,11 +168,11 @@ private fun JoinPage(activity: MainActivity, problem: String?, busy: Boolean, ba
                 TextButton({ shown = !shown }) { Text(if (shown) "隐藏登录码" else "显示登录码") }
                 TextButton({ activity.office.copy(code.chunked(5).joinToString("-")) }) { Text("复制登录码") }
             }
-            Row(Modifier.fillMaxWidth().clickable { saved = !saved }, verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(saved, { saved = it })
+            Row(Modifier.fillMaxWidth().toggleable(saved, role = Role.Checkbox) { saved = it }.heightIn(min = 48.dp), Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(saved, null)
                 Text("我已把登录码保存在安全的地方")
             }
-            BigButton(if (busy) "请稍候…" else "保存好了，进入", saved && !busy) { start(code) }
+            BigButton(if (busy) "请稍候…" else "保存好了，进入", saved && !busy, onClick = start)
             QuietButton("返回", Modifier.fillMaxWidth(), !busy, back)
         }
     }

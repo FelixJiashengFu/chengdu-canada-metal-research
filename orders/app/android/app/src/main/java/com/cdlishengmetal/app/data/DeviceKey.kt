@@ -41,7 +41,7 @@ class DeviceKey(private val activity: FragmentActivity, private val store: Store
 
     /** Returns false when the person closes the fingerprint window. */
     suspend fun enable(person: Person): Boolean {
-        disable()
+        forget()
         val public = generate()
         try {
             // The first fingerprint proves that the key works on this phone before the server hears of it.
@@ -68,9 +68,9 @@ class DeviceKey(private val activity: FragmentActivity, private val store: Store
         val signature = try {
             signature()
         } catch (_: KeyPermanentlyInvalidatedException) {
-            disable(); throw Advice("手机里的指纹有变动，指纹登录已自动关闭。请用登录码登录后重新开启。")
+            forget(); throw Advice("手机里的指纹有变动，指纹登录已自动关闭。请用登录码登录后重新开启。")
         } catch (_: UnrecoverableKeyException) {
-            disable(); throw Advice("指纹登录已失效，请用登录码登录后重新开启。")
+            forget(); throw Advice("指纹登录已失效，请用登录码登录后重新开启。")
         }
         val signer = confirm(signature, "登录立圣业务") ?: return false
         // The challenge lasts five minutes, so it is fetched after the fingerprint.
@@ -83,13 +83,13 @@ class DeviceKey(private val activity: FragmentActivity, private val store: Store
             Api.call("passkey-login", JSONObject().put("id", id).put("client", Passkey.url64(client))
                 .put("authenticator", Passkey.url64(authenticator)).put("signature", Passkey.url64(signer.sign())))
         } catch (error: ApiError) {
-            if (error.reason == "passkey_unknown") disable()
+            if (error.reason == "passkey_unknown") forget()
             throw error
         }
         return true
     }
 
-    /** Also removes the public key from the server when `remove` is set and someone is signed in. */
+    /** Switches fingerprint sign-in off here and on the server. */
     suspend fun remove() {
         store.deviceKey?.id?.let { id ->
             try {
@@ -98,10 +98,10 @@ class DeviceKey(private val activity: FragmentActivity, private val store: Store
                 if (error.reason != "missing") throw error
             }
         }
-        disable()
+        forget()
     }
 
-    private fun disable() {
+    fun forget() {
         store.deviceKey = null
         keys.deleteEntry(ALIAS)
     }

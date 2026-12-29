@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.cdlishengmetal.app.AppModel
 import com.cdlishengmetal.app.BuildConfig
@@ -113,13 +116,13 @@ fun MePage(activity: MainActivity, model: AppModel, session: AppModel.Session) {
             }
             Choice("上班打卡提醒", arriving?.let(::clock) ?: "关闭", arriving != null) { remind({ store.clockInReminder = it; arriving = it }, arriving, 8 * 60 + 20) }
             Choice("下班打卡提醒", leaving?.let(::clock) ?: "关闭", leaving != null) { remind({ store.clockOutReminder = it; leaving = it }, leaving, 18 * 60) }
-            if (arriving != null || leaving != null) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
+            if (arriving != null || leaving != null) FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
                 "一二三四五六日".forEachIndexed { index, name ->
                     FilterChip((index + 1) in days, {
                         days = if ((index + 1) in days) days - (index + 1) else days + (index + 1)
                         store.workdays = days
                         model.applyReminders()
-                    }, { Text(name.toString()) }, Modifier.weight(1f))
+                    }, { Text(name.toString()) }, Modifier.semantics { contentDescription = "星期$name" })
                 }
             }
         }
@@ -130,7 +133,7 @@ fun MePage(activity: MainActivity, model: AppModel, session: AppModel.Session) {
             Line("第三方共享清单") { reading = Document.SHARED }
             Line("权限管理", "在系统设置里查看或关闭位置和通知权限") { activity.openSettings() }
             Line("撤回隐私同意", "停止使用并退出应用") {
-                asking = Question("撤回隐私同意？", "会先退出登录，然后关闭应用。以后再打开时需要重新同意。", "撤回并退出") { model.signOut(); model.withdrawConsent(); activity.finishAndRemoveTask() }
+                asking = Question("撤回隐私同意？", "会退出登录、关闭提醒和指纹登录，然后关闭应用。以后再打开时需要重新同意。保存在“文件”里的内容不会删除，卸载应用时一并清除。", "撤回并退出") { model.withdrawConsent(activity.deviceKey); activity.finishAndRemoveTask() }
             }
             Line("注销账号", "删除账号和个人信息") {
                 asking = Question("申请注销账号？", "会打开邮件，请直接发送。公司核实是您本人后，在 15 个工作日内注销账号，并删除与您有关的个人信息。法律规定需要保留的考勤和业务记录，到期后删除。注销后不能恢复。", "写邮件申请") {

@@ -6,10 +6,12 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -29,7 +31,7 @@ const val MAIL = "info@cdlishengmetal.com"
 
 /** Why a permission is asked for. The reason stays on screen while the system question is open. */
 enum class Purpose(val title: String, val text: String) {
-    LOCATION("位置权限使用说明", "用于核对您是否在打卡地点范围内。只在您点击打卡或设置地点时读取一次，不在后台定位，也不保存您的原始坐标。"),
+    LOCATION("位置权限使用说明", "用于核对您是否在打卡地点范围内。只在您点击打卡或设置地点时读取一次，不在后台定位。打卡时不保存您的原始坐标，设置地点时会保存为该地点的中心。"),
     NOTICES("通知权限使用说明", "用于显示新询价、待跟进和上下班打卡提醒。通知里只有数量，不含客户资料。可以随时在「我的」里关闭。"),
 }
 
@@ -49,7 +51,9 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always light, also when the phone is set to dark.
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         deviceKey = DeviceKey(this, model.store)
         office = Office(this, model)
         if (savedInstanceState == null) follow(intent)

@@ -26,11 +26,11 @@
 
 1. **开账号**　用公司名义注册各商店和华为开发者账号，主体与营业执照一致。鸿蒙的证书信息从华为后台取得，填备案表时要用。
 2. **定签名**　运行 `bash orders/app/tools/make-key.sh ~/立圣签名密钥`。密码自己设，密钥离线存两份。应用名、包名和证书定下后不要再改。
-3. **买服务器**　用公司名义购买中国内地的云服务器，包年包月累计 3 个月以上。先把后台装好并测试，不要开放域名。
+3. **改后台并买服务器**　现在的后台只能运行在 Cloudflare 上，要先改数据库、发邮件、定时任务和访客地址这几处，才能装到普通云服务器。同时用公司名义购买中国内地的云服务器，包年包月累计 3 个月以上，装好后测试，不要开放域名。
 4. **备案**　向云服务商提交网站和 APP 备案，填 `备案信息.txt` 里的内容。域名实名要与公司一致。审核最长约 20 个工作日，这期间员工继续用现在的后台。
 5. **申请版权证书**　软件著作权或 APP 电子版权证书，名称同样写“立圣业务”。
-6. **切换**　拿到备案号后再把域名指向新服务器、迁移数据。新地址写进 `android/gradle.properties` 的 `lisheng.server`，备案号写进 `lisheng.filing`，鸿蒙版改对应的常量文件，然后构建正式包。30 天内办公安联网备案。
-7. **提交商店**　准备一个能看到全部功能、只含虚构数据的审核账号。
+6. **切换**　拿到备案号后再把域名指向新服务器、迁移数据。新地址写进 `android/gradle.properties` 的 `lisheng.server`，备案号写进 `lisheng.filing`，存放地点写进 `lisheng.storage`，并改好 `legal` 里的隐私政策和共享清单。把 `AppModel.kt` 的 `CONSENT` 加一，员工会重新看到并同意新政策。鸿蒙版改对应的常量文件，然后构建正式包。30 天内办公安联网备案。
+7. **提交商店**　先把隐私政策和用户协议放到官网，商店要填网址。准备一个能看到全部功能、只含虚构数据的审核账号。
 
 只供本公司使用时，可以向 [vivo](https://dev.vivo.com.cn/documentCenter/doc/904) 和[华为（限鸿蒙版）](https://developer.huawei.com/consumer/cn/doc/app/agc-help-non-public-release-0000002278016482)申请非公开上架，员工用链接安装。[小米](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=1993)要求公司超过 100 人。荣耀和 OPPO 没有查到同类渠道，只能公开上架。
 
@@ -51,7 +51,16 @@ gradle bundleStoreRelease      # Google Play
 
 正式签名读取环境变量 `LISHENG_KEYSTORE`、`LISHENG_KEYSTORE_PASSWORD`、`LISHENG_KEY_ALIAS`（`lisheng`）和 `LISHENG_KEY_PASSWORD`。没有设置时生成未签名的包。`Trial` 版本用临时密钥签名，只供试用，可与正式版同时安装，但不能升级成正式版。
 
-每次发版把 `lisheng.versionCode` 加一。网站下载的版本用 `node orders/app/tools/publish.mjs 安装包 空文件夹 "更新说明"` 生成 `latest.json`，和安装包一起放到官网的 `app/` 目录。
+每次发版把 `lisheng.versionCode` 加一，并改 `lisheng.versionName`。网站下载的版本用 `node orders/app/tools/publish.mjs 安装包 空文件夹 "更新说明"` 生成 `latest.json`，和安装包一起放到官网的 `app/` 目录。官网的发布检查只认固定的文件清单，第一次放之前要先在 `site/tests/production.py` 里放行这个目录。
+
+## 员工申请注销
+
+1. 核实是本人后，在“设置 → 账号与登录”把姓名改为“已注销员工”，再点“停用”。登录码、指纹和登录状态随即删除。
+2. 考勤记录保存期满后，由维护人员删除，编号见申请邮件。
+
+   ```sh
+   npx cf d1 query "$DATABASE_ID" --sql "DELETE FROM attendance_shift WHERE member=账号编号"
+   ```
 
 ## 检查
 

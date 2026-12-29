@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.cdlishengmetal.app.AppModel
+import com.cdlishengmetal.app.BuildConfig
 import com.cdlishengmetal.app.MainActivity
 import com.cdlishengmetal.app.Office
 import com.cdlishengmetal.app.R
@@ -75,7 +77,7 @@ fun Root(activity: MainActivity, model: AppModel) = LishengTheme {
     activity.locationQuestion?.let { decide ->
         AlertDialog({ decide(false) }, { TextButton({ decide(true) }) { Text("同意") } }, dismissButton = { TextButton({ decide(false) }) { Text("不同意") } },
             title = { Text("同意用位置核对打卡？") },
-            text = { Text("位置属于敏感个人信息，需要您单独同意。每次点击打卡时读取一次，和打卡地点比对后只保存地点名称、距离和误差，不保存原始坐标。记录保存在位于境外的 Cloudflare 服务器上。\n\n不同意时不能在手机上打卡，其他功能不受影响。") })
+            text = { Text("位置属于敏感个人信息，需要您单独同意。每次点击打卡时读取一次，和打卡地点比对后只保存地点名称、距离和误差，不保存您的原始坐标。负责人设置打卡地点时，当前位置会保存为该地点的中心。记录保存在${BuildConfig.STORAGE}。\n\n不同意时不能在手机上打卡，其他功能不受影响。") })
     }
     // Signing out must also remove the web page with its customer data from memory.
     LaunchedEffect(model.session == null) { if (model.session == null) activity.office.close() }
@@ -146,8 +148,10 @@ private fun OfficePage(office: Office, model: AppModel, session: AppModel.Sessio
     }
     Box(Modifier.fillMaxSize()) {
         office.view?.let { page ->
-            AndroidView({ (page.parent as? ViewGroup)?.removeView(page); page },
-                Modifier.fillMaxSize().semantics { contentDescription = "业务页面" }, onRelease = { (it.parent as? ViewGroup)?.removeView(it) })
+            key(page) {
+                AndroidView({ (page.parent as? ViewGroup)?.removeView(page); page },
+                    Modifier.fillMaxSize().semantics { contentDescription = "业务页面" }, onRelease = { (it.parent as? ViewGroup)?.removeView(it) })
+            }
         }
         if (office.failed) {
             Box(Modifier.fillMaxSize().background(Ink.tint), Alignment.Center) {

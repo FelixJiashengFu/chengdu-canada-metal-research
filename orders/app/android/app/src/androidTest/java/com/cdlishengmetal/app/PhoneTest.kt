@@ -39,6 +39,7 @@ class PhoneTest {
     private fun see(text: String, seconds: Long = 20) = see(By.text(text), seconds)
     private fun seePart(text: String, seconds: Long = 20) = see(By.textContains(text), seconds)
     private fun tap(text: String) = see(text).click()
+    private fun gone(part: String) = assertTrue("Still on screen: $part", phone.wait(Until.gone(By.textContains(part)), 10_000))
 
     /** Scrolls down until the text is on screen. */
     private fun find(what: BySelector): UiObject2 {
@@ -87,7 +88,7 @@ class PhoneTest {
         tap("询价"); seePart("留言").click()
         seePart("下载附件").click()
         seePart("已保存到「文件」"); shot("05-attachment")
-        phone.pressBack(); seePart("询价收件箱")
+        phone.pressBack(); gone("下载附件"); seePart("询价收件箱")
         tap("文件"); seePart(".png"); shot("06-files")
         tap("业务"); tap("业务单"); seePart("一层大堂感应门").click()
         seePart("报价"); shot("07-job")
@@ -97,7 +98,12 @@ class PhoneTest {
         Thread.sleep(4000); shot("08-print")
         phone.pressBack()
         seePart("打印或存为 PDF")
+        // Leaving a job goes back to the list, not out of the app.
+        phone.pressBack(); phone.pressBack(); seePart("别墅楼梯扶手")
         tap("统计"); seePart("近 12 个月"); shot("09-report")
+        // A page that failed to load must recover from the app's own button.
+        phone.executeShellCommand("am force-stop $app"); tool("offline"); start()
+        see("暂时无法连接", 40); shot("09-offline"); tool("online"); tap("重新连接"); seePart("今天要跟进", 40)
     }
 
     @Test fun c_clocksInAndOut() {
@@ -143,6 +149,9 @@ class PhoneTest {
         // Ended from elsewhere: the app must return to the sign-in page.
         tool("revoke"); tap("客户")
         seePart("登录已失效", 40); shot("22-expired")
+        tap("指纹登录"); see("登录立圣业务"); touchSensor()
+        tap("打卡"); see("未在岗"); tool("revoke"); tap("刷新状态")
+        seePart("登录已失效", 40)
         tap("指纹登录"); see("登录立圣业务"); touchSensor()
         seePart("今天要跟进", 40)
         signOut()
