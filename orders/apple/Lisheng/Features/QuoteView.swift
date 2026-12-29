@@ -14,6 +14,7 @@ struct QuoteView: View {
     @State private var reason = ""
     @State private var document: QuotePDF?
     @State private var exporting = false
+    @State private var rendering: UUID?
 
     private enum Question: Equatable {
         case issue, accept, decline, cancelQuote, copy, reload, exit, currency(String)
@@ -61,7 +62,7 @@ struct QuoteView: View {
             if session.user?.attendanceOnly != false {
                 ContentUnavailableView("当前账号无法查看报价", systemImage: "doc.badge.ellipsis")
             } else if let job = editor.job, editor.belongs(to: session) {
-                content(job)
+                content(job).disabled(rendering != nil)
             } else if let warning = editor.warning {
                 ErrorPanel(message: warning) { Task { await editor.refresh(session) } }.lsReader()
             } else {
@@ -117,6 +118,18 @@ struct QuoteView: View {
         } message: {
             Text("\(editor.record?.number ?? number) · \(amount)\n有效期至 \(form.validUntil)。请先向客户确认有效期与价格。")
         }
+        .overlay {
+            if rendering != nil {
+                HStack(spacing:14) {
+                    ProgressView("正在排版报价单")
+                    Button("取消") { rendering=nil }
+                }.lsCard().shadow(radius:8)
+            }
+        }
+        .task(id: rendering) {
+            if let ticket = rendering { await export(ticket:ticket) }
+        }
+        .onDisappear { rendering = nil }
         .fileExporter(isPresented: $exporting, document: document, contentType: .pdf,
                       defaultFilename: editor.record?.number ?? "立圣报价草稿") { result in
             document = nil
@@ -130,7 +143,7 @@ struct QuoteView: View {
 
     private var actions: some View {
         Menu {
-            Button { export() } label: { Label("导出 PDF", systemImage: "square.and.arrow.up") }
+            Button { rendering = UUID() } label: { Label("导出 PDF", systemImage: "square.and.arrow.up") }
                 .disabled(editor.locked || editor.recipient == nil)
             Button {
                 if editor.dirty { question = .reload } else { Task { await editor.refresh(session) } }
@@ -146,7 +159,7 @@ struct QuoteView: View {
                 }
             }
         } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("报价操作") }
-        .disabled(editor.busy)
+        .disabled(editor.busy || rendering != nil)
     }
 
     private func content(_ job: QuoteDealResponse) -> some View {
@@ -426,12 +439,16 @@ struct QuoteView: View {
         }
     }
 
-    private func export() {
+    private func export(ticket:UUID) async {
+        defer { if rendering == ticket { rendering = nil } }
         guard let to = editor.recipient, editor.belongs(to: session) else { return }
         do {
-            let sums = try form.validated()
-            document = try QuotePDF(form: form, recipient: to, record: editor.record, sums: sums, demo: session.isDemo)
+            let pdf = try await QuotePDF.render(form:form,recipient:to,record:editor.record,demo:session.isDemo)
+            guard !Task.isCancelled, rendering == ticket, editor.belongs(to: session) else { return }
+            document = pdf
             exporting = true
-        } catch { editor.warning = error.localizedDescription }
+        } catch is CancellationError {} catch {
+            if rendering == ticket, editor.belongs(to:session) { editor.warning = error.localizedDescription }
+        }
     }
 }

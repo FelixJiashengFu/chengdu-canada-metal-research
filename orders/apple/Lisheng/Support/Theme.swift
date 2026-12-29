@@ -10,7 +10,10 @@ extension Color {
     static let lsSurface = Color(uiColor: .secondarySystemGroupedBackground)
     static let lsCanvas = Color(uiColor: .systemGroupedBackground)
     #else
-    static let lsSurface = Color(nsColor: .controlBackgroundColor)
+    static let lsSurface = Color(nsColor: NSColor(name:nil) { appearance in
+        appearance.bestMatch(from:[.aqua,.darkAqua]) == .darkAqua ?
+            NSColor(srgbRed:0.18,green:0.19,blue:0.21,alpha:1) : .white
+    })
     static let lsCanvas = Color(nsColor: .windowBackgroundColor)
     #endif
 }

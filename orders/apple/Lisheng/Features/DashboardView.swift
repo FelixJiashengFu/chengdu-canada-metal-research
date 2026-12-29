@@ -13,6 +13,7 @@ struct DashboardView: View {
     @State private var customerForm = false
     @State private var created: String?
     @State private var visible = false
+    @State private var gridWidth: CGFloat = 350
 
     var body: some View {
         ScrollView {
@@ -120,7 +121,9 @@ struct DashboardView: View {
     }
 
     private func shortcuts(_ page: Overview) -> some View {
-        LazyVGrid(columns:[GridItem(.adaptive(minimum:typeSize.isAccessibilitySize ? 300 : 137),spacing:12)],spacing:12) {
+        let minimum: CGFloat = typeSize.isAccessibilitySize ? 290 : (typeSize >= .xxLarge ? 175 : 137)
+        let count = gridWidth >= 4 * minimum + 36 ? 4 : (gridWidth >= 2 * minimum + 12 ? 2 : 1)
+        return LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:12),count:count),spacing:12) {
             NavigationLink { InboxView(filter:"new") } label: {
                 summary("新询价","tray.full.fill",String(page.fresh)+" 条",.lsOrange)
             }.accessibilityIdentifier("dashboard.inbox")
@@ -135,6 +138,7 @@ struct DashboardView: View {
             }
         }
         .buttonStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
     }
 
     private func summary(_ label: String,_ image:String,_ amount:String,_ color:Color) -> some View {

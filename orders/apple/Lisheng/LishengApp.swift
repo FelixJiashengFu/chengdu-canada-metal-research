@@ -12,12 +12,13 @@ struct LishengApp: App {
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .environment(\.timeZone, LS.zone)
                 #if os(macOS)
-                .frame(minWidth: 390, minHeight: 600)
+                .frame(minWidth: 465, minHeight: 585)
                 #endif
         }
         #if os(macOS)
-        .defaultSize(width: 550, height: 830)
+        .defaultSize(width: 650, height: 710)
         .windowResizability(.contentMinSize)
+        .commands { CommandGroup(replacing: .newItem) {} }
         #endif
     }
 }
@@ -45,8 +46,59 @@ struct AppRoot: View {
             #endif
         }
         .tint(.accentColor)
+        #if os(iOS)
+        .background(PrivacyCover())
+        .onChange(of: scene) { previous, next in
+            if previous == .background || next == .background { wasInBackground = true }
+            if next == .active, wasInBackground {
+                wasInBackground = false
+                Task { await session.verifyOnReturn() }
+            }
+        }
+        #endif
+    }
+    #if os(iOS)
+    @State private var wasInBackground = false
+    #endif
+}
+
+#if os(iOS)
+import UIKit
+
+/// A root SwiftUI overlay sits underneath presented sheets. Cover the whole app
+/// window before UIKit takes a snapshot, including a sheet with an invitation.
+private struct PrivacyCover: UIViewRepresentable {
+    func makeUIView(context: Context) -> Observer { Observer() }
+    func updateUIView(_ uiView: Observer, context: Context) {}
+
+    final class Observer: UIView {
+        private let maskViewForSnapshot = UIView()
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            NotificationCenter.default.removeObserver(self)
+            maskViewForSnapshot.removeFromSuperview()
+            guard let scene = window?.windowScene else { return }
+            NotificationCenter.default.addObserver(self,selector:#selector(cover),
+                name:UIScene.willDeactivateNotification,object:scene)
+            NotificationCenter.default.addObserver(self,selector:#selector(cover),
+                name:UIScene.didEnterBackgroundNotification,object:scene)
+            NotificationCenter.default.addObserver(self,selector:#selector(reveal),
+                name:UIScene.didActivateNotification,object:scene)
+        }
+        @objc private func cover() {
+            guard let window else { return }
+            maskViewForSnapshot.frame = window.bounds
+            maskViewForSnapshot.autoresizingMask = [.flexibleWidth,.flexibleHeight]
+            maskViewForSnapshot.backgroundColor = UIColor(Color.lsNavy)
+            maskViewForSnapshot.isUserInteractionEnabled = false
+            maskViewForSnapshot.accessibilityElementsHidden = true
+            window.addSubview(maskViewForSnapshot)
+        }
+        @objc private func reveal() { maskViewForSnapshot.removeFromSuperview() }
     }
 }
+#endif
 
 enum Workspace: String, Hashable {
     case dashboard, inbox, deals, attendance, account

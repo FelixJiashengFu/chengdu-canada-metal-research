@@ -110,6 +110,27 @@ final class SessionTests: XCTestCase {
     }
 
     @MainActor
+    func testReturnFromBackgroundPreservesDraftDuringOutageAndChecksRole() async throws {
+        let service = SessionTransport()
+        let session = AppSession(makeTransport:{service})
+        await session.login(code:String(repeating:"c",count:40))
+        let identity = session.identity
+        service.statusError = APIError("offline")
+        await session.verifyOnReturn()
+        XCTAssertEqual(session.identity,identity)
+        XCTAssertEqual(session.user,service.account)
+        service.statusError = nil
+        service.account = Member(id:service.account.id,name:"已调整",role:"staff",attendanceOnly:true)
+        await session.verifyOnReturn()
+        XCTAssertNil(session.user)
+        XCTAssertNotEqual(session.identity,identity)
+        session.startDemo()
+        let calls = service.calls.filter { $0 == "status" }.count
+        await session.verifyOnReturn()
+        XCTAssertEqual(service.calls.filter { $0 == "status" }.count,calls)
+    }
+
+    @MainActor
     func testLateReplyCannotEndNextSession() async throws {
         let service = SessionTransport()
         let session = AppSession(makeTransport:{service})

@@ -17,6 +17,13 @@ struct QuotePDF: FileDocument {
         FileWrapper(regularFileWithContents: data)
     }
 
+    /// Typesetting and pagination run outside the main actor. The view owns cancellation.
+    nonisolated static func render(form: QuoteForm, recipient: QuoteRecipient,
+                                   record: QuoteResponse.Record?, demo: Bool) async throws -> QuotePDF {
+        try Task.checkCancellation()
+        return try QuotePDF(form:form,recipient:recipient,record:record,sums:form.validated(),demo:demo)
+    }
+
     init(form: QuoteForm, recipient: QuoteRecipient, record: QuoteResponse.Record?,
          sums: QuoteBreakdown, demo: Bool) throws {
         guard sums.lines.count == form.rows.count, !form.rows.isEmpty else { throw APIError("items") }
@@ -27,7 +34,12 @@ struct QuotePDF: FileDocument {
             throw QuoteProblem("invalid_response", "无法生成 PDF，请稍后再试。")
         }
         let renderer = QuotePageRenderer(context: context, language: form.language)
-        renderer.draw(form: form, recipient: recipient, record: record, sums: sums, demo: demo)
+        do {
+            try renderer.draw(form: form, recipient: recipient, record: record, sums: sums, demo: demo)
+        } catch {
+            context.closePDF()
+            throw error
+        }
         context.closePDF()
         guard buffer.length > 0 else { throw CocoaError(.fileWriteUnknown) }
         data = buffer as Data
@@ -131,7 +143,7 @@ private final class QuotePageRenderer {
     }
 
     func draw(form: QuoteForm, recipient: QuoteRecipient, record: QuoteResponse.Record?,
-              sums: QuoteBreakdown, demo: Bool) {
+              sums: QuoteBreakdown, demo: Bool) throws {
         heading = localized("报价单", "Quotation")
         let status: String
         switch record?.state {
@@ -159,6 +171,10 @@ private final class QuotePageRenderer {
         info("报价日期", "Date", issued)
         info("有效期至", "Valid until", form.validUntil)
         for (i, row) in form.rows.enumerated() {
+            if Task.isCancelled {
+                context.endPDFPage()
+                throw CancellationError()
+            }
             space(82)
             separate()
             let product = Catalog.products.first { $0.id == row.productID }

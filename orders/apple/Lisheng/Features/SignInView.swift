@@ -26,6 +26,18 @@ struct SignInView: View {
                     .padding(.horizontal, 12)
                     .padding(.top,25)
                     .padding(.bottom,6)
+                    #if os(macOS)
+                    VStack(alignment:.leading,spacing:14) {
+                        Text("立圣业务系统").font(.title2.bold())
+                        Text("Mac 离线演示版").font(.headline).foregroundStyle(.secondary)
+                        Divider()
+                        Label("负责人可查看询价，转为业务单，制作报价并管理打卡点。",systemImage:"briefcase.fill")
+                        Label("员工可用模拟地点打卡，查看个人上下班记录。",systemImage:"clock.fill")
+                        Text("从“我的”退出演示，可清空样例并切换角色。")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth:.infinity,alignment:.leading).padding(6).lsCard()
+                    #else
                     VStack(alignment:.leading,spacing:18) {
                         VStack(alignment:.leading,spacing:6) {
                             Text("登录业务系统").font(.title2.bold())
@@ -102,6 +114,7 @@ struct SignInView: View {
                     }
                     .padding(6).lsCard()
                     .shadow(color:Color.lsNavy.opacity(0.08),radius:14,y:6)
+                    #endif
                     VStack(alignment:.leading,spacing:12) {
                         Text("试用演示").font(.headline)
                         Text("使用虚构订单与模拟地点，不会提交到公司系统。")
@@ -171,6 +184,7 @@ struct SignInView: View {
             }
             .padding(.horizontal,13).frame(maxWidth:.infinity,minHeight:58)
             .background(Color.lsSurface,in:RoundedRectangle(cornerRadius:13,style:.continuous))
+            .overlay(RoundedRectangle(cornerRadius:13,style:.continuous).stroke(.primary.opacity(0.1),lineWidth:0.8))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -14,8 +14,14 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: orders/apple
-      - name: Compile for iOS and test iPhone and iPad
-        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng"
+      - name: Build and inspect unsigned iOS Release package
+        id: build
+        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng" build
+      - name: Run iPhone tests
+        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng" iPhone
+      - name: Run iPad tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng" iPad
       - name: Retain simulator screenshots and test results
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

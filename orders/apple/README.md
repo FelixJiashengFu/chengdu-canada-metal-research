@@ -4,6 +4,8 @@
 
 **SwiftUI · iOS 17 或更高版本 · 1.0.0（1）**
 
+[员工内测清单](TestFlight/README.md) · [测试重点与审核说明](TestFlight/BetaNotes.md) · [手动验证记录](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/actions/workflows/apple-check.yml)
+
 这是员工内测用的 Xcode 工程。尚未签名分发或开放 TestFlight 邀请。现在需要办公可继续使用[在线业务系统](https://lisheng-rfq.molastria.workers.dev/admin/)和[手机主屏版](../APP.md)。
 
 ## 用两种身份试用
@@ -23,7 +25,18 @@
 - 在 Xcode 按 ⌘U 运行 XCTest 与 XCUITest。测试使用内存样例，覆盖登录状态、角色隔离、考勤、重试、询价、业务单、报价及收款。
 - 在本目录运行 `bash Tools/verify-ios.sh`，用本机可用的 iPhone 和 iPad 模拟器运行测试，并构建未签名的 iOS Release 版本。终端会列出结果目录。模拟器应用仅供模拟器使用。
 - 仓库的 [iOS 手动校验](../../.github/workflows/apple-check.yml) 使用只读权限，按需运行。结果含模拟器截图和测试摘要，不上传至 Apple。
-- 完整仓库可执行 `node Tools/catalog.mjs --check` 对照后台产品目录。[本地接口样本](Tools/contracts.mjs)使用独立测试数据库，覆盖考勤和业务操作。
+- Mac 只看演示时可运行 `bash Tools/make-mac-preview.sh`，再打开命令最后列出的应用。这个版本不提供正式登录，使用当前机器生成的本地签名，仅供本机演练。
+
+### 与后台联合验收
+
+从完整仓库的 `orders` 目录执行以下命令，需安装 Node.js、npm 和 macOS Swift 工具链。仅下载苹果工程时可直接在 Xcode 运行上面的独立测试。
+
+```sh
+npm ci
+bash apple/Tools/verify-worker.sh
+```
+
+脚本先核对 37 个产品和 1,508 组报价计算，再构建本地 Worker。它在临时数据库内执行 50 组响应解码与 73 个 Swift 双向请求，包括 10 次故意丢弃成功写入的回执。检查重复记录、点位切换、客户变更后的旧报价、分笔结清、多收 1 分及结单后的过期操作。样例无需公司账号或真实定位。
 
 ## 正式打卡与资料保护
 

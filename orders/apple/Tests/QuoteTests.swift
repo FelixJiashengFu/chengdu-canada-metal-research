@@ -173,7 +173,7 @@ final class QuoteTests: XCTestCase {
         XCTAssertEqual(service.submissions.count, 2)
     }
 
-    func testLongQuotePDFRetainsLastLineAndTerms() throws {
+    func testLongQuotePDFRetainsLastLineAndTerms() async throws {
         let recipient = QuoteRecipient(name: "示例客户", company: "Example", contacts: [],
                                        title: "Project 100", location: "Chengdu")
         var form = QuoteForm()
@@ -187,14 +187,16 @@ final class QuoteTests: XCTestCase {
             row.spec = String(repeating: "规格 ", count: 32)
             return row
         }
-        let result = try QuotePDF(form: form, recipient: recipient, record: nil,
-                                  sums: form.validated(), demo: true)
-        let document = try XCTUnwrap(PDFDocument(data: result.data))
-        XCTAssertGreaterThan(document.pageCount, 1)
-        let text = try XCTUnwrap(document.string).filter { !$0.isWhitespace }
-        XCTAssertTrue(text.contains("ExampleItem100"))
-        XCTAssertTrue(text.contains("EndOfConditions"))
-        XCTAssertTrue(text.contains("DEMO"))
+        for language in ["zh","en","both"] {
+            form.language = language
+            let result = try await QuotePDF.render(form:form,recipient:recipient,record:nil,demo:true)
+            let document = try XCTUnwrap(PDFDocument(data: result.data))
+            XCTAssertGreaterThan(document.pageCount, 1)
+            let text = try XCTUnwrap(document.string).filter { !$0.isWhitespace }
+            XCTAssertTrue(text.contains("ExampleItem100"))
+            XCTAssertTrue(text.contains("EndOfConditions"))
+            XCTAssertTrue(text.contains("DEMO") || text.contains("演示"))
+        }
     }
 
     private func line() throws -> QuoteLine {

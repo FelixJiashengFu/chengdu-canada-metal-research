@@ -82,6 +82,10 @@ final class LiveService: ConsoleTransport {
     }
 
     func send(_ action: String, data: Data) async throws -> Data {
+        #if os(macOS)
+        // The local Mac preview is deliberately offline, even if a live action is called.
+        throw APIError("demo")
+        #else
         let read = Console.read.contains(action) || action == "login"
         let request = try Self.request(action, data: data)
         do {
@@ -94,6 +98,7 @@ final class LiveService: ConsoleTransport {
             if e.code == .notConnectedToInternet { throw APIError("offline") }
             throw APIError(read ? "network" : "no_answer")
         }
+        #endif
     }
 
     static func decode(_ data: Data, status: Int, read: Bool) throws -> Data {
@@ -122,6 +127,7 @@ final class AppSession: ObservableObject {
     private var epoch = UUID()
     private var demo: DemoBackend?
     private var transport: ConsoleTransport?
+    private var rechecking = false
     private let makeTransport: () -> ConsoleTransport
 
     init(makeTransport: @escaping @MainActor () -> ConsoleTransport = { LiveService() }) {
@@ -182,9 +188,33 @@ final class AppSession: ObservableObject {
         demo = nil
         user = nil
         signingIn = false
+        rechecking = false
         isDemo = false
         revision = 0
         identity = UUID()
+    }
+
+    /// A colleague may have been disabled or reassigned while the app was in the background.
+    /// A transient network error should not throw away an unfinished local form.
+    func verifyOnReturn() async {
+        guard let member = user, !isDemo, !rechecking else { return }
+        let current = epoch
+        rechecking = true
+        defer { if current == epoch { rechecking = false } }
+        do {
+            let response: SessionStatus = try await request("status")
+            guard current == epoch, !Task.isCancelled else { return }
+            let updated = response.me
+            guard updated.active, updated.joined, updated.id == member.id,
+                  updated.role == member.role, updated.attendanceOnly == member.attendanceOnly else {
+                signOut()
+                loginMessage = "账号权限已变化，请重新登录。"
+                return
+            }
+            if user != updated { user = updated }
+        } catch {
+            // request handles an expired session. The server checks permissions on every write.
+        }
     }
 
     func signOut() {
