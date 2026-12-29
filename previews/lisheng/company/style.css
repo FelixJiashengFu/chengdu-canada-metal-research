@@ -68,7 +68,8 @@ h2{font-size:clamp(32px,2.6vw,44px);letter-spacing:-.035em;font-weight:700;line-
 .categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,1.65vw,28px)}
 .category{display:flex;flex-direction:column;align-items:stretch;line-height:1.45}
 .crop{display:block;aspect-ratio:1.5;overflow:hidden;background:var(--tint)}
-.crop span{display:block;background-image:url(assets/materials.webp);background-size:201% auto;width:100%;height:100%;transition:transform .55s cubic-bezier(.1,.5,.2,1)}
+.materials-ready .crop span,dialog[open] .crop span{background-image:url(assets/materials.webp)}
+.crop span{display:block;background-size:201% auto;width:100%;height:100%;transition:transform .55s cubic-bezier(.1,.5,.2,1)}
 .steel span{background-position:left top}.aluminium span{background-position:right top}.glass span{background-position:left bottom}.openings span{background-position:right bottom}
 .category:hover .crop span,.category:focus-visible .crop span{transform:scale(1.05)}
 .category-name{margin:20px 0 6px;gap:8px;font-size:clamp(18px,1.53vw,24px);letter-spacing:-.025em}
@@ -167,7 +168,7 @@ dialog #message{position:absolute;bottom:85px}
   .hamburger{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;font-size:19px}
   .tools{gap:14px}.bar{gap:12px}
   nav{position:absolute;left:0;right:0;top:100%;height:auto;display:none;align-items:stretch;background:white;border-top:1px solid var(--line);padding:6px 5% 18px;box-shadow:0 20px 20px #241b1512}
-  nav.open{display:block}
+  nav.open{display:block;max-height:calc(100vh - var(--header));max-height:calc(100dvh - var(--header));overflow-y:auto;overscroll-behavior:contain}
   nav a{display:block;height:auto;padding:15px 0;border-bottom:1px solid var(--line)}
   nav a:after{display:none}
   .brand img{width:42px}.brand span{font-size:21px}.brand small{font-size:9px}

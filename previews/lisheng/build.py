@@ -61,6 +61,7 @@ def check(html):
 
 def local():
     html=read('index.html')
+    html=swap(html,'  <link rel="preload" as="image" fetchpriority="high" href="assets/station/detail-03.webp">\n','')
     for name in ['style','station','profile','works']:
         css=read(name+'.css').replace('url(assets/materials.webp)','url('+uri('assets/materials.webp')+')')
         html=swap(html,f'<link rel="stylesheet" href="{name}.css">','<style>\n'+css+'</style>')
@@ -72,7 +73,7 @@ def local():
             inventory_all={**inventory(),**{k:'assets/works/'+k+'.webp' for k in works}}
             script+='\nstationPhotos.files='+json.dumps({i:uri(n) for i,n in inventory_all.items()},separators=(',',':'))+';\n'
             script+='stationPhotos.cards='+json.dumps({i:uri('assets/'+i+'.png') for i in ('contact','contact-en')},separators=(',',':'))+';\n'
-        html=swap(html,f'<script src="{key}.js"></script>',f'<script>\n{script}\n</script>')
+        html=swap(html,f'<script src="{key}.js" defer></script>',f'<script>\n{script}\n</script>')
     check(html)
     return html
 

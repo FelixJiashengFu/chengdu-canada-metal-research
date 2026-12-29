@@ -92,13 +92,29 @@ function installGallery({byId,all,make,t,add,notify,product}) {
   })));
   const featured=[3,'grid',20,33].map(file=>shots.find(p=>p.file===file));
   let heroIndex=0, current=0, set=shots;
-  function picture(p,fit=false) {
+  // SVG images don't have native loading=lazy. Keep the original viewBox for
+  // layout and attach the reference only when the cover approaches the screen.
+  const deferred=new WeakMap();
+  const observer='IntersectionObserver' in window ? new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting||!deferred.has(target))continue;
+      observer.unobserve(target);
+      target.querySelector('image').setAttribute('href',deferred.get(target));
+      deferred.delete(target);
+    }
+  },{rootMargin:'440px'}):null;
+  function picture(p,fit=false,lazy=false) {
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     const [w,h]=stationPhotos.images[p.file];
     const img=document.createElementNS(ns,'image');
     const src=Object.hasOwn(extraPhotos,p.file)?'assets/works/'+p.file+'.webp':
       'assets/station/'+(p.file==='canopy'?'canopy':'detail-'+String(p.file).padStart(2,'0'))+'.webp';
-    img.setAttribute('href',stationPhotos.files?.[p.file] || src);
+    const href=stationPhotos.files?.[p.file] || (lazy&&p.file===13?'assets/previews/13.webp':src);
+    if(href!==src&&!stationPhotos.files){
+      img.onerror=()=>{img.onerror=null;img.setAttribute('href',src);};
+    }
+    if(lazy&&observer){deferred.set(svg,href);observer.observe(svg);}
+    else img.setAttribute('href',href);
     img.setAttribute('width',w);img.setAttribute('height',h);
     svg.setAttribute('viewBox',p.box);
     svg.setAttribute('preserveAspectRatio','xMidYMid slice');
@@ -133,6 +149,7 @@ function installGallery({byId,all,make,t,add,notify,product}) {
     set=items;current=start;showPhoto();gallery.showModal();
   }
   function cards(){
+    observer?.disconnect();
     const newer=shots.filter(p=>p.album===buildings);
     const extra=byId('work-gallery');
     extra.replaceChildren();
@@ -142,7 +159,7 @@ function installGallery({byId,all,make,t,add,notify,product}) {
       card.setAttribute('aria-label',p.title());card.dataset.photo=p.file;
       const caption=make('span',undefined,'photo-text');
       caption.append(make('b',p.title()),document.querySelector('#scene-panel figcaption .ic').cloneNode(true));
-      card.append(picture(p),caption);
+      card.append(picture(p,false,true),caption);
       card.onclick=()=>open(newer,n);extra.append(card);
     }
     const container=byId('albums');
@@ -152,7 +169,7 @@ function installGallery({byId,all,make,t,add,notify,product}) {
       const card=make('button',undefined,'album');
       card.type='button';card.setAttribute('aria-haspopup','dialog');
       const frame=make('span',undefined,'photo-frame');
-      frame.append(picture(items[0]),make('span',items.length+t(' 张',' photos'),'photo-count'));
+      frame.append(picture(items[0],false,true),make('span',items.length+t(' 张',' photos'),'photo-count'));
       const line=make('span',undefined,'category-name');
       line.append(make('strong',t(...album.title)),document.querySelector('.category-name .ic').cloneNode(true));
       card.append(frame,line,make('span',t(...album.note),'detail'));
@@ -198,7 +215,7 @@ function installGallery({byId,all,make,t,add,notify,product}) {
   controls(gallery,showPhoto);controls(byId('hero-photo'),showHero);
   return {
     refresh(){drawControls();showHero();cards();},
-    pictureFor:id=>picture(shots.find(p=>p.file===id)),
+    pictureFor:id=>picture(shots.find(p=>p.file===id),false,true),
     openPhoto:id=>open(shots,shots.findIndex(p=>p.file===id))
   };
 }

@@ -19,8 +19,17 @@
     byId('plaque-frame').showModal();
   };
   const nav = byId('navigation');
+  const materialsPanel = document.querySelector('.categories');
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      if(!entries.some(entry=>entry.isIntersecting))return;
+      materialsPanel.classList.add('materials-ready');observer.disconnect();
+    },{rootMargin:'440px'});
+    observer.observe(materialsPanel);
+  }else materialsPanel.classList.add('materials-ready');
   const toggle = byId('menu-toggle');
   function menu(open) {
+    if(nav.classList.contains('open')===open)return;
     nav.classList.toggle('open',open);
     toggle.setAttribute('aria-expanded',String(open));
     toggle.querySelector('use').setAttribute('href',open ? '#x' : '#menu');
@@ -41,16 +50,22 @@
     }
   });
   const sections = all('a',nav).map(a => [a,byId(a.hash.slice(1))]);
+  let highlighted,scheduled=false;
   function currentSection() {
+    scheduled=false;
     const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
-    const active = last ? sections.at(-1) : sections.filter(([,section]) =>
-      section.getBoundingClientRect().top <= 125).at(-1);
+    const active = last ? sections.at(-1) : sections.findLast(([,section]) =>
+      section.getBoundingClientRect().top <= 125);
+    if(active===highlighted)return;
+    highlighted=active;
     for (const item of sections) {
       if (item === active) item[0].setAttribute('aria-current','location');
       else item[0].removeAttribute('aria-current');
     }
   }
-  window.addEventListener('scroll',currentSection,{passive:true});
+  window.addEventListener('scroll',()=>{
+    if(!scheduled){scheduled=true;requestAnimationFrame(currentSection);}
+  },{passive:true});
   window.addEventListener('resize',() => { if (innerWidth>940) menu(false); currentSection(); });
   const materials = [
     ['R1','rail','不锈钢玻璃栏杆','Glass and stainless steel railings','总长、栏杆高度、玻璃规格与固定方式','Length, height, glazing specification and fixing method','m'],
@@ -288,9 +303,10 @@
     try{
       if(file.size>500000)throw Error();
       const data=JSON.parse(await file.text());
-      const fits=(v,n)=>typeof v==='string' && v.length<=n;
+      const fits=(v,n,multi=false)=>typeof v==='string'&&v.length<=n&&
+        !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v)&&(multi||!/[\r\n]/.test(v));
       if(data.format!=='lisheng-rfq-1' || !Array.isArray(data.fields) || data.fields.length!==4 ||
-        !data.fields.every((v,i)=>fits(v,limits[i])) || !Array.isArray(data.rows) || data.rows.length>maxLines ||
+        !data.fields.every((v,i)=>fits(v,limits[i],i===3)) || !Array.isArray(data.rows) || data.rows.length>maxLines ||
         !data.rows.every(r=>r && product(r.id) && fits(r.spec,300) && fits(r.quantity,16) && units.has(r.unit)))throw Error();
       const date=make('input');date.type='date';date.value=data.fields[2];
       if(date.value!==data.fields[2])throw Error();
