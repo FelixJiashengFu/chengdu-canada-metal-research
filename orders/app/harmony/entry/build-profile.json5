@@ -1,17 +1,9 @@
 {
   "apiType": "stageMode",
   "buildOption": {},
-  // The public SDK calls a phone "default" and lacks Huawei's share window. The store accepts only "phone".
+  // Sharing needs a Huawei kit that the public SDK does not contain, so it exists twice.
   "targets": [
-    {
-      "name": "default",
-      "config": { "deviceType": ["default", "tablet"] },
-      "source": { "sourceRoots": ["./src/default"] }
-    },
-    {
-      "name": "harmonyos",
-      "config": { "deviceType": ["phone", "tablet"] },
-      "source": { "sourceRoots": ["./src/harmonyos"] }
-    }
+    { "name": "default", "source": { "sourceRoots": ["./src/default"] } },
+    { "name": "harmonyos", "source": { "sourceRoots": ["./src/harmonyos"] } }
   ]
 }
