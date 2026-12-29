@@ -494,6 +494,17 @@ footer :focus-visible {
   font-style: normal;
   font-size: inherit;
 }
+.shortcuts small {
+  white-space: nowrap;
+}
+@container shortcuts (min-width: 16.01rem) and (max-width: 21rem) {
+  .shortcuts b {
+    font-size: 1.125rem;
+  }
+  .shortcuts small {
+    font-size: 0.875rem;
+  }
+}
 .shortcuts > :hover span {
   color: #fff;
   text-decoration: underline;

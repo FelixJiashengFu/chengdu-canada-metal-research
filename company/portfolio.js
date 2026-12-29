@@ -375,23 +375,31 @@ function installPortfolio({
       .normalize('NFKC')
       .replace(/[\s·,，.、\-–—]+/g, '')
       .toLowerCase();
+  const searchable = projectList.map(row => ({
+    row,
+    text: normalize(row.slice(2, 6).join(' ') + (row[8] || ''))
+  }));
+  const cards = new Map();
   function projects() {
     const keyword = normalize(search.value.trim());
     const output = $('project-items');
-    output.replaceChildren();
-    const matches = projectList.filter(
-      row =>
-        (group === 'all' || row[1] === group) &&
-        normalize(row.slice(2, 6).join(' ') + (row[8] || '')).includes(keyword)
+    const matches = searchable.filter(
+      ({ row, text }) => (group === 'all' || row[1] === group) && text.includes(keyword)
     );
     // The full list is long. Start with two rows unless the visitor is filtering or searching.
     const brief = !everything && group === 'all' && !keyword;
-    for (const [n, row] of matches.entries()) {
+    const nodes = matches.map(({ row }, n) => {
+      if (!cards.has(row)) cards.set(row, projectCard(row));
+      const line = cards.get(row);
+      line.hidden = brief && n >= 8;
+      return line;
+    });
+    output.replaceChildren(...nodes);
+    function projectCard(row) {
       const [id, type, zh, en, zNote, eNote, , products] = row;
       const line = make('li', undefined, 'job');
       line.dataset.project = id;
       line.dataset.kind = type;
-      line.hidden = brief && n >= 8;
       const words = make('div');
       const name = make('strong'),
         opener = button(t(zh, en), 'job-open');
@@ -421,7 +429,7 @@ function installPortfolio({
         actions.append(b);
       }
       if (actions.childElementCount) line.append(actions);
-      output.append(line);
+      return line;
     }
     $('record-count').textContent = t(
       brief ? '显示 8 / ' + matches.length + ' 项' : '显示 ' + matches.length + ' 项',
@@ -456,8 +464,10 @@ function installPortfolio({
     projects();
     all('.job-open', $('project-items'))[8].focus();
   };
-  search.oninput = projects;
-  search.onsearch = projects;
+  search.oninput = event => {
+    if (!event.isComposing) projects();
+  };
+  search.addEventListener('compositionend', projects);
   $('clear-project-query').onclick = () => {
     search.value = '';
     projects();
@@ -479,6 +489,7 @@ function installPortfolio({
   window.addEventListener('hashchange', openFromHash);
   if (settingsList.some(s => s.key === place())) requestAnimationFrame(openFromHash);
   return () => {
+    cards.clear();
     drawTabs();
     drawFilters();
     drawCities();

@@ -5,12 +5,17 @@
 function parseRequestDraft(raw, { limits, maxLines, product, units }) {
   if (typeof raw !== 'string' || raw.length > 500000) throw Error('draft');
   const data = JSON.parse(raw);
-  const fits = (value, limit) => typeof value === 'string' && value.length <= limit;
+  // A single-line input strips newlines. Never display one value but export another.
+  const fits = (value, limit, multiline = false) =>
+    typeof value === 'string' &&
+    value.length <= limit &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value) &&
+    (multiline || !/[\r\n]/.test(value));
   if (
     data?.format !== 'lisheng-rfq-1' ||
     !Array.isArray(data.fields) ||
     data.fields.length !== limits.length ||
-    !data.fields.every((v, i) => fits(v, limits[i])) ||
+    !data.fields.every((v, i) => fits(v, limits[i], i === 3)) ||
     !Array.isArray(data.rows) ||
     data.rows.length > maxLines
   )

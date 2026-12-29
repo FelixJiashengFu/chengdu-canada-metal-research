@@ -442,12 +442,18 @@ label span {
 }
 #undo-row {
   display: flex;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   justify-content: space-between;
   align-items: center;
   background: var(--tint);
   padding: 6px 12px;
   gap: 12px;
   font-size: 0.875rem;
+}
+#list .dialog-body:has(#undo-row:not([hidden])) {
+  scroll-padding-bottom: 5rem;
 }
 #undo-remove {
   flex-shrink: 0;

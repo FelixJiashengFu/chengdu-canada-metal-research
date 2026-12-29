@@ -236,6 +236,8 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
   const banner = byId('hero-copy');
   const slides = heroSlides.map(([file, ...copy]) => ({ ...shots.find(p => p.file === file), copy }));
   let heroIndex = 0,
+    paintedHero = 0,
+    heroRequest = 0,
     current = 0,
     set = shots;
   const prefix = document.body.dataset.assets || '';
@@ -274,7 +276,9 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     img.decoding = 'async';
     if (!hero) img.loading = 'lazy';
     const original = source(p);
-    if (stationPhotos.files || hero) {
+    if (hero && !stationPhotos.files && !full && matchMedia('(max-width: 1120px)').matches) {
+      img.src = prefix + 'assets/previews/' + p.file + '-guide.webp';
+    } else if (stationPhotos.files || hero) {
       img.src = original;
     } else {
       img.onerror = () => {
@@ -312,7 +316,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     svg.append(img);
     return svg;
   }
-  function showHero(shift = 0) {
+  async function showHero(shift = 0) {
     const previous = heroIndex;
     heroIndex = (heroIndex + shift + slides.length) % slides.length;
     const slide = slides[heroIndex],
@@ -324,17 +328,36 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     if (previous === heroIndex) return;
     // Keep the old photograph in place until the next one can be painted.
     const target = heroIndex,
-      next = target === 0 ? firstFrame : preview(slide, { hero: true });
+      request = ++heroRequest;
+    if (target === paintedHero) return;
+    let next = target === 0 ? firstFrame : preview(slide, { hero: true });
     const photo = next.tagName === 'IMG' ? next : next.querySelector('img');
-    photo
-      .decode()
-      .catch(() => {})
-      .then(() => {
-        if (target === heroIndex && frame.lastElementChild !== next) {
-          frame.append(next);
-          while (frame.childElementCount > 2) frame.firstElementChild.remove();
-        }
-      });
+    try {
+      await photo.decode();
+    } catch {
+      if (request !== heroRequest) return;
+      // A preview may be unavailable while a deployment propagates. Try the
+      // original once, then return to the last complete slide and its caption.
+      try {
+        if (photo.getAttribute('src') === source(slide)) throw Error('photo');
+        next = preview(slide, { hero: true, full: true });
+        await next.decode();
+      } catch {
+        if (request !== heroRequest) return;
+        heroIndex = paintedHero;
+        showHero();
+        rotate(false);
+        rotation.stopped = true;
+        notify(t('图片暂时无法载入，请稍后重试。', 'Could not load the image. Try again later.'));
+        return;
+      }
+    }
+    if (request !== heroRequest) return;
+    paintedHero = target;
+    if (frame.lastElementChild !== next) {
+      frame.append(next);
+      while (frame.childElementCount > 2) frame.firstElementChild.remove();
+    }
   }
   // The banner advances by itself only on wide screens, and never against a
   // reduced motion setting. Any use of its controls hands it to the visitor.
@@ -352,7 +375,13 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
           active = document.activeElement;
         // Focus on the play button itself must not hold the slides it just started.
         const busy = hero.matches(':hover') || (hero.contains(active) && active !== button);
-        if (!document.hidden && !busy && scrollY < hero.offsetHeight / 2) showHero(1);
+        if (
+          !document.hidden &&
+          !busy &&
+          !document.querySelector('dialog[open]') &&
+          scrollY < hero.offsetHeight / 2
+        )
+          showHero(1);
       }, 6500);
   }
   function step(shift) {
@@ -1243,12 +1272,17 @@ function installNavigation({ byId, all }) {
 function parseRequestDraft(raw, { limits, maxLines, product, units }) {
   if (typeof raw !== 'string' || raw.length > 500000) throw Error('draft');
   const data = JSON.parse(raw);
-  const fits = (value, limit) => typeof value === 'string' && value.length <= limit;
+  // A single-line input strips newlines. Never display one value but export another.
+  const fits = (value, limit, multiline = false) =>
+    typeof value === 'string' &&
+    value.length <= limit &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value) &&
+    (multiline || !/[\r\n]/.test(value));
   if (
     data?.format !== 'lisheng-rfq-1' ||
     !Array.isArray(data.fields) ||
     data.fields.length !== limits.length ||
-    !data.fields.every((v, i) => fits(v, limits[i])) ||
+    !data.fields.every((v, i) => fits(v, limits[i], i === 3)) ||
     !Array.isArray(data.rows) ||
     data.rows.length > maxLines
   )
@@ -1450,7 +1484,9 @@ function installInquiry({
       badge.hidden = rows.length === 0 && !family.contains(badge);
     }
     byId('insert').disabled = rows.length >= maxLines;
-    for (const control of all('[data-duplicate]', lines)) control.disabled = rows.length >= maxLines;
+    for (const control of all('[data-duplicate]', lines)) {
+      if (control.disabled !== rows.length >= maxLines) control.disabled = rows.length >= maxLines;
+    }
     if (rows.length >= maxLines) clearUndo();
     const online = document.body.classList.contains('online');
     const manual = rows.filter(row => !onlineProduct(row.id));
@@ -1494,15 +1530,10 @@ function installInquiry({
       return false;
     }
     const additions = pending.map(id => ({ id, spec, quantity: '', unit: product(id).unit }));
-    const start = rows.length;
     rows.push(...additions);
     markEdited();
-    if (list.open) {
-      if (!start) lines.replaceChildren();
-      additions.forEach((row, i) => appendRow(row, start + i));
-      progress();
-    }
-    updateCount();
+    if (list.open) renderRows();
+    else updateCount();
     return true;
   }
   const add = (id, spec = '') => addGroup([id], spec);
@@ -1544,31 +1575,40 @@ function installInquiry({
     label.append(make('span', name), control);
     return label;
   }
+  // Each line has its own object, even when the same product is used twice.
+  // Keep unchanged inputs, selection and validation feedback across edits.
+  let rowViews = new WeakMap();
   function renderRows() {
-    lines.replaceChildren();
-    if (!rows.length)
-      lines.append(
+    if (!rows.length) {
+      lines.replaceChildren(
         make(
           'p',
           t('在下方选择产品，点「添加一行」开始询价。', 'Choose a product below and select “Add line”.'),
           'empty'
         )
       );
-    rows.forEach(appendRow);
+    } else {
+      const sections = rows.map((row, i) => {
+        if (!rowViews.has(row)) rowViews.set(row, createRow(row));
+        return rowViews.get(row)(i);
+      });
+      const retained = new Set(sections);
+      for (const child of [...lines.children]) if (!retained.has(child)) child.remove();
+      sections.forEach((node, i) => {
+        const before = lines.children[i];
+        if (before !== node) lines.insertBefore(node, before || null);
+      });
+    }
     updateCount();
     progress();
   }
-  function appendRow(row, index) {
+  function createRow(row) {
+    let index;
     const m = product(row.id),
       section = make('div', undefined, 'rfq-line'),
       head = make('div', undefined, 'item-title');
     const remove = make('button');
     remove.type = 'button';
-    remove.dataset.remove = String(index);
-    remove.setAttribute(
-      'aria-label',
-      t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
-    );
     remove.append(icon('trash'));
     remove.onclick = () => {
       rows.splice(index, 1);
@@ -1581,8 +1621,6 @@ function installInquiry({
     };
     const duplicate = make('button', t('复制一行', 'Duplicate'), 'duplicate-line');
     duplicate.type = 'button';
-    duplicate.dataset.duplicate = String(index);
-    duplicate.setAttribute('aria-label', duplicate.textContent + ' · ' + (index + 1) + ' · ' + m.name());
     duplicate.onclick = () => {
       if (rows.length >= maxLines) return;
       clearUndo();
@@ -1599,10 +1637,9 @@ function installInquiry({
         )
       );
     };
-    head.append(make('strong', String(index + 1).padStart(2, '0') + '　' + m.name()), duplicate, remove);
-    head.firstChild.id = 'line-name-' + index;
+    const title = make('strong');
+    head.append(title, duplicate, remove);
     section.setAttribute('role', 'group');
-    section.setAttribute('aria-labelledby', head.firstChild.id);
     const grid = make('div', undefined, 'line-fields'),
       spec = make('input'),
       qty = make('input'),
@@ -1622,12 +1659,10 @@ function installInquiry({
     spec.oninput = () => {
       row.spec = spec.value;
       markEdited();
-      progress();
+      progress(false);
     };
     const error = make('p', '', 'field-error');
-    error.id = 'quantity-error-' + index;
     error.hidden = true;
-    qty.setAttribute('aria-describedby', error.id);
     qty.oninput = () => {
       row.quantity = qty.value;
       qty.setCustomValidity('');
@@ -1648,8 +1683,6 @@ function installInquiry({
     );
     const help = make('div', undefined, 'spec-tip'),
       label = make('span', t('点一下补进规格', 'Tap to add to the specification'));
-    label.id = 'tip-' + index;
-    spec.setAttribute('aria-describedby', label.id);
     help.append(label);
     for (const part of m.prompts()) {
       const chip = make('button', part, 'spec-chip');
@@ -1671,7 +1704,7 @@ function installInquiry({
         spec.value = text;
         row.spec = text;
         markEdited();
-        progress();
+        progress(false);
         spec.focus();
       };
       help.append(chip);
@@ -1681,7 +1714,24 @@ function installInquiry({
     about.onclick = () => openProduct(row.id);
     help.append(about);
     section.append(head, grid, error, help);
-    lines.append(section);
+    return position => {
+      if (index === position) return section;
+      index = position;
+      title.textContent = String(index + 1).padStart(2, '0') + '　' + m.name();
+      title.id = 'line-name-' + index;
+      section.setAttribute('aria-labelledby', title.id);
+      remove.dataset.remove = duplicate.dataset.duplicate = String(index);
+      remove.setAttribute(
+        'aria-label',
+        t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
+      );
+      duplicate.setAttribute('aria-label', duplicate.textContent + ' · ' + (index + 1) + ' · ' + m.name());
+      error.id = 'quantity-error-' + index;
+      qty.setAttribute('aria-describedby', error.id);
+      label.id = 'tip-' + index;
+      spec.setAttribute('aria-describedby', label.id);
+      return section;
+    };
   }
   // Quantities are typed by the customer. Never combine unlike units or
   // invent a number for a blank field. Six places match the intake contract.
@@ -1722,8 +1772,8 @@ function installInquiry({
     if (box.lastElementChild.textContent !== text) box.lastElementChild.textContent = text;
   }
   // Shows what is still missing so that a buyer can finish the request in one go.
-  function progress() {
-    summarize();
+  function progress(recount = true) {
+    if (recount) summarize();
     const box = byId('readiness');
     if (!box) return;
     box.hidden = !rows.length;
@@ -1766,7 +1816,7 @@ function installInquiry({
   fields.forEach(id =>
     byId(id).addEventListener('input', () => {
       markEdited();
-      progress();
+      progress(false);
     })
   );
   function draft() {
@@ -1778,7 +1828,11 @@ function installInquiry({
       byId(id).value = data.fields[i];
     });
     rows = data.rows;
-    renderRows();
+    if (list.open) renderRows();
+    else {
+      lines.replaceChildren();
+      updateCount();
+    }
     dirty = false;
   }
   const hasEntries = () => rows.length > 0 || fields.some(id => byId(id).value);
@@ -1827,22 +1881,29 @@ function installInquiry({
     }
   };
   byId('restore').onclick = () => byId('draft-file').click();
+  let importNumber = 0;
   byId('draft-file').onchange = async e => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
+    const request = ++importNumber;
     try {
       if (file.size > 500000) throw Error();
       const data = parse(await file.text());
+      if (request !== importNumber || !list.open) return;
       if (hasEntries() && !confirm(t('用草稿替换当前清单？', 'Replace this list with the selected draft?')))
         return;
       replaceDraft(data);
       tabDraft.flush();
       notify(t('已导入草稿。', 'Draft loaded.'));
     } catch {
+      if (request !== importNumber || !list.open) return;
       notify(t('无法识别该草稿，原清单已保留。', 'Invalid draft. Your current list is unchanged.'));
     }
   };
+  list.addEventListener('close', () => {
+    if (!list.open) importNumber++;
+  });
   const labels = () => [
     t('项目名称', 'Project'),
     t('交货地点', 'Delivery location'),
@@ -2012,6 +2073,10 @@ function installInquiry({
   addEventListener('afterprint', () => document.body.classList.remove('printing'));
   function refresh() {
     tabDraft.refresh();
+    // Labels, options and prompts are localized when a row is created.
+    rowViews = new WeakMap();
+    if (list.open) renderRows();
+    else lines.replaceChildren();
     const select = byId('product'),
       previous = select.value;
     const online = document.body.classList.contains('online');
@@ -2412,23 +2477,31 @@ function installPortfolio({
       .normalize('NFKC')
       .replace(/[\s·,，.、\-–—]+/g, '')
       .toLowerCase();
+  const searchable = projectList.map(row => ({
+    row,
+    text: normalize(row.slice(2, 6).join(' ') + (row[8] || ''))
+  }));
+  const cards = new Map();
   function projects() {
     const keyword = normalize(search.value.trim());
     const output = $('project-items');
-    output.replaceChildren();
-    const matches = projectList.filter(
-      row =>
-        (group === 'all' || row[1] === group) &&
-        normalize(row.slice(2, 6).join(' ') + (row[8] || '')).includes(keyword)
+    const matches = searchable.filter(
+      ({ row, text }) => (group === 'all' || row[1] === group) && text.includes(keyword)
     );
     // The full list is long. Start with two rows unless the visitor is filtering or searching.
     const brief = !everything && group === 'all' && !keyword;
-    for (const [n, row] of matches.entries()) {
+    const nodes = matches.map(({ row }, n) => {
+      if (!cards.has(row)) cards.set(row, projectCard(row));
+      const line = cards.get(row);
+      line.hidden = brief && n >= 8;
+      return line;
+    });
+    output.replaceChildren(...nodes);
+    function projectCard(row) {
       const [id, type, zh, en, zNote, eNote, , products] = row;
       const line = make('li', undefined, 'job');
       line.dataset.project = id;
       line.dataset.kind = type;
-      line.hidden = brief && n >= 8;
       const words = make('div');
       const name = make('strong'),
         opener = button(t(zh, en), 'job-open');
@@ -2458,7 +2531,7 @@ function installPortfolio({
         actions.append(b);
       }
       if (actions.childElementCount) line.append(actions);
-      output.append(line);
+      return line;
     }
     $('record-count').textContent = t(
       brief ? '显示 8 / ' + matches.length + ' 项' : '显示 ' + matches.length + ' 项',
@@ -2493,8 +2566,10 @@ function installPortfolio({
     projects();
     all('.job-open', $('project-items'))[8].focus();
   };
-  search.oninput = projects;
-  search.onsearch = projects;
+  search.oninput = event => {
+    if (!event.isComposing) projects();
+  };
+  search.addEventListener('compositionend', projects);
   $('clear-project-query').onclick = () => {
     search.value = '';
     projects();
@@ -2516,6 +2591,7 @@ function installPortfolio({
   window.addEventListener('hashchange', openFromHash);
   if (settingsList.some(s => s.key === place())) requestAnimationFrame(openFromHash);
   return () => {
+    cards.clear();
     drawTabs();
     drawFilters();
     drawCities();
@@ -2685,9 +2761,10 @@ function createProductSearch(materials, families) {
   return function search(query, group, eligible) {
     const words = [...new Set(terms(query))];
     const full = words.join('');
+    const groups = group ? new Set(group.split(' ')) : null;
     const matches = [];
     for (const { item, key, names, fields } of entries) {
-      if ((group && !group.split(' ').includes(item.group)) || !eligible(item.id)) continue;
+      if ((groups && !groups.has(item.group)) || !eligible(item.id)) continue;
       let score = 0;
       if (full === key) score = 1000;
       else if (names.includes(full)) score = 500;
@@ -2752,7 +2829,7 @@ function installCatalogue({
     ['glass', '玻璃', 'Glass'],
     ['openings', '铝门窗', 'Windows']
   ];
-  const search = createProductSearch(materials, families);
+  let search;
   const selection = new Set();
   const filters = { group: '', word: '', online: false };
   const max = 3;
@@ -2788,6 +2865,7 @@ function installCatalogue({
     for (const control of all('[data-compare-id]', sheet)) {
       const id = control.dataset.compareId,
         checked = selection.has(id);
+      if (control.getAttribute('aria-pressed') === String(checked)) continue;
       control.setAttribute('aria-pressed', String(checked));
       control.querySelector('use').setAttribute('href', checked ? '#tick' : '#plus');
       control.closest('.catalogue-entry')?.classList.toggle('selected', checked);
@@ -2892,6 +2970,9 @@ function installCatalogue({
       only.append(online, make('span', t('仅在线询价', 'Online RFQ only')));
       only.hidden = !document.body.classList.contains('online');
       const results = make('div', undefined, 'catalogue');
+      // Reuse localized buttons and thumbnails for the life of this catalogue.
+      const entries = new Map();
+      let previous;
       const reset = button(t('清除搜索与筛选', 'Clear search and filters'), 'outline', () => {
         Object.assign(filters, { group: '', word: '', online: false });
         input.value = categories.value = '';
@@ -2900,7 +2981,11 @@ function installCatalogue({
         input.focus();
       });
       function fill() {
+        search ??= createProductSearch(materials, families);
         const items = search(filters.word, filters.group, id => !filters.online || availableOnline(id));
+        const order = items.map(item => item.id).join(',');
+        if (order === previous) return;
+        previous = order;
         count.textContent = items.length
           ? t(
               '找到 ' + items.length + ' 种产品',
@@ -2908,13 +2993,21 @@ function installCatalogue({
             )
           : t('没有匹配项，请调整搜索词或筛选。', 'No matching products. Try fewer words or clear filters.');
         reset.hidden = items.length > 0;
-        results.replaceChildren(...items.map(catalogueItem));
+        results.replaceChildren(
+          ...items.map(item => {
+            if (!entries.has(item.id)) entries.set(item.id, catalogueItem(item));
+            return entries.get(item.id);
+          })
+        );
         updateSelection();
       }
-      input.oninput = () => {
+      const onQuery = event => {
+        if (event.isComposing) return;
         filters.word = input.value;
         fill();
       };
+      input.oninput = onQuery;
+      input.addEventListener('compositionend', onQuery);
       categories.onchange = () => {
         filters.group = categories.value;
         fill();

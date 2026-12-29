@@ -469,12 +469,18 @@ label span {
 }
 #undo-row {
   display: flex;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   justify-content: space-between;
   align-items: center;
   background: var(--tint);
   padding: 6px 12px;
   gap: 12px;
   font-size: 0.875rem;
+}
+#list .dialog-body:has(#undo-row:not([hidden])) {
+  scroll-padding-bottom: 5rem;
 }
 #undo-remove {
   flex-shrink: 0;
@@ -1400,6 +1406,17 @@ footer :focus-visible {
 .shortcuts :is(i, small) {
   font-style: normal;
   font-size: inherit;
+}
+.shortcuts small {
+  white-space: nowrap;
+}
+@container shortcuts (min-width: 16.01rem) and (max-width: 21rem) {
+  .shortcuts b {
+    font-size: 1.125rem;
+  }
+  .shortcuts small {
+    font-size: 0.875rem;
+  }
 }
 .shortcuts > :hover span {
   color: #fff;
@@ -5420,7 +5437,6 @@ progress::-moz-progress-bar {
   }
 }
 </style>
-  <script src="/company/website.js?v=ef61f0a672cb" defer></script>
 </head>
 <body id="top" data-home data-assets="/company/">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -5500,7 +5516,12 @@ progress::-moz-progress-bar {
 </header>
 <main id="main" tabindex="-1">
   <section class="hero" id="hero" aria-labelledby="main-title">
-    <div id="hero-frame" aria-hidden="true"><picture><source media="(max-width: 850px)" type="image/avif" srcset="/company/assets/previews/banner-small.avif"><source media="(max-width: 850px)" srcset="/company/assets/previews/banner-small.webp"><source type="image/avif" srcset="/company/assets/previews/banner.avif"><img width="1500" height="1000" src="/company/assets/previews/banner.webp" alt="" fetchpriority="high"></picture></div>
+    <div id="hero-frame" aria-hidden="true"><picture>
+      <source media="(max-width: 850px)" type="image/avif" srcset="/company/assets/previews/banner-small.avif">
+      <source media="(max-width: 850px)" srcset="/company/assets/previews/banner-small.webp">
+      <source type="image/avif" srcset="/company/assets/previews/banner.avif">
+      <img width="1500" height="1000" src="/company/assets/previews/banner.webp" alt="" fetchpriority="high">
+    </picture></div>
     <div class="wrap cover">
       <div id="hero-copy">
         <h1 id="main-title" data-en="Stainless steelwork and door systems">不锈钢工程与门窗系统</h1>
@@ -6055,5 +6076,6 @@ progress::-moz-progress-bar {
 
 <div id="printout"></div>
 <div id="message" role="status" aria-atomic="true" hidden></div>
+<script src="/company/website.js?v=b3a98b58d8d2" defer></script>
 </body>
 </html>
