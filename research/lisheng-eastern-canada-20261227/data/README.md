@@ -1,33 +1,87 @@
-# 数据目录与使用方法
+[中加金属研究](../../../README.md)　/　[六省调查](../README.md)　/　数据
 
-[总目录](../README.md) · [研究报告](../REPORT.md) · [署名及许可](../ATTRIBUTION.md)
+# 企业数据与字段
 
-|文件|数据行|用途|
-|---|---|---|
-|[companies.csv](companies.csv)|400|每省一个经营组合一条，含官网、产品、角色、服务范围、分析和证据编号。|
-|[checklist.csv](checklist.csv)|10,000|每条公司档案 × 25 个问题。读者可按记录号筛选。直接依据一列为可用网址，未核项保留限制。|
-|[matrix.csv](matrix.csv)|4,000|每条档案 × 10 项，含成都与加方双侧链接。未核说明本次没有正向证据。|
-|[matrix-wide.csv](matrix-wide.csv)|400|每条档案一行，适合按产品筛选。七项只计 M1 至 M7。|
-|[registry.csv](registry.csv)|400|登记与牌照，含 10 条有明确疑点的主体候选。筛选时分开。|
-|[registry-aliases.csv](registry-aliases.csv)|213|魁省在用的其他商号，按 NEQ 和名称去重。部分为候选主体，不能把所有商号归入所列营业品牌。|
-|[company-notes.csv](company-notes.csv)|635|逐条拆出的企业历史、规模、案例、标准和业务细节，含具体来源。跨省品牌重复保留同一条披露。|
-|[glass-directory.csv](glass-directory.csv)|115|SGCC 产品样本及 IGCC/IGMA、IGMAC 厂别条目。页数为 PDF 物理页。|
-|[imports-2024.csv](imports-2024.csv)|163|2024 年主要进口商报告，按省份记录及六位商品代码列示。|
-|[public-records.csv](public-records.csv)|85|政府样本按独立记录号去重。金额为加元，日期为记录日期或协议起始日，不能相加估算销售。|
-|[sources.csv](sources.csv)|1,306|全部来源与关联记录。来源链接为企业、机构、档案及入口页，含访问限制。|
-|[chengdu.csv](chengdu.csv)|41|主体、交易流程、七类物资和两项轨交采购的逐行核查。|
+**12 张 CSV 表　·　1 份 JSON　·　2026-12-27 UTC**
 
-[完整结构化数据](research.json) 内含中文字段说明、企业与证据的嵌套关系。UTF-8 CSV 带 BOM。编号、日期及统一社会信用代码应按文本导入。CSV 中的多网址单元格用空格分隔，浏览原页可使用网页、档案或来源表。
+[查看研究报告](../REPORT.md)　·　[下载工作簿](../research.xlsx)　·　[结构化数据](research.json)　·　[署名与许可](../ATTRIBUTION.md)
+
+在[离线资料包](../../../README.md#从这里开始)首页打开“资料下载”，选择“十项产品对照表”即可预览前 5 行。预览只显示部分列和截短的文字，请下载完整表格做筛选。
+
+![离线资料下载区预览十项产品对照表，显示前五份档案及产品判断](../../../docs/images/csv-preview.webp)
+
+## 跟一条记录查证据
+
+用 [ON-003 · Alumicor](../provinces/ON-01.md#on-003) 串起四张表。CSV 使用带 BOM 的 UTF-8，建议把编号、日期、信用代码及 HS6 按文本导入。一个单元格有多个网址时以空格分隔。
+
+1. **定位**　查 [companies.csv](companies.csv) 的 `记录号`。`ON-003` 在 Toronto，经营组合为 `B016`。同组另有 `NS-009`、`QC-029`。
+2. **筛选**　查 [matrix-wide.csv](matrix-wide.csv) 的产品列。`CW` 幕墙与 `M7` 铝门窗为“同类”，`M3` 铝型材为“部分”，`M4` 玻璃为“未核”。
+3. **核对**　查 [matrix.csv](matrix.csv) 的 `记录号` 和 `项目代码`。选择 `ON-003` 和 `CW`，阅读理由与判断限制。加方依据为 `S0007`，成都依据为 `C04`、`C06`。
+4. **追溯**　查 [sources.csv](sources.csv) 的 `来源号`，核对 `S0007` 的标题、原网址、整理日与适用范围。再看[核查册第 52 页](../pdf/README.md)。
+
+为什么这份档案的“七项同类数”只有 **1**？该列只统计 `M1` 至 `M7`。`CW` 是幕墙系统，`W` 是隔离网，`T` 是站务设施，三者另列。
+
+## 复现三项产品筛选
+
+在完整离线版“企业名录”中选中 **CW 幕墙、M4 安全玻璃、M7 铝门窗**，设为“同时满足全部”和“仅同类产品”。结果为 **8 条分省记录，7 个经营组合**。点“导出逐项证据”可保留每项的判断和出处。
+
+![三项产品同时筛选后显示 8 条分省记录、7 个经营组合及首批匹配档案](../../../docs/images/product-filter.webp)
+
+<details>
+<summary><strong>用 Python 从原始 JSON 得到同一结果</strong></summary>
+
+从本目录运行，只读本地数据，无需额外依赖。
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+data = json.loads(Path("research.json").read_text(encoding="utf-8-sig"))
+items = ("CW", "M4", "M7")
+rows = [r for r in data["rows"] if all(r["matrix"][k] == 2 for k in items)]
+print(len(rows), len({r["group"] for r in rows}))
+print(*(r["id"] for r in rows))
+PY
+```
+
+第一行输出 `8 7`。第二行输出档案编号，可直接在[分省目录](../README.md#six)复查。放宽到“部分”会改变结果。
+
+</details>
+
+## 文件目录
+
+| 数据表 | 数据行数与用途 |
+| --- | --- |
+| [companies.csv](companies.csv) | **400 行** · 分省档案、业务角色、服务范围、产品与证据编号 |
+| [checklist.csv](checklist.csv) | **10,000 行** · 每份档案 25 题，含依据、网址和未核限制 |
+| [matrix.csv](matrix.csv) | **4,000 行** · 每份档案 10 项判断，含成都与加方两侧链接 |
+| [matrix-wide.csv](matrix-wide.csv) | **400 行** · 每份一行，适合多列筛选 |
+| [registry.csv](registry.csv) | **400 行** · 登记及牌照。139 条已匹配，10 条主体对应待核，251 条未匹配 |
+| [registry-aliases.csv](registry-aliases.csv) | **213 行** · 魁省其他在用商号，按 NEQ 和名称去重，保留候选主体 |
+| [company-notes.csv](company-notes.csv) | **635 行** · 沿革、规模、案例、标准与业务细节。跨省可能重复 |
+| [glass-directory.csv](glass-directory.csv) | **115 行** · SGCC 样本和 IGCC/IGMA、IGMAC 厂别，页码按 PDF 物理页计 |
+| [imports-2024.csv](imports-2024.csv) | **163 行** · 2024 年主要进口商，按省份档案与 HS6 列示 |
+| [public-records.csv](public-records.csv) | **85 行** · 按记录号去重的政府合同与资助协议，币种为加元 |
+| [sources.csv](sources.csv) | **1,306 行** · 来源及关联记录，含检索入口、失效地址和访问限制 |
+| [chengdu.csv](chengdu.csv) | **41 行** · 成都主体、成交过程、七项物资及两项轨交采购 |
 
 ## 连接字段
 
-- 记录号如 ON-003 表示同一组合在某省的一条档案，JSON 中为 id。省码 p 使用 ON、QC、NB、NS、PE、NL。
-- 经营组合 group 用于跨省去重。不是官方集团号或法人编号。独立法人与集团、部门、在用商号要分开。相同公司跨省出现不代表全部产品在每地生产。
-- 主类别 sector 使用 G、P、W、T。十项矩阵 matrix 为 0 未核、1 部分、2 同类。mrefs 对应正向判断的代表来源，产品详情还应结合 core、facts 和 certs。矩阵不是质量评分。
-- r 为登记核对结果，scope 控制是已匹配、未匹配还是主体对应待核。未核的原始 JSON 值为空字符串或空列表。lic 为 RBQ 牌照，emp 只指魁省登记内的雇员区间。
-- sources 以标识为键。C、G、S、A、K、H 分别指成都、通用资料、企业资料、资助协议、联邦合同和商品名录。gov 保存政府记录，企业列表 public 为关联标识。C12 是指定失效旧址，正式证据见 C11。
-- certs 以目录、厂别、版次、页和样本号解读，IG 为中空玻璃的归类简记。imports 为原名、城市、HS6 及来源。不得把同一公司同时涉及数个商品理解为数个独立法人。
+[research.json](research.json) 以 `rows` 保存企业档案。`sources` 按来源号索引，`gov` 保存政府记录。未核字段可能为空字符串或空列表。
+
+| JSON 字段 | 读法 |
+| --- | --- |
+| `id`、`p`、`group` | 分省记录号、省码、跨省经营组合。省码为 ON、QC、NB、NS、PE、NL。经营组合只用于研究去重，不可作为官方法人编号。 |
+| `sector` | G 幕墙与门窗、P 专项材料与加工、W 隔离网与围界、T 售票亭与服务窗。 |
+| `matrix`、`mrefs` | 0 未核、1 部分、2 同类。`mrefs` 给出正向判断的代表来源，结合 `core`、`facts`、`certs` 阅读。数值不表示质量评级。 |
+| `r.scope`、`r.lic`、`r.emp` | 主体匹配状态、RBQ 牌照、魁省登记雇员区间。商号与候选主体须分开看。 |
+| `public`、`certs`、`imports` | 政府记录标识、认证目录条目和进口商原名及城市。认证按厂别、版次、页码与样本号解释，IG 为中空玻璃简记。 |
+
+来源号前缀分别指成都资料 `C`、通用资料 `G`、企业资料 `S`、资助协议 `A`、联邦合同 `K`、商品名录 `H`。`C12` 是失效旧址，正式依据见 `C11`。
 
 ## 使用边界
 
-保留来源署名和原资料的再利用条件，尤其是魁省登记摘编的 CC BY-NC-SA 4.0。详见[完整说明](../ATTRIBUTION.md)。目录未收录原始政府全库、第三方网页镜像、个人联系人和客户私人资料。
+政府记录采用记录日或协议起始日，金额不能直接相加估算销售。多项商品不代表多个法人。原始政府全库、第三方网页镜像、个人联系人和客户私人资料均未收录。再利用请保留署名，尤其注意魁省登记摘编的 CC BY-NC-SA 4.0 条件。
+
+[查看完整许可](../ATTRIBUTION.md)　·　[返回企业调查](../README.md)　·　[查看后续复核](../../eastern-markets-20261229/README.md#企业证据复核)

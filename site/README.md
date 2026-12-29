@@ -1,16 +1,177 @@
-# 网站维护
+[中加金属研究](../README.md)　/　网站
+
+# 立圣金属官网与研究站
+
+**37 种产品　·　17 项工程　·　55 张现场图片**
+
+[中文官网](https://www.cdlishengmetal.com/) · [English](https://www.cdlishengmetal.com/en/) · [研究站](https://www.cdlishengmetal.com/research.html) · [构建](#本地构建) · [测试](#验证) · [发布](#正式发布)
+
+[![立圣金属官网首页，展示工程实景、产品目录、工程项目与企业资料入口](../docs/images/lisheng-home.webp)](https://www.cdlishengmetal.com/)
+
+## 现场示意图
+
+在[现场示意图](https://www.cdlishengmetal.com/#closeup)按场景找照片，点击编号查看构件与关联产品。共 **4 类场景、10 张示意图、41 个标注**。“查看全图”可打开大图。
+
+<p align="center">
+  <a href="https://www.cdlishengmetal.com/?diagram=fins&amp;point=3#closeup"><img width="27%" src="../docs/images/mobile-grille.webp" alt="手机示意图选中装饰格栅的 3 号底部回弯"></a>
+  <a href="https://www.cdlishengmetal.com/#product-M4"><img width="32%" src="../docs/images/mobile-glass.webp" alt="M4 玻璃详情选择双片钢化夹胶"></a>
+  <a href="https://www.cdlishengmetal.com/#inquiry"><img width="32%" src="../docs/images/mobile-rfq.webp" alt="示例项目的询价清单已带入双片钢化夹胶，数量为 36 平方米"></a>
+</p>
+<p align="center"><sub>手机视图　·　格栅构件、玻璃选型与示例清单</sub></p>
+
+| 操作 | 可以复现的结果 |
+| --- | --- |
+| [看格栅底部回弯](https://www.cdlishengmetal.com/?diagram=fins&point=3#closeup) | 选中 ③，查看构件说明和关联产品。复制点位链接，切换到[英文版](https://www.cdlishengmetal.com/en/?diagram=fins&point=3#closeup)核对同一位置。 |
+| [看地铁出入口罩棚](https://www.cdlishengmetal.com/?diagram=arch#closeup) | 查看弧形立柱、竖向边框和玻璃安装位。也可在[产品目录](https://www.cdlishengmetal.com/#catalogue)搜“黑立柱加玻璃”，定位 `R20`。 |
+| [试选玻璃规格](https://www.cdlishengmetal.com/#product-M4) | 选“双片钢化夹胶”，点“加入询价清单”，再查看清单。规格自动带入。图中手动填入 36 平方米，未提交。 |
+
+示意图链接仅含图片编号、点位及语言路径。产品链接不会带入他人的选型、数量或项目资料。实际规格以设计图与双方确认为准。
+
+## 产品选型与询价
+
+[![官网产品对比同时展示 D1 平开门、D2 地弹门和 D3 感应门的适用位置、规格与量尺要求](../docs/images/door-comparison.webp)](https://www.cdlishengmetal.com/#compare-D1,D2,D3)
+
+- 首页搜索按空格分词，可组合中英文、用途与编号。完整编号和产品名排在前面。搜索与对比在浏览器中完成。切换分类或勾选“仅在线询价”不会清空已选产品。
+- [门窗对比示例](https://www.cdlishengmetal.com/#compare-D1,D2,D3)支持 2 至 3 个不同编号。分享只复制规范网址和编号片段，不含项目资料、数量、联系信息和来源参数。五类指南的常用对比在 `tools/guides.py` 的 `COMPARISONS` 中维护，每个编号必须出自相应分类。
+- 从对比加入清单会跳过已有产品。同一产品需要多种规格时，用“复制一行”再修改。批量添加前检查剩余容量，超过 100 行时整批不添加。数量按单位分别汇总，用整数处理六位小数，空白保留为待定。
+
+| 清单内容 | 提交方式 |
+| --- | --- |
+| 只有 R1–R12、M1–M7 | 这 19 个编号支持官网在线询价，确认后留存单号回执。 |
+| 含任意 R13–R21、D1–D5 或 C1–C4 | 整单切换到微信。客户核对后手动复制、发送。移除这些产品后恢复在线入口。 |
+| 解压资料包或单文件公司站 | 保留本地编辑、草稿、CSV、复制和打印。 |
+
+<details>
+<summary><strong>清单暂存、复制与清除规则</strong></summary>
+
+- 默认只保留当前页面内存中的清单。在官网主动勾选“在此标签页暂存清单”后，本标签页的 `sessionStorage` 会保存现有草稿格式中的四个项目字段和产品行。不会持久化联系表单、同意选项或验证信息。备注可能包含客户自行填写的敏感内容，共用设备请勿开启。
+- 取消勾选、清空清单或成功取得线上回执时删除暂存。微信复制没有线上收单回执，须自行清除。浏览器禁用存储时，仍可导入和下载 JSON 草稿。
+
+成员版和单文件版均保留离线编辑。JSON 草稿用于恢复，CSV 用于交换，复制和打印供线下沟通。草稿保存在用户选择的本地位置，不应提交至仓库。
+
+</details>
+
+## 询价入口
+
+[联系我们](https://www.cdlishengmetal.com/#contact)提供带原始标志的微信和 WhatsApp 联系码、公司邮箱和快速询价表单。客户可在独立表单中写明需求，选附一个不超过 1 MB 的 PDF、JPG 或 PNG。只有核对内容、同意使用并确认提交后，表单才会发送到现有收单台。单号回执和产品清单独立管理。未启用脚本或离线使用时，保留直接联系及邮件入口。
+
+公开公司站可直接打开[中文询价单](https://www.cdlishengmetal.com/#inquiry)或[英文询价单](https://www.cdlishengmetal.com/en/#inquiry)。客户在清单中添加产品，进入确认页填写联系方式并同意用途后才能提交。提交成功会返回可复制的询价编号。验证服务不可用时，可返回清单复制后交给联系人。
+
+`overview.py` 为 `public` 与 `production` 构建装配提交页和联网限制。脚本只允许在受支持的 `https://www.cdlishengmetal.com` 首页路径启用。更改公开域名时需同时调整来源白名单、页面连接策略、Turnstile 域名和链接测试。客户资料、微信应用密钥、后台入口邀请和员工登录码不写入静态文件。服务配置见[后台说明](../orders/README.md)。
+
+## 本地构建
+
+在仓库根目录使用 Python 3.10 及以上版本。生成器仅用标准库，不联网，输出目录须新建或为空。下列五种输出相互独立。只预览正式官网时，执行第一条构建命令即可。
+
+```sh
+python3 -B site/build.py --edition production --out ../company-release
+python3 -B site/build.py --edition public   --out ../pages-preview
+python3 -B site/build.py --edition private  --out ../member-portal
+python3 -B site/build.py --edition company  --out ../company-portable
+python3 -B site/build.py --edition checkout --out ../repo-preview
+```
+
+| 版本 | 输出和使用方式 |
+| --- | --- |
+| `production` | 正式域名站，从根路径访问。保留域名、验证和索引文件。 |
+| `public` | 研究首页与 `company/`，供旧路径预览、兼容测试和本机模拟收单。 |
+| `private` | 含完整索引和 18 个资料文件的离线包。解压后打开 `index.html`。名称沿用历史用语，不提供访问控制。 |
+| `company` | 样式、脚本、照片和双语名片内嵌于 `index.html`，可单独打开。访问外部公告及二维码目标需联网。 |
+| `checkout` | 生成 7 个使用相对路径的文件。复核后更新仓库根目录 `index.html` 和[生成目录](generated/)。依赖完整仓库的原始资料与图片。 |
+
+发布目录中请保留 `.nojekyll`、`CNAME`、百度验证文件、`robots.txt` 和 `sitemap.xml`。
+
+在仓库根目录运行以下命令，然后打开 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。本地预览不会向正式收单台提交询价。
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
+```
+
+## 页面和资料
+
+| 要改什么 | 维护入口 |
+| --- | --- |
+| 公司首页与产品 | [company/](company/) 的 `app.js` 初始化并切换语言，`interface.js` 负责导航、弹窗和复制，`catalogue.js` 处理搜索与对比，`details.js` 渲染产品详情和现场示意图。 |
+| 清单、暂存与联网 | [inquiry.js](company/inquiry.js) 处理清单与导出，[drafts.js](company/drafts.js) 校验与暂存，[submit.js](company/submit.js) 仅用于联网收单。 |
+| 公开研究页 | [overview.html](overview.html) 和 [public.js](public.js) 提供中英文研究概览及企业分布地图。 |
+| 首页共用交互 | [sections/](sections/) 提供片段。[explore.js](explore.js)、[explore-data.js](explore-data.js) 与 [explore.css](explore.css) 管理省份、幕墙、章节图、通话时间、术语及小题。数量来自构建汇总。 |
+| 离线入口与索引 | [根目录首页](../index.html) 由 [portal.html](portal.html)、[portal.js](portal.js)、[search.js](search.js) 和研究资料生成。检索目标包括省份、产品、企业、章节、检查项和出处。 |
+| 阅读器 | [generated/](generated/) 为生成结果。名单、翻页、术语、进度与现金曲线工具见 [study-extension-list.js](study-extension-list.js) 和 [guide-extension-tools.js](guide-extension-tools.js)。 |
+| 构建与发布 | [tools/](tools/) 按清单生成各版网站。[overview.py](tools/overview.py) 负责通用预览，[production.py](tools/production.py) 负责正式站。 |
+
+## 更新公司内容
+
+**示意图与产品选项**
+
+- 在 [company/notes.js](company/notes.js) 的 `closeUps` 中维护中英文标题、分类、图片编号和点位。坐标按整张示意图的百分比填写，`crop` 两个值分别是可视区域的上缘和高度。更新图片后请逐一核对编号位置。
+- 产品的 `types` 提供双语选型参考。更新产品编号、名称或计量单位时，同时检查 [收单产品表](../orders/src/products.mjs)。项目案例和点位的产品关联分别由 `portfolio.js` 和 `notes.js` 管理。
+- 官网照片和品牌资料见[图片与标识说明](ASSETS.md)。README 截图单独保存在 [docs/images](../docs/images/)，不加入官网发布目录。更新截图时请实际打开对应构建或本地演示，勿使用客户资料。
+
+<details>
+<summary><strong>产品资料、页面样式、相册与双语模板</strong></summary>
+
+- [company/products.js](company/products.js) 中的 JSON 数组供中英文产品目录、详情、清单和静态指南共用。保留产品编号，按中、英顺序填写 `label`、`hint`、`what`、`use` 和 `tip`，搜索别名放入 `aliases`。新增类别要在 [tools/guides.py](tools/guides.py) 分配指南，并在 [company/catalogue.js](company/catalogue.js) 的 `families` 中登记名称。没有实拍也不属于材料示意图的产品，可在模板放置 `drawing-编号` 矢量图标。
+- 首页各版块的样式集中在 [company/home.css](company/home.css)，颜色变量在 [company/style.css](company/style.css) 开头。弹窗、清单和目录的样式在其余文件。横幅四张图的标题与说明在 [company/station.js](company/station.js) 的 `heroSlides`，第一张须与模板中的主标题一致。宽屏下横幅每 6.5 秒切换，访客操作后停止，系统设为减少动态效果时不自动切换。
+- 项目、场景和城市分布在 [company/portfolio.js](company/portfolio.js)，背景资料、证书、标准和流程在 [company/notes.js](company/notes.js)，相册及产品关系在 [company/station.js](company/station.js)。修改图片请参阅[图片与标识说明](ASSETS.md)。
+- 公司模板的 `data-en` 只用于纯文字节点。对应占位符、可访问名称、替代文字紧挨着 `data-ph`、`data-label`、`data-alt`。英文页由构建器直接生成，在浏览器中切换语言会保留已填写的清单。
+- 正式首页把合并后的 CSS 写入页面，延迟执行带版本标识的脚本。静态选型页单独加载 `guide.css`。新增文件须同时登记在 [tools/company.py](tools/company.py) 的资源清单与模板，检查单文件离线版。直接编辑发布目录里的 `website.js` 或 `website.css` 会在下次构建时丢失。
+
+</details>
+
+<details>
+<summary><strong>证照、项目依据与联系资料</strong></summary>
+
+公司资料取自企业提供的营业执照、建筑业企业资质证书、安全生产许可证和三项管理体系认证证书。页面只写企业级别的业务范围与证载日期。证书有效性仍需按发证机构和监督审核结果核实。证件原图、个人身份、账户、印鉴、税务材料及原始投标文件不进入站点。
+
+首页证照入口和“资质与认证”栏目共用同一份详情。更新时应同时核对 [company/index.html](company/index.html) 的公开摘要、[company/notes.js](company/notes.js) 的证载范围、起止日期及核实平台。只记录到期日的证书保留单个日期。页面不根据设备日期推断证书状态。项目地图的底图来源、审图号和城市归类见[图片与标识说明](ASSETS.md#项目分布图)。
+
+`products.js` 里的产品说明是通用选型知识，不代表库存、认证或已完成的供货。工程背景取自公开报道，按项目名称查得，只介绍整个项目。引用的网址须同时列入 [site/tools/company.py](tools/company.py) 的 `CITED`，否则测试不通过。
+
+项目公示分开标明成交与推荐。实景照片用于说明产品类型，不能据图将具体站点、后续供货或施工验收归到某一公告。公司对外电话为 +86 182 0047 5850，微信号为 18200475850，邮箱为 info@cdlishengmetal.com。更新后请同步复核微信和 WhatsApp 二维码、名片、拨号与邮件链接、电子联系人、打印抬头、产品指南和双语页面的结构化数据。
+
+门店照片保留正面示意说明。实景与公告的对应关系请分别核对。业务系统中的编号白名单由 [orders/src/products.mjs](../orders/src/products.mjs) 维护。
+
+</details>
 
 ## 2026 年 12 月 29 日研究更新
 
 官网的研究入口为 [中文](https://www.cdlishengmetal.com/research.html) 与 [English](https://www.cdlishengmetal.com/en/research.html)，各有一份可打印的六页简报。旧版 `?lang=en` 继续可用。公司站和收单接口单独维护。本轮统计版本、可复现脚本与企业补充查询见[研究说明](../research/eastern-markets-20261229/README.md)。
 
-- `tools/markets.py` 从三个提取表读取数值，验证时间轴、统计档位、CN 子集与数据总数。企业产品证据只编译为省份、主营方向、同类与部分相关的标志组合及其频数。公开构建不放入企业、商号、证据编号或登记资料。
-- `markets/series.js` 计算区间、同比和导出原值，`plot.js` 与 `market.js` 生成图表和等价表格。图内可点击或拖动，也可聚焦后按方向键、Home 或 End 逐点读取。自选区间最长 12 个月。
-- `markets/pack.js` 用最短集合覆盖计算需要查阅的档案下限，`match.js` 做产品交集或并集。复算时固定“同类”阈值并报告缺项。切换普通筛选的“部分相关”不会改变拆分计算。
-- `tools/brief.py` 和 `markets/brief.css` 从相同快照生成双语简报，打印采用 A4。快照更新时需重审解读段落、贸易措施、引用、链接与自动化测试基准。
-- `study-bundle.js` 在离线阅读器中解析白名单参数，提供多项筛选、补充证据卡和逐项导出。档案补充引用来自 `reviews.json`，不更改原始研究和校验清单。官网复制的链接只带公开筛选字段。
+- [tools/markets.py](tools/markets.py) 从三个提取表读取数值，验证时间轴、统计档位、CN 子集与数据总数。企业产品证据只编译为省份、主营方向、同类与部分相关的标志组合及其频数。公开构建不放入企业、商号、证据编号或登记资料。
+- [markets/series.js](markets/series.js) 计算区间、同比和导出原值，`plot.js` 与 `market.js` 生成图表和等价表格。图内可点击或拖动，也可聚焦后按方向键、Home 或 End 逐点读取。自选区间最长 12 个月。
+- [markets/pack.js](markets/pack.js) 用最短集合覆盖计算需要查阅的档案下限，`match.js` 做产品交集或并集。复算时固定“同类”阈值并报告缺项。切换普通筛选的“部分相关”不会改变拆分计算。
+- [tools/brief.py](tools/brief.py) 和 [markets/brief.css](markets/brief.css) 从相同快照生成双语简报，打印采用 A4。快照更新时需重审解读段落、贸易措施、引用、链接与自动化测试基准。
+- `study-bundle.js` 在离线阅读器中解析白名单参数，提供多项筛选、补充证据卡和逐项导出。档案补充引用来自 [reviews.json](../research/eastern-markets-20261229/reviews.json)，不更改原始研究和校验清单。官网复制的链接只带公开筛选字段。
 
-除下文的回归外，发布前从仓库根目录运行以下检查。测试模拟本机站点与剪贴板，不访问业务接口。
+## 验证
+
+在仓库根目录，先完成[本地构建](#本地构建)，再运行下面的检查。静态校验使用 Python，浏览器套件使用 Node.js、Playwright 和已安装的 Chrome。Linux 请先设置 `LC_ALL=C.UTF-8` 以处理中文下载名。
+
+```sh
+python3 -B canada-construction-entry/methods/verify.py
+python3 -B site/tests/verify.py
+python3 -B site/tests/production.py ../company-release
+npm ci --prefix site/tests
+npm --prefix site/tests run format:check
+node site/tests/production.cjs ../company-release chrome
+node site/tests/field-details.cjs ../company-release ../company-portable chrome
+node site/tests/mobile.cjs ../company-release
+node site/tests/quote-routes.cjs ../company-release chrome
+node site/tests/browser.cjs ../pages-preview ../member-portal
+node site/tests/browser.cjs - .
+```
+
+- **数据与链接**　核验章节、原始数据、PDF 摘要、检索目标、引用和产品统计，确认公开研究页不含加方企业名称。
+- **官网与离线包**　浏览器覆盖 37 种产品、17 项工程、7 类材料、17 章和 21 个术语。`browser.cjs` 可传 `msedge` 作为第三个参数。
+- **询价与后台**　使用 `node site/tests/quote-routes.cjs ../pages-preview chrome` 检查两种询价方式。该测试使用本地公开构建并阻止订单请求。部署到 GitHub Pages 后可将目录参数改成 `--live`，只读取公司站的静态文件。临时测试链接、私人审阅包和收单服务目录均不在发布清单内。
+- **发布清单**　发布校验检查正式目录、产品分组、域名、双语和规范链接、站点地图、结构化数据、内部跳转与收单来源。浏览器套件拦截所有请求，使用本地文件和模拟验证组件。要复测更多内核，可运行 `site/tests/node_modules/.bin/playwright install webkit firefox`，再把 `production.cjs` 最后的浏览器参数分别改为 `webkit`、`firefox`。Chrome 额外运行 axe。发布前还应使用读屏软件抽查动态状态、焦点返回和图片替代说明。
+
+`production.cjs` 同时运行 `company-profile.cjs` 和 `buyer-journey.cjs`。前者检查五项证照的证载日期、核实链接、信用代码复制、键盘焦点与七座城市的项目切换，后者检查搜索词序、对比链接、不同单位、从详情加行、暂存与清除、存储不可用及 99 至 101 行边界。收单成功后清除暂存另由 `orders/tests/browser.cjs` 在生产构建副本和本机模拟库上检查。
+
+<details>
+<summary><strong>研究页专项测试与统计模型</strong></summary>
+
+发布前从仓库根目录运行以下检查。测试模拟本机站点与剪贴板，不访问业务接口。
 
 ```sh
 node site/tests/market-model.cjs ../company-release
@@ -19,15 +180,19 @@ node site/tests/research.cjs ../company-release . chrome
 node site/tests/mobile.cjs ../company-release --research
 ```
 
-在本次性能调整之前，研究功能上线时曾采用下文相同的移动网络和 CPU 设置，Chrome 159 各测三次。原版研究页 LCP 中位数为 1,460 ms，传输 259,074 字节。增加数据后使用两档 AVIF 与内联样式，最终生产目录的 LCP 为 780 ms、FCP 为 568 ms、CLS 为 0，传输 178,084 字节。该结果只用于相同环境下对照。浏览器、缓存、硬件和实际网络均会改变结果。
-
 市场专项回归可追加 `chrome`、`webkit` 或 `firefox` 作为第三个参数。2026-12-29 版覆盖 320、390、768、1024 与 1440 像素，测试统计切换、日期校验、内容搜索、双语跳转、链接、导出、拆分与离线明细。模型测试独立核对 528 种统计视图、342 个自选月份区间、20,460 组产品筛选及 420 个拆分案例。
+
+</details>
 
 ## 加载策略和回归测试
 
 - 官网研究页内置非住宅投资、HS 761010 和全部经营地点数据。其他月度序列从同域的 `assets/market-monthly.js` 按需载入。文件由 `tools/production.py` 从同一批统计表生成，版本与完整性校验值写入双语页面。载入期间隐藏旧数字并禁用导出，失败可重试。不可单独替换数据脚本。
-- 解压版与仓库版保留完整月度序列。打开搜索时才载入本地索引，加载失败仍有快捷入口。重建工程手册请先执行 `python3 -B canada-construction-entry/methods/build.py`，再构建 `checkout` 并同步根目录首页与 `site/generated/`。原始调查快照和校验文件保持不变。
+- 解压版与仓库版保留完整月度序列。打开搜索时才载入本地索引，加载失败仍有快捷入口。重建工程手册请先执行 `python3 -B canada-construction-entry/methods/build.py`，再构建 `checkout` 并同步根目录首页与 `site/generated/`。只重建网页时不需改动原始调查资料。
 - `tests/resilience.cjs` 验证数据请求延迟和失败、快速切换、跨日和夏令时、图片回退、长询价单、搜索索引重试、检查单阅读器与流水。使用独立浏览器上下文，本地模拟网站和文件故障。第三个参数可换成已安装的 `webkit` 或 `firefox`。
+
+### 移动端性能复测
+
+`mobile.cjs` 在回环地址提供 gzip 静态文件，使用本机 Chrome、390 × 844 视口、2 倍像素密度、125 毫秒延迟、每秒下载 220000 字节、上传 125000 字节及 4 倍 CPU 降速。每次运行创建三个独立浏览上下文，输出首次内容绘制（FCP）、最大内容绘制（LCP）、累计布局偏移（CLS）、资源清单与传输量的中位数。对比版本时请保持环境一致，注意真实访客和其他网络条件下的表现会有差异。
 
 在仓库根目录用同一版本的正式和离线构建运行以下命令。性能测试逐个执行，避免多个浏览器同时争用处理器。
 
@@ -42,6 +207,9 @@ done
 ```
 
 各入口的传输量预算在 `tests/mobile.cjs` 顶部。测试同时检查页面错误、HTTP 错误、布局偏移，以及初次加载是否提前下载了搜索索引或扩展月度序列。输出中的 `dom` 是 DOMContentLoaded 事件结束时间，`blocking` 是观测期内各长任务超过 50 毫秒部分的合计，单位均为毫秒。
+
+<details>
+<summary><strong>历史性能对照与取舍 · 仅供相同环境复测时参考</strong></summary>
 
 ### 2026-12-29 本机对照
 
@@ -63,99 +231,7 @@ done
 
 询价单保留原有输入框，只更新受影响的行号和关联说明。曾试用 `content-visibility: auto` 跳过不可见行的布局，WebKit 快速滚动后撤销按钮出现位置偏移，已取消该做法。长清单的回归包含删除、复制、撤销、双语切换、无效草稿与分单位合计。
 
-## 页面和资料
-
-|位置|作用|
-|---|---|
-|`index.html`（仓库根目录）|源码包里的离线研究首页。当前仓库公开，切勿提交客户清单和登录信息。|
-|`site/overview.html`、`site/public.js`|公开研究概览模板与中英文交互，地图展示按省、按方向汇总的档案数。|
-|`site/explore.js`、`explore-data.js`、`explore.css`|两个首页共用的互动部分：省份详情、幕墙拆解、章节柱图、通话时间、术语和小题。文字与链接在 `explore-data.js`，数量在构建时由研究数据汇总。|
-|`site/sections/`|两个首页共用的 HTML 片段。|
-|`site/company/`|公司站源码，可直接打开。`app.js` 负责初始化和切换语言，`interface.js` 负责导航、弹窗与复制，`catalogue.js` 处理搜索、筛选和比较，`inquiry.js` 处理清单与导出，`drafts.js` 负责草稿校验和暂存，`submit.js` 仅用于联网收单。|
-|`site/portal.html`、`portal.js`、`search.js`|成员首页、筛选与本地搜索。跨页面链接会带到省份、产品、公司、章节、检查项或出处。|
-|`site/generated/`|交付时生成的成员页、完整搜索索引与阅读器。原始单文件报告及其校验值保持不变。|
-|`site/study-extension-list.js`、`guide-extension-tools.js`|阅读器的名单概况、档案前后翻页、术语提示、分章进度和现金曲线读数。|
-|`site/tools/`|从研究数据生成首页、成员资料包和独立公司页。`overview.py` 生成通用预览，`production.py` 生成域名站点，两个目录使用各自的公开文件清单。|
-
-公司资料取自企业提供的营业执照、建筑业企业资质证书、安全生产许可证和三项管理体系认证证书。页面只写企业级别的业务范围与证载日期。证书有效性仍需按发证机构和监督审核结果核实。证件原图、个人身份、账户、印鉴、税务材料及原始投标文件不进入站点。
-
-首页证照入口和“资质与认证”栏目共用同一份详情。更新时应同时核对 `company/index.html` 的公开摘要、`company/notes.js` 的证载范围、起止日期及核实平台。只记录到期日的证书保留单个日期。页面不根据设备日期推断证书状态。项目地图的底图来源、审图号和城市归类见[图片与标识说明](ASSETS.md#项目分布图)。
-
-`products.js` 里的产品说明是通用选型知识，不代表库存、认证或已完成的供货。工程背景取自公开报道，按项目名称查得，只介绍整个项目。引用的网址须同时列入 `site/tools/company.py` 的 `CITED`，否则测试不通过。
-
-公司站展示 17 项工程、37 种产品和 55 张现场图片。门店照片标明 AI 辅助正面示意。原有的 19 个产品编号（R1 至 R12、M1 至 M7）可以在线提交。含 R13 至 R21、D1 至 D5 或 C1 至 C4 中任意一项时，整单切换到微信询价。客户核对后自行复制并发送给付经理。删除这些项目后恢复在线提交。分流逻辑位于前端，收单服务的编号白名单保持原样。
-
-在仓库根目录运行 `node site/tests/quote-routes.cjs ../pages-preview chrome` 检查两种询价方式。该测试使用本地公开构建并阻止订单请求。部署到 GitHub Pages 后可将目录参数改成 `--live`，只读取公司站的静态文件。临时测试链接、私人审阅包和收单服务目录均不在发布清单内。
-
-项目公示分开标明成交与推荐。实景照片用于说明产品类型，不能据图将具体站点、后续供货或施工验收归到某一公告。公司对外电话为 +86 182 0047 5850，微信号为 18200475850，邮箱为 info@cdlishengmetal.com。更新后请同步复核微信和 WhatsApp 二维码、名片、拨号与邮件链接、电子联系人、打印抬头、产品指南和双语页面的结构化数据。
-
-## 本地构建
-
-在仓库根目录使用 Python 3.10 及以上版本。生成器仅用标准库，不联网，输出目录须新建或为空。下列五种输出相互独立。
-
-```sh
-python -B site/build.py --edition production --out ../company-release
-python -B site/build.py --edition public   --out ../pages-preview
-python -B site/build.py --edition private  --out ../member-portal
-python -B site/build.py --edition company  --out ../company-portable
-python -B site/build.py --edition checkout --out ../repo-preview
-```
-
-- `production` 是正式发布目录。保留 `.nojekyll`、`CNAME`、百度验证文件、`robots.txt` 和 `sitemap.xml`。在该目录运行 `python -m http.server 8000 --bind 127.0.0.1`，从网站根路径预览。
-- `public` 提供原有研究首页与 `company/`，用于通用预览、兼容性测试和本机模拟收单。
-- `private` 是自包含的多文件成员资料包，含完整索引和 18 个资料文件。该构建名称沿用历史用语，不提供访问控制。解压后打开 `index.html`，无需本地服务器。
-- `company` 把样式、脚本、照片和双语名片内嵌进 `index.html`。这一个文件可单独使用。外部公告和二维码指向的网页需要联网。
-- `checkout` 生成七个相对路径文件，供维护者审查后更新根目录 `index.html` 和 `site/generated/`。这个版本复用仓库中的原始资料及图片，须在完整仓库中打开。
-
-## 现场示意图
-
-[查看示意图](https://www.cdlishengmetal.com/#closeup)支持四类场景、10 张图片和 41 个构件标注。选择构件可查看关联产品，选中的款式会随产品写入询价单。产品规格以设计图和双方确认为准。
-
-- 在 `company/notes.js` 的 `closeUps` 中维护中英文标题、分类、图片编号和点位。坐标按整张示意图的百分比填写，`crop` 两个值分别是可视区域的上缘和高度。更新图片后请逐一核对编号位置。
-- 复制按钮只分享图片编号、点位和语言路径。示例为 [装饰格栅的底部回弯](https://www.cdlishengmetal.com/?diagram=fins&point=3#closeup) 和 [英文版](https://www.cdlishengmetal.com/en/?diagram=fins&point=3#closeup)。
-- 产品的 `types` 提供双语选型参考。更新产品编号、名称或计量单位时，同时检查 `orders/src/products.mjs`。项目案例和点位的产品关联分别由 `portfolio.js` 和 `notes.js` 管理。
-
-## 更新公司内容
-
-- `company/products.js` 中的 JSON 数组供中英文产品目录、详情、清单和静态指南共用。保留产品编号，按中、英顺序填写 `label`、`hint`、`what`、`use` 和 `tip`，搜索别名放入 `aliases`。新增类别要在 `tools/guides.py` 分配指南，并在 `company/catalogue.js` 的 `families` 中登记名称。没有实拍也不属于材料示意图的产品，可在模板放置 `drawing-编号` 矢量图标。
-- 首页各版块的样式集中在 `company/home.css`，颜色变量在 `company/style.css` 开头。弹窗、清单和目录的样式在其余文件。横幅四张图的标题与说明在 `company/station.js` 的 `heroSlides`，第一张须与模板中的主标题一致。宽屏下横幅每 6.5 秒切换，访客操作后停止，系统设为减少动态效果时不自动切换。
-- 项目、场景和城市分布在 `company/portfolio.js`，背景资料、证书、标准和流程在 `company/notes.js`，相册及产品关系在 `company/station.js`。修改图片请参阅[图片与标识说明](ASSETS.md)。
-- 公司模板的 `data-en` 只用于纯文字节点。对应占位符、可访问名称、替代文字紧挨着 `data-ph`、`data-label`、`data-alt`。英文页由构建器直接生成，在浏览器中切换语言会保留已填写的清单。
-- 正式首页把合并后的 CSS 写入页面，延迟执行带版本标识的脚本。静态选型页单独加载 `guide.css`。新增文件须同时登记在 `tools/company.py` 的资源清单与模板，检查单文件离线版。直接编辑发布目录里的 `website.js` 或 `website.css` 会在下次构建时丢失。
-
-## 产品选型与询价
-
-- 首页搜索按空格分词，可组合中英文、用途与编号。完整编号和产品名排在前面。搜索与对比在浏览器中完成。切换分类或勾选“仅在线询价”不会清空已选产品。
-- [门窗对比示例](https://www.cdlishengmetal.com/#compare-D1,D2,D3)支持 2 至 3 个不同编号。分享只复制规范网址和编号片段，不含项目资料、数量、联系信息和来源参数。五类指南的常用对比在 `tools/guides.py` 的 `COMPARISONS` 中维护，每个编号必须出自相应分类。
-- 从对比加入清单会跳过已有产品。同一产品需要多种规格时，用“复制一行”再修改。批量添加前检查剩余容量，超过 100 行时整批不添加。数量按单位分别汇总，用整数处理六位小数，空白保留为待定。
-- 默认只保留当前页面内存中的清单。在官网主动勾选“在此标签页暂存清单”后，本标签页的 `sessionStorage` 会保存现有草稿格式中的四个项目字段和产品行。不会持久化联系表单、同意选项或验证信息。备注可能包含客户自行填写的敏感内容，共用设备请勿开启。
-- 取消勾选、清空清单或成功取得线上回执时删除暂存。微信复制没有线上收单回执，须自行清除。浏览器禁用存储时，仍可导入和下载 JSON 草稿。
-
-## 验证
-
-```sh
-python -B canada-construction-entry/methods/verify.py
-python -B site/tests/verify.py
-python -B site/tests/production.py ../company-release
-npm ci --prefix site/tests
-npm --prefix site/tests run format:check
-node site/tests/production.cjs ../company-release chrome
-node site/tests/field-details.cjs ../company-release ../company-portable chrome
-node site/tests/mobile.cjs ../company-release
-node site/tests/quote-routes.cjs ../company-release chrome
-node site/tests/browser.cjs ../pages-preview ../member-portal
-node site/tests/browser.cjs - .
-```
-
-前两步分别检查研究数据、内部链接、所有检索目标、PDF 校验值、汇总统计、引用网址和公开文件范围，并确认公开首页没有企业名称。Linux 上先设 `LC_ALL=C.UTF-8`，否则中文下载名会变成 `download`。浏览器测试使用本机可用的 Node、Playwright 和 Chrome，可把 `msedge` 作为第三个参数。它逐一打开 37 种产品、17 项工程、7 类材料、17 章和 21 个术语，在回环地址或解压目录中运行，不提交询价、不访问第三方业务系统。
-
-发布校验检查正式目录、产品分组、域名、双语和规范链接、站点地图、结构化数据、内部跳转与收单来源。浏览器套件拦截所有请求，使用本地文件和模拟验证组件。要复测更多内核，可运行 `site/tests/node_modules/.bin/playwright install webkit firefox`，再把 `production.cjs` 最后的浏览器参数分别改为 `webkit`、`firefox`。Chrome 额外运行 axe。发布前还应使用读屏软件抽查动态状态、焦点返回和图片替代说明。
-
-`production.cjs` 同时运行 `company-profile.cjs` 和 `buyer-journey.cjs`。前者检查五项证照的证载日期、核实链接、信用代码复制、键盘焦点与七座城市的项目切换，后者检查搜索词序、对比链接、不同单位、从详情加行、暂存与清除、存储不可用及 99 至 101 行边界。收单成功后清除暂存另由 `orders/tests/browser.cjs` 在生产构建副本和本机模拟库上检查。
-
-### 移动端性能复测
-
-`mobile.cjs` 在回环地址提供 gzip 静态文件，使用本机 Chrome、390 × 844 视口、2 倍像素密度、125 毫秒延迟、每秒下载 220000 字节、上传 125000 字节及 4 倍 CPU 降速。每次运行创建三个独立浏览上下文，输出首次内容绘制（FCP）、最大内容绘制（LCP）、累计布局偏移（CLS）、资源清单与传输量的中位数。对比版本时请保持环境一致，注意真实访客和其他网络条件下的表现会有差异。
+在本次性能调整之前，研究功能上线时曾采用下文相同的移动网络和 CPU 设置，Chrome 159 各测三次。原版研究页 LCP 中位数为 1,460 ms，传输 259,074 字节。增加数据后使用两档 AVIF 与内联样式，最终生产目录的 LCP 为 780 ms、FCP 为 568 ms、CLS 为 0，传输 178,084 字节。该结果只用于相同环境下对照。浏览器、缓存、硬件和实际网络均会改变结果。
 
 下表为早期首页首图与内联样式的独立试验。各组来自当时功能相同的本地构建。
 
@@ -168,21 +244,15 @@ node site/tests/browser.cjs - .
 
 当时的正式版本地对照为 672 ms，完成门店照片按需加载、文字重排和浏览器回归后测得 440 ms。英文与中文首页的 HTML 会随内联样式变大。脚本和选型页样式仍按独立资源缓存。检查移动端传输量和布局稳定性时，以复测结果为准。
 
+</details>
+
 ## 正式发布
 
-GitHub Pages 的源是 `company-home` 分支根目录。只同步 `production` 构建。发布前拉取最新远端提交，在独立工作树内核对变动，运行 `python -B site/tests/production.py <工作树目录>` 做逐文件比对，再以快进方式推送。请保留现有域名、验证文件和历史图片链接。发布异常时可在该分支回退本次发布提交并重新验证。研究原文、完整搜索索引、预览包、订单后台都不进入官网构建。
+GitHub Pages 的源是 `company-home` 分支根目录。只同步 `production` 构建。发布前拉取最新远端提交，在独立工作树内核对变动，运行 `python3 -B site/tests/production.py <工作树目录>` 做逐文件比对，再以快进方式推送。请保留现有域名、验证文件和历史图片链接。发布异常时可在该分支回退本次发布提交并重新验证。研究原文、完整搜索索引、预览包、订单后台都不进入官网构建。
 
 - [中文首页](https://www.cdlishengmetal.com/)与[英文首页](https://www.cdlishengmetal.com/en/)直接提供正文。`/company/` 和旧名片的 `?lang=en` 链接继续可用。
 - [公开研究概览](https://www.cdlishengmetal.com/research.html)采用独立的双语研究模板，站点地图同时收录两个研究页和两份简报。离线资料包与网站发布清单分开维护。
 - [站点地图](https://www.cdlishengmetal.com/sitemap.xml)列出两个首页、五组双语产品指南、两种语言的研究页与市场简报，共 16 个规范网址。[抓取规则](https://www.cdlishengmetal.com/robots.txt)指向该地图。百度验证材料在 `site/domain/`，原样发布。
 - 发布后核对 Pages 构建提交、首页正文、旧链接和询价入口，再到[百度普通收录](https://ziyuan.baidu.com/linksubmit/index)按配额提交可直接访问的规范网址。提交与实际收录是两个状态。不要把平台的 API 凭据写入项目或网站。
 
-## 询价入口
-
-[联系我们](https://www.cdlishengmetal.com/#contact)提供带原始标志的微信和 WhatsApp 联系码、公司邮箱和快速询价表单。客户可在独立表单中写明需求，选附一个不超过 1 MB 的 PDF、JPG 或 PNG。只有核对内容、同意使用并确认提交后，表单才会发送到现有收单台。单号回执和产品清单独立管理。未启用脚本或离线使用时，保留直接联系及邮件入口。
-
-公开公司站可直接打开[中文询价单](https://www.cdlishengmetal.com/#inquiry)或[英文询价单](https://www.cdlishengmetal.com/en/#inquiry)。客户在清单中添加产品，进入确认页填写联系方式并同意用途后才能提交。提交成功会返回可复制的询价编号。验证服务不可用时，可返回清单复制后交给联系人。
-
-`overview.py` 为 `public` 与 `production` 构建装配提交页和联网限制。脚本只允许在受支持的 `https://www.cdlishengmetal.com` 首页路径启用。更改公开域名时需同时调整来源白名单、页面连接策略、Turnstile 域名和链接测试。客户资料、微信应用密钥、后台入口邀请和员工登录码不写入静态文件。服务配置见[后台说明](../orders/README.md)。
-
-成员版和单文件版均保留离线编辑。JSON 草稿用于恢复，CSV 用于交换，复制和打印供线下沟通。草稿保存在用户选择的本地位置，不应提交至仓库。
+[返回研究首页](../README.md)　·　[业务后台部署与维护](../orders/README.md)　·　[历史审阅版](../previews/lisheng/README.md)
