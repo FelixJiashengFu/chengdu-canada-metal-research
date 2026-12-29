@@ -139,53 +139,110 @@ private struct TeamView: View {
 }
 
 private struct EmployeeInviteView: View {
-    struct Invitation:Decodable {let ticket:String;let expires:Int}
-    @EnvironmentObject var session:AppSession
-    @Environment(\.dismiss) var dismiss
-    @State private var name=""
-    @State private var clockOnly=true
-    @State private var confirm=false
-    @State private var sending=false
-    @State private var issued:Invitation?
-    @State private var message:String?
-    @State private var unsure=false
+    struct Invitation: Decodable {
+        let ticket: String
+        let expires: Int
+
+        var link: URL? {
+            let address = Console.home.absoluteString + "#join=" + ticket
+            guard EmployeeInvitation(address) != nil else { return nil }
+            return URL(string: address)
+        }
+    }
+
+    @EnvironmentObject private var session: AppSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var clockOnly = true
+    @State private var confirm = false
+    @State private var sending = false
+    @State private var issued: Invitation?
+    @State private var message: String?
+    @State private var unsure = false
+
+    private var fullName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var role: String { clockOnly ? "打卡员工" : "业务同事" }
+    private var confirmation: String { "为\(fullName)开通\(role)权限？" }
+    private var canCreate: Bool {
+        !fullName.isEmpty && fullName.utf16.count <= 30 && !unsure && !sending && issued == nil
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
-                if let issued, let link=URL(string:Console.home.absoluteString+"#join="+issued.ticket) {
-                    Section("个人开通链接") {
-                        Text(name+" · "+(clockOnly ? "打卡员工":"业务同事")).font(.headline)
-                        Text("仅发送给本人，失效时间 "+LS.stamp(issued.expires)+"（成都时间）。")
-                        ShareLink(item:link) { Label("分享个人开通链接",systemImage:"square.and.arrow.up") }
+            form
+                .disabled(sending)
+                .navigationTitle("邀请员工")
+                .lsInlineTitle()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { dismiss() }.disabled(sending)
                     }
-                } else {
-                    Section("新员工") {
-                        TextField("员工姓名",text:$name)
-                        Picker("权限",selection:$clockOnly) { Text("打卡员工").tag(true);Text("业务同事").tag(false) }
-                        Text(clockOnly ? "仅限个人打卡、查看本人记录。":"可查看客户与业务单、处理询价、报价和登记收款。")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if let message {Text(message).foregroundStyle(.red)}
-                    Button("生成开通链接"){confirm=true}
-                        .disabled(name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty||name.utf16.count>30||unsure)
                 }
+                .confirmationDialog(confirmation, isPresented: $confirm, titleVisibility: .visible) {
+                    Button("确认生成") { Task { await create() } }
+                    Button("取消", role: .cancel) {}
+                }
+        }
+        .interactiveDismissDisabled(sending || issued != nil)
+        .frame(minWidth: 300, minHeight: 360)
+    }
+
+    private var form: some View {
+        Form {
+            if let issued {
+                sharedInvitation(issued)
+            } else {
+                employeeFields
+                if let message { Text(message).foregroundStyle(.red) }
+                Button("生成开通链接") { confirm = true }
+                    .disabled(!canCreate)
             }
-            .formStyle(.grouped).disabled(sending)
-            .navigationTitle("邀请员工").lsInlineTitle()
-            .toolbar {ToolbarItem(placement:.cancellationAction){Button("关闭"){dismiss()}.disabled(sending)}}
-            .confirmationDialog("为"+name+"开通"+(clockOnly ? "打卡":"业务")+"权限？",isPresented:$confirm,titleVisibility:.visible){
-                Button("确认生成"){Task{await create()}}
+        }
+        .formStyle(.grouped)
+    }
+
+    private var employeeFields: some View {
+        Section("新员工") {
+            TextField("员工姓名", text: $name)
+            if fullName.utf16.count > 30 {
+                Text("姓名最多 30 个字符。").font(.footnote).foregroundStyle(.red)
             }
-        }.interactiveDismissDisabled(sending||issued != nil).frame(minWidth:300,minHeight:360)
+            Picker("权限", selection: $clockOnly) {
+                Text("打卡员工").tag(true)
+                Text("业务同事").tag(false)
+            }
+            Text(clockOnly ? "仅限个人打卡、查看本人记录。" : "可查看客户与业务单、处理询价、报价和登记收款。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func sharedInvitation(_ invitation: Invitation) -> some View {
+        Section("个人开通链接") {
+            Text("\(fullName) · \(role)").font(.headline)
+            if let link = invitation.link {
+                Text("仅发送给本人，失效时间 \(LS.stamp(invitation.expires))（成都时间）。")
+                ShareLink(item: link) {
+                    Label("分享个人开通链接", systemImage: "square.and.arrow.up")
+                }
+            } else {
+                Text("未收到可用的个人链接。请关闭窗口，在网页版核对员工名录。")
+            }
+        }
     }
 
     private func create() async {
-        guard !sending,!session.isDemo,session.user?.isOwner==true,!unsure else{return}
-        sending=true;defer{sending=false}
+        guard canCreate, !session.isDemo, session.user?.isOwner == true else { return }
+        sending = true
+        defer { sending = false }
+        let body: [String:Any] = ["name":fullName, "attendanceOnly":clockOnly]
         do {
-            issued=try await session.request("invite",["name":name.trimmingCharacters(in:.whitespacesAndNewlines),"attendanceOnly":clockOnly])
-        } catch let e as APIError where e.code=="no_answer" {
-            unsure=true;message="未收到确认。请关闭窗口刷新名录，在网页版核对已创建账号，避免重复邀请。"
-        } catch { message=error.localizedDescription }
+            issued = try await session.request("invite",body)
+        } catch let error as APIError where error.code == "no_answer" {
+            unsure = true
+            message = "未收到确认。请关闭窗口刷新名录，在网页版核对已创建账号，避免重复邀请。"
+        } catch {
+            message = error.localizedDescription
+        }
     }
 }

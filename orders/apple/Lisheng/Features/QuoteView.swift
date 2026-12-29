@@ -57,7 +57,7 @@ struct QuoteView: View {
     }
     private var quitGuard: Bool { editor.dirty || editor.pendingSave || editor.needsRefresh }
 
-    var body: some View {
+    private var page: some View {
         Group {
             if session.user?.attendanceOnly != false {
                 ContentUnavailableView("当前账号无法查看报价", systemImage: "doc.badge.ellipsis")
@@ -89,52 +89,62 @@ struct QuoteView: View {
             guard session.user?.attendanceOnly == false else { return }
             await editor.start(number: number, id: quoteID, session: session)
         }
-        .sheet(item: $line) { item in
-            QuoteLineEditor(line: item, currency: form.currency, prices: editor.defaults?.prices ?? [:],
-                            existing: form.rows.contains(where: { $0.id == item.id })) { replacement in
-                guard editable, editor.belongs(to: session) else { return }
-                if let index = form.rows.firstIndex(where: { $0.id == item.id }) {
-                    if let replacement { editor.form.rows[index] = replacement }
-                    else { editor.form.rows.remove(at: index) }
-                } else if let replacement, form.rows.count < 100 {
-                    editor.form.rows.append(replacement)
+    }
+
+    private func editLine(_ item: QuoteLine) -> some View {
+        QuoteLineEditor(line: item, currency: form.currency, prices: editor.defaults?.prices ?? [:],
+                        existing: form.rows.contains(where: { $0.id == item.id })) { replacement in
+            guard editable, editor.belongs(to: session) else { return }
+            if let index = form.rows.firstIndex(where: { $0.id == item.id }) {
+                if let replacement { editor.form.rows[index] = replacement }
+                else { editor.form.rows.remove(at: index) }
+            } else if let replacement, form.rows.count < 100 {
+                editor.form.rows.append(replacement)
+            }
+            editor.warning = nil
+            editor.message = nil
+        }
+    }
+
+    private var editorPage: some View {
+        page
+            .sheet(item: $line) { item in editLine(item) }
+            .alert(question?.title ?? "", isPresented: showingQuestion, presenting: question) { action in
+                if action == .cancelQuote && editor.record?.state == "accepted" {
+                    TextField("作废原因（必填）", text: $reason)
                 }
-                editor.warning = nil
-                editor.message = nil
+                Button("取消", role: .cancel) {}
+                Button(action.action, role: action.destructive ? .destructive : nil) { perform(action) }
+            } message: { action in Text(explanation(action)) }
+            .alert("报价已过有效期", isPresented: $editor.expiredConfirmation) {
+                Button("取消", role: .cancel) {}
+                Button("客户仍按原价确认") {
+                    Task { await editor.move("accepted", session: session, confirm: true) }
+                }
+            } message: {
+                Text("\(editor.record?.number ?? number) · \(amount)\n有效期至 \(form.validUntil)。请先向客户确认有效期与价格。")
             }
-        }
-        .alert(question?.title ?? "", isPresented: showingQuestion, presenting: question) { action in
-            if action == .cancelQuote && editor.record?.state == "accepted" {
-                TextField("作废原因（必填）", text: $reason)
+    }
+
+    var body: some View {
+        editorPage
+            .overlay {
+                if rendering != nil {
+                    HStack(spacing:14) {
+                        ProgressView("正在排版报价单")
+                        Button("取消") { rendering=nil }
+                    }.lsCard().shadow(radius:8)
+                }
             }
-            Button("取消", role: .cancel) {}
-            Button(action.action, role: action.destructive ? .destructive : nil) { perform(action) }
-        } message: { action in Text(explanation(action)) }
-        .alert("报价已过有效期", isPresented: $editor.expiredConfirmation) {
-            Button("取消", role: .cancel) {}
-            Button("客户仍按原价确认") {
-                Task { await editor.move("accepted", session: session, confirm: true) }
+            .task(id: rendering) {
+                if let ticket = rendering { await export(ticket:ticket) }
             }
-        } message: {
-            Text("\(editor.record?.number ?? number) · \(amount)\n有效期至 \(form.validUntil)。请先向客户确认有效期与价格。")
-        }
-        .overlay {
-            if rendering != nil {
-                HStack(spacing:14) {
-                    ProgressView("正在排版报价单")
-                    Button("取消") { rendering=nil }
-                }.lsCard().shadow(radius:8)
+            .onDisappear { rendering = nil }
+            .fileExporter(isPresented: $exporting, document: document, contentType: .pdf,
+                          defaultFilename: editor.record?.number ?? "立圣报价草稿") { result in
+                document = nil
+                if case .failure = result { editor.warning = "导出未完成，请检查保存位置后重试。" }
             }
-        }
-        .task(id: rendering) {
-            if let ticket = rendering { await export(ticket:ticket) }
-        }
-        .onDisappear { rendering = nil }
-        .fileExporter(isPresented: $exporting, document: document, contentType: .pdf,
-                      defaultFilename: editor.record?.number ?? "立圣报价草稿") { result in
-            document = nil
-            if case .failure = result { editor.warning = "导出未完成，请检查保存位置后重试。" }
-        }
     }
 
     private var showingQuestion: Binding<Bool> {
