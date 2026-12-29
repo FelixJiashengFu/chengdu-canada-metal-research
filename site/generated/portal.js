@@ -140,7 +140,10 @@
     for(const row of rows){const tr=body.insertRow();for(const value of row)tr.insertCell().textContent=value||'—';}
     const link=document.createElement('a');link.href=file;link.download=title+'.csv';link.textContent='下载完整表格';
     $('peek-note').replaceChildren(total?'共 '+total.toLocaleString('zh-CN')+' 行、'+head.length+' 列，下面是前 '+rows.length+' 行，长文字已截短。　':'空白模板，共 '+head.length+' 列，表头如下。　',link);
-    $('peek-table').replaceChildren(table);$('peek-table').scrollLeft=0;
+    const preview=$('peek-table');
+    // Only switching tables can leave a horizontal scroll position to reset.
+    if(preview.firstElementChild)preview.scrollLeft=0;
+    preview.replaceChildren(table);
   }
   tables.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.className='tab';b.textContent=item.title;b.onclick=()=>peek(i);tabs.append(b);});
   peek(0);
@@ -172,7 +175,7 @@
     ['来源','企业调查来源索引','按网址、公司或编号检索','site/generated/research.html#sources'],
     ['来源','工程手册资料索引','按机构、主题或编号检索','site/generated/guide.html#sources']
   ];
-  let records,scope='全部',matches=[],shown=0,pending='',terms=[],loading=false,failed=false;
+  let records,scope='全部',matches=[],shown=0,pending='',terms=[],loading=false,failed=false,timeouts=0;
   const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[\s’'‘\u0060，、.…/()&·_\-–—]+/g,'');
   // A classic script also works when the complete folder is opened over file://.
   // Never fetch the index until the search dialog is opened, or more than once at a time.
@@ -180,11 +183,16 @@
     if(records||loading)return;
     failed=false;loading=true;
     const script=make('script');
-    script.src='site/generated/search-index.js';
-    script.onload=script.onerror=()=>{
+    // Removing the tag alone does not cancel a stalled request in all engines.
+    // On timeout use a distinct retry URL so the browser doesn't join that request.
+    script.src='site/generated/search-index.js'+(timeouts?'?retry='+timeouts:'');
+    const timeout=setTimeout(()=>{timeouts++;finish(false);},15000);
+    function finish(ready){
+      clearTimeout(timeout);
+      script.onload=script.onerror=null;
       script.remove();loading=false;
       try{
-        if(!Array.isArray(window.portalIndex)||!window.portalIndex.length)throw Error('index');
+        if(!ready||!Array.isArray(window.portalIndex)||!window.portalIndex.length)throw Error('index');
         records=window.portalIndex.map(([type,title,info,url,extra,id])=>({
           type,title,info,url,code:normalize(id),key:normalize(title),index:normalize([title,info,extra,id].join(' '))
         }));
@@ -195,7 +203,9 @@
       if(failed||query.value.trim())search();
       if(records&&action==='lucky')lucky();
       if(records&&action==='first'&&normalize(query.value))out.querySelector('a')?.click();
-    };
+    }
+    script.onload=()=>finish(true);
+    script.onerror=()=>finish(false);
     document.head.append(script);
   }
   // Marks matched words without touching the index text.
@@ -566,7 +576,7 @@ const exploreText={
     const zones=[['Asia/Shanghai',['成都','Chengdu']],['America/Toronto',['多伦多、蒙特利尔','Toronto, Montréal']],['America/Halifax',['哈利法克斯、蒙克顿、夏洛特敦','Halifax, Moncton, Charlottetown']],['America/St_Johns',['圣约翰斯','St. John’s']]];
     const slider=$('clock-slider');
     let midnight,good,followNow=true;
-    const minuteOf=(zone,at)=>(((at+offset(zone,new Date(at*60000)))%1440)+1440)%1440;
+    const minuteOf=(at,shift)=>((at+shift)%1440+1440)%1440;
     const kind=m=>m>=540&&m<1080?'work':m>=480&&m<1320?'awake':'sleep';
     const words={work:['上班时间','Working hours'],awake:['还醒着','Awake'],sleep:['多半在睡觉','Probably asleep']};
     const lines=zones.map(([zone,name])=>{
@@ -580,7 +590,13 @@ const exploreText={
     function prepareDay(start){
       midnight=start;
       const slots=lines.map(({zone,strip})=>{
-        const states=Array.from({length:48},(_,i)=>kind(minuteOf(zone,start+i*30)));
+        // Most days have one UTC offset. On transition days sample each slot
+        // separately to preserve the missing/repeated hour and NL's half hour.
+        const first=offset(zone,new Date(start*60000)),last=offset(zone,new Date((start+1410)*60000));
+        const states=Array.from({length:48},(_,i)=>{
+          const at=start+i*30;
+          return kind(minuteOf(at,first===last?first:offset(zone,new Date(at*60000))));
+        });
         strip.replaceChildren(...states.map(cls=>make('i',undefined,cls)));
         return states;
       });
@@ -600,7 +616,7 @@ const exploreText={
       const minute=Number(slider.value),at=start+minute,instant=new Date(at*60000);
       const descriptions=[];
       const awake=lines.map(({zone,name,title,time,strip,state})=>{
-        const status=kind(minuteOf(zone,at)),text=localTime(zone,instant);
+        const status=kind(minuteOf(at,offset(zone,instant))),text=localTime(zone,instant);
         title.textContent=say(name);time.textContent=text;
         strip.style.setProperty('--at',minute/1440*100+'%');
         state.className='state '+status;state.textContent=say(words[status]);
@@ -694,17 +710,22 @@ const exploreText={
         const track=make('span',undefined,'stack'),a=make('i'),b=make('i');a.style.width=100*same/max+'%';b.style.width=100*rest/max+'%';track.append(a,b);
         row.append(make('span',place(p)),track,make('b',String(same)));bars.append(row);
       }
-      const i=order.indexOf(chosen),step=(d,label,name)=>{const b=button(undefined,'round',()=>choose(order[(i+d+order.length)%order.length],true));b.setAttribute('aria-label',label);b.append(icon(name));return b;};
+      const i=order.indexOf(chosen),step=(d,label,name)=>{const b=button(undefined,'round',()=>choose(order[(i+d+order.length)%order.length],d));b.setAttribute('aria-label',label);b.append(icon(name));return b;};
       const foot=make('div',undefined,'part-foot');foot.append(step(-1,t('上一层','Previous part'),'prev'),make('span',(i+1)+' / '+order.length),step(1,t('下一层','Next part'),'next-icon'));
       if(members){const a=make('a',t('查阅同类档案','Open matching profiles'),'step-link');a.href=listLink('',chosen);foot.append(a);}
       $('part-panel').replaceChildren(make('h3',say(part.name)),make('p',say(part.what)),head,make('h4',t('对照供应商时','When comparing suppliers')),make('p',say(part.check)),make('h4',t('六省有同类产品资料的档案','Profiles with similar products, by province')),bars,make('p',t('白色是同类，灰色是部分相关。点省名看该省情况。','White means similar, grey means partly related. Select a province for details.'),'note'),foot);
     }
-    function choose(id,keepFocus){
+    let centering;
+    function choose(id,direction){
       chosen=id;mark();panel();
       all('#part-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===id)));
-      const chip=$('part-buttons').querySelector('[data-part="'+id+'"]');
-      if(chip){const box=$('part-buttons');box.scrollTo({left:chip.offsetLeft-box.clientWidth/2+chip.offsetWidth/2,behavior:still()?'instant':'smooth'});}
-      if(keepFocus)$('part-panel').querySelector('.round:last-of-type')?.focus({preventScroll:true});
+      // Only the narrow layout scrolls. Measure after the other panels have rendered.
+      cancelAnimationFrame(centering);
+      if(matchMedia('(max-width:920px)').matches)centering=requestAnimationFrame(()=>{
+        const box=$('part-buttons'),chip=box.querySelector('[aria-pressed=true]');
+        if(chip)box.scrollTo({left:chip.offsetLeft-box.clientWidth/2+chip.offsetWidth/2,behavior:still()?'instant':'smooth'});
+      });
+      if(direction)$('part-panel').querySelector(direction<0?'.round:first-of-type':'.round:last-of-type')?.focus({preventScroll:true});
     }
     window.portalPart=(id,scroll)=>{if(!parts.some(p=>p.id===id))return;choose(id);if(scroll)$('facade').scrollIntoView();};
     let play=0;
@@ -761,19 +782,23 @@ const exploreText={
   on('term-list',list=>{
     let group='',word='',current='LMIA';
     const input=$('term-search'),plain=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s.·/-]/g,'');
-    function show(code){
+    function show(code,reveal=false){
       current=code;const [abbr,zh,en,text,label,url]=exploreText.terms.find(x=>x[0]===code);
       all('button',list).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.term===code)));
       const nodes=[make('h3',abbr),make('p',t(zh+'，'+en,en),'note'),make('p',say(text))];
       if(url){const p=make('p',undefined,'refs');p.append(outside(label,url));nodes.push(p);}
       if(members){const p=make('p',undefined,'refs');p.append(button(t('在全站搜索','Search this site'),'step-link',()=>window.portalSearch?.(abbr==='Lien'?'留置':abbr==='Bond'?'保函':abbr==='Constructor'?'constructor':abbr.split(' / ')[0])));nodes.push(p);}
       $('term-panel').replaceChildren(...nodes);
+      if(reveal&&matchMedia('(max-width:920px)').matches)$('term-panel').scrollIntoView({block:'nearest'});
     }
     function fill(){
       const key=plain(word),inName=x=>plain(x.slice(0,3).join(' ')).includes(key);
       const found=exploreText.terms.filter(x=>(!group||x[6]===group)&&plain(x.slice(0,4).flat().join(' ')).includes(key)).sort((a,b)=>inName(b)-inName(a));
-      list.replaceChildren(...found.map(x=>{const b=button(undefined,'term',()=>show(x[0]));b.dataset.term=x[0];b.append(make('b',x[0]),make('span',t(x[1],x[2])));return b;}));
-      if(!found.length)list.append(make('p',t('这里没有这个词。换个写法，或清空搜索再看。','No such term here. Try another spelling or clear the search.'),'note'));
+      list.replaceChildren(...found.map(x=>{const b=button(undefined,'term',e=>show(x[0],e.detail>0));b.dataset.term=x[0];b.setAttribute('aria-controls','term-panel');b.append(make('b',x[0]),make('span',t(x[1],x[2])));return b;}));
+      if(!found.length){
+        list.append(make('p',t('这里没有这个词。换个写法，或清空搜索再看。','No such term here. Try another spelling or clear the search.'),'note'));
+        $('term-panel').replaceChildren();
+      }
       if(found.length)show(found.some(x=>x[0]===current)?current:found[0][0]);
       all('#term-groups button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)));
     }
@@ -895,6 +920,10 @@ const marketKit = (() => {
   };
   const share = async (id, fields) => {
     const box = $(id + '-message');
+    // Redrawing, exporting or starting another copy invalidates this attempt.
+    // Never let a late clipboard response replace a load error and its retry button.
+    const pending = document.createTextNode(t('正在复制…', 'Copying…'));
+    box.replaceChildren(pending);
     const url = new URL(
       en()
         ? 'https://www.cdlishengmetal.com/en/research.html'
@@ -904,8 +933,10 @@ const marketKit = (() => {
     url.hash = id;
     try {
       await navigator.clipboard.writeText(url.href);
+      if (pending.parentNode !== box) return;
       box.textContent = t('已复制此视图的官网链接。', 'Copied a public link to this view.');
     } catch {
+      if (pending.parentNode !== box) return;
       const field = build('input');
       field.readOnly = true;
       field.value = url.href;
@@ -1289,11 +1320,11 @@ const marketPlot = (() => {
   let model, lastWidth;
   const box = $('plot'),
     slider = $('plot-index');
-  function render() {
+  function render(width) {
     if (!model) return;
     const { business, current, previous, active, band } = model;
     const { now, prior } = active;
-    const width = (lastWidth = Math.max(230, Math.floor(box.getBoundingClientRect().width)));
+    lastWidth = width;
     const height = width < 480 ? 202 : 238;
     const peak = Math.max(0, ...now, ...prior);
     const { limit, label, unit } = ticks(peak, business);
@@ -1388,7 +1419,9 @@ const marketPlot = (() => {
     );
     const inset = business ? step / 2 : 0;
     slider.style.left = margin + inset - 9 + 'px';
-    slider.style.width = inner - 2 * inset + 18 + 'px';
+    // Keep the transparent touch target inside the chart while a fold or
+    // rotation is waiting for ResizeObserver to redraw the ticks.
+    slider.style.width = 'calc(100% - ' + (width - inner + 2 * inset - 18) + 'px)';
     slider.max = String(current.length - 1);
     slider.hidden = single;
     const read = () => {
@@ -1434,7 +1467,7 @@ const marketPlot = (() => {
     requestAnimationFrame(() => {
       pending = false;
       const width = Math.floor(box.getBoundingClientRect().width);
-      if (width && lastWidth !== Math.max(230, width)) render();
+      if (width && lastWidth !== Math.max(230, width)) render(Math.max(230, width));
     });
   };
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(box);
@@ -1443,7 +1476,11 @@ const marketPlot = (() => {
     model = view;
     slider.max = String(view.current.length - 1);
     slider.value = String(view.business ? Math.max(0, view.band - 1) : view.current.length - 1);
-    render();
+    slider.hidden = view.current.length === 1;
+    // New data does not change the chart width. Coalesce the first measurement
+    // with layout instead of forcing a full reflow on every filter change.
+    if (lastWidth) render(lastWidth);
+    else resize();
   };
 })();
 
@@ -1572,6 +1609,7 @@ const marketScope = state => {
   // Only the hosted edition has an extra set of monthly observations.
   // A shared promise coalesces quick selection changes and can be retried.
   let loading,
+    timeouts = 0,
     revision = 0;
   function needsMonthly() {
     return (
@@ -1584,9 +1622,15 @@ const marketScope = state => {
     if (loading) return loading;
     loading = new Promise((resolve, reject) => {
       const script = build('script');
-      script.src = data.monthly.url;
+      // A timed-out script can still be in flight. Don't coalesce its retry.
+      const url = new URL(data.monthly.url, location.href);
+      if (timeouts) url.searchParams.set('retry', String(timeouts));
+      script.src = url.href;
       script.integrity = data.monthly.integrity;
-      const timer = setTimeout(() => finish(false), 15000);
+      const timer = setTimeout(() => {
+        timeouts++;
+        finish(false);
+      }, 15000);
       function finish(ok) {
         clearTimeout(timer);
         script.onload = script.onerror = null;
@@ -2431,7 +2475,10 @@ const marketPack = (() => {
   function refreshPack() {
     if (pack.open) marketPack.draw(picked(), sector.value);
   }
-  pack.addEventListener('toggle', refreshPack);
+  pack.addEventListener('toggle', () => {
+    $('match-message').replaceChildren();
+    refreshPack();
+  });
   packArea.onchange = () => {
     $('match-message').replaceChildren();
     refreshPack();

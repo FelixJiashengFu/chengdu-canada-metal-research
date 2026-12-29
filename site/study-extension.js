@@ -47,8 +47,9 @@ function setupLinks(){
  }
  applyLink();
  addEventListener('hashchange',applyLink);
- let unsaved=false;
- document.addEventListener('change',e=>{if(e.target.matches('[data-read]'))unsaved=true;});
- el('saveChecks').addEventListener('click',()=>{unsaved=false;});
- addEventListener('beforeunload',e=>{if(unsaved){e.preventDefault();e.returnValue='';}});
+ function warnOnLeave(e){e.preventDefault();e.returnValue='';}
+ document.addEventListener('change',e=>{
+   if(e.target.matches('[data-read]'))addEventListener('beforeunload',warnOnLeave);
+ });
+ el('saveChecks').addEventListener('click',()=>removeEventListener('beforeunload',warnOnLeave));
 }

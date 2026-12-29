@@ -142,7 +142,7 @@
     const zones=[['Asia/Shanghai',['成都','Chengdu']],['America/Toronto',['多伦多、蒙特利尔','Toronto, Montréal']],['America/Halifax',['哈利法克斯、蒙克顿、夏洛特敦','Halifax, Moncton, Charlottetown']],['America/St_Johns',['圣约翰斯','St. John’s']]];
     const slider=$('clock-slider');
     let midnight,good,followNow=true;
-    const minuteOf=(zone,at)=>(((at+offset(zone,new Date(at*60000)))%1440)+1440)%1440;
+    const minuteOf=(at,shift)=>((at+shift)%1440+1440)%1440;
     const kind=m=>m>=540&&m<1080?'work':m>=480&&m<1320?'awake':'sleep';
     const words={work:['上班时间','Working hours'],awake:['还醒着','Awake'],sleep:['多半在睡觉','Probably asleep']};
     const lines=zones.map(([zone,name])=>{
@@ -156,7 +156,13 @@
     function prepareDay(start){
       midnight=start;
       const slots=lines.map(({zone,strip})=>{
-        const states=Array.from({length:48},(_,i)=>kind(minuteOf(zone,start+i*30)));
+        // Most days have one UTC offset. On transition days sample each slot
+        // separately to preserve the missing/repeated hour and NL's half hour.
+        const first=offset(zone,new Date(start*60000)),last=offset(zone,new Date((start+1410)*60000));
+        const states=Array.from({length:48},(_,i)=>{
+          const at=start+i*30;
+          return kind(minuteOf(at,first===last?first:offset(zone,new Date(at*60000))));
+        });
         strip.replaceChildren(...states.map(cls=>make('i',undefined,cls)));
         return states;
       });
@@ -176,7 +182,7 @@
       const minute=Number(slider.value),at=start+minute,instant=new Date(at*60000);
       const descriptions=[];
       const awake=lines.map(({zone,name,title,time,strip,state})=>{
-        const status=kind(minuteOf(zone,at)),text=localTime(zone,instant);
+        const status=kind(minuteOf(at,offset(zone,instant))),text=localTime(zone,instant);
         title.textContent=say(name);time.textContent=text;
         strip.style.setProperty('--at',minute/1440*100+'%');
         state.className='state '+status;state.textContent=say(words[status]);
@@ -270,17 +276,22 @@
         const track=make('span',undefined,'stack'),a=make('i'),b=make('i');a.style.width=100*same/max+'%';b.style.width=100*rest/max+'%';track.append(a,b);
         row.append(make('span',place(p)),track,make('b',String(same)));bars.append(row);
       }
-      const i=order.indexOf(chosen),step=(d,label,name)=>{const b=button(undefined,'round',()=>choose(order[(i+d+order.length)%order.length],true));b.setAttribute('aria-label',label);b.append(icon(name));return b;};
+      const i=order.indexOf(chosen),step=(d,label,name)=>{const b=button(undefined,'round',()=>choose(order[(i+d+order.length)%order.length],d));b.setAttribute('aria-label',label);b.append(icon(name));return b;};
       const foot=make('div',undefined,'part-foot');foot.append(step(-1,t('上一层','Previous part'),'prev'),make('span',(i+1)+' / '+order.length),step(1,t('下一层','Next part'),'next-icon'));
       if(members){const a=make('a',t('查阅同类档案','Open matching profiles'),'step-link');a.href=listLink('',chosen);foot.append(a);}
       $('part-panel').replaceChildren(make('h3',say(part.name)),make('p',say(part.what)),head,make('h4',t('对照供应商时','When comparing suppliers')),make('p',say(part.check)),make('h4',t('六省有同类产品资料的档案','Profiles with similar products, by province')),bars,make('p',t('白色是同类，灰色是部分相关。点省名看该省情况。','White means similar, grey means partly related. Select a province for details.'),'note'),foot);
     }
-    function choose(id,keepFocus){
+    let centering;
+    function choose(id,direction){
       chosen=id;mark();panel();
       all('#part-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===id)));
-      const chip=$('part-buttons').querySelector('[data-part="'+id+'"]');
-      if(chip){const box=$('part-buttons');box.scrollTo({left:chip.offsetLeft-box.clientWidth/2+chip.offsetWidth/2,behavior:still()?'instant':'smooth'});}
-      if(keepFocus)$('part-panel').querySelector('.round:last-of-type')?.focus({preventScroll:true});
+      // Only the narrow layout scrolls. Measure after the other panels have rendered.
+      cancelAnimationFrame(centering);
+      if(matchMedia('(max-width:920px)').matches)centering=requestAnimationFrame(()=>{
+        const box=$('part-buttons'),chip=box.querySelector('[aria-pressed=true]');
+        if(chip)box.scrollTo({left:chip.offsetLeft-box.clientWidth/2+chip.offsetWidth/2,behavior:still()?'instant':'smooth'});
+      });
+      if(direction)$('part-panel').querySelector(direction<0?'.round:first-of-type':'.round:last-of-type')?.focus({preventScroll:true});
     }
     window.portalPart=(id,scroll)=>{if(!parts.some(p=>p.id===id))return;choose(id);if(scroll)$('facade').scrollIntoView();};
     let play=0;
@@ -337,19 +348,23 @@
   on('term-list',list=>{
     let group='',word='',current='LMIA';
     const input=$('term-search'),plain=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s.·/-]/g,'');
-    function show(code){
+    function show(code,reveal=false){
       current=code;const [abbr,zh,en,text,label,url]=exploreText.terms.find(x=>x[0]===code);
       all('button',list).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.term===code)));
       const nodes=[make('h3',abbr),make('p',t(zh+'，'+en,en),'note'),make('p',say(text))];
       if(url){const p=make('p',undefined,'refs');p.append(outside(label,url));nodes.push(p);}
       if(members){const p=make('p',undefined,'refs');p.append(button(t('在全站搜索','Search this site'),'step-link',()=>window.portalSearch?.(abbr==='Lien'?'留置':abbr==='Bond'?'保函':abbr==='Constructor'?'constructor':abbr.split(' / ')[0])));nodes.push(p);}
       $('term-panel').replaceChildren(...nodes);
+      if(reveal&&matchMedia('(max-width:920px)').matches)$('term-panel').scrollIntoView({block:'nearest'});
     }
     function fill(){
       const key=plain(word),inName=x=>plain(x.slice(0,3).join(' ')).includes(key);
       const found=exploreText.terms.filter(x=>(!group||x[6]===group)&&plain(x.slice(0,4).flat().join(' ')).includes(key)).sort((a,b)=>inName(b)-inName(a));
-      list.replaceChildren(...found.map(x=>{const b=button(undefined,'term',()=>show(x[0]));b.dataset.term=x[0];b.append(make('b',x[0]),make('span',t(x[1],x[2])));return b;}));
-      if(!found.length)list.append(make('p',t('这里没有这个词。换个写法，或清空搜索再看。','No such term here. Try another spelling or clear the search.'),'note'));
+      list.replaceChildren(...found.map(x=>{const b=button(undefined,'term',e=>show(x[0],e.detail>0));b.dataset.term=x[0];b.setAttribute('aria-controls','term-panel');b.append(make('b',x[0]),make('span',t(x[1],x[2])));return b;}));
+      if(!found.length){
+        list.append(make('p',t('这里没有这个词。换个写法，或清空搜索再看。','No such term here. Try another spelling or clear the search.'),'note'));
+        $('term-panel').replaceChildren();
+      }
       if(found.length)show(found.some(x=>x[0]===current)?current:found[0][0]);
       all('#term-groups button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)));
     }

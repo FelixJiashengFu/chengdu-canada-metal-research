@@ -44,6 +44,10 @@ const marketKit = (() => {
   };
   const share = async (id, fields) => {
     const box = $(id + '-message');
+    // Redrawing, exporting or starting another copy invalidates this attempt.
+    // Never let a late clipboard response replace a load error and its retry button.
+    const pending = document.createTextNode(t('正在复制…', 'Copying…'));
+    box.replaceChildren(pending);
     const url = new URL(
       en()
         ? 'https://www.cdlishengmetal.com/en/research.html'
@@ -53,8 +57,10 @@ const marketKit = (() => {
     url.hash = id;
     try {
       await navigator.clipboard.writeText(url.href);
+      if (pending.parentNode !== box) return;
       box.textContent = t('已复制此视图的官网链接。', 'Copied a public link to this view.');
     } catch {
+      if (pending.parentNode !== box) return;
       const field = build('input');
       field.readOnly = true;
       field.value = url.href;

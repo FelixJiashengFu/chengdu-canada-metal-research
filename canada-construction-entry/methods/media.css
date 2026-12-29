@@ -64,6 +64,7 @@
  .plate span{font-size:10px}
 }
 @media(max-width:640px){
+ input:not([type=checkbox]),select{font-size:16px;min-height:44px}
  .layout,.head-inner{padding-inline:15px}
  .head-inner{gap:0 7px}
  .logo{margin-right:0;font-size:16px}
@@ -103,7 +104,7 @@
  .srcfilters,.filters{grid-template-columns:1fr;gap:10px}
  .checkbar .actions{gap:5px}.checkbar .btn{font-size:13px;padding-inline:9px}
  .task-name{align-items:flex-start;flex-direction:column;gap:0;font-size:16px}
- .task .state{margin-left:30px;min-height:36px;padding:6px 9px;max-width:140px}
+ .task .state{margin-left:30px;min-height:44px;padding:6px 9px;max-width:140px}
  .task dl,.task .evidence{margin:11px 0;grid-template-columns:75px 1fr;gap:5px}
  .task .evidence{display:flex;align-items:flex-start}
  .task dl{font-size:14px}

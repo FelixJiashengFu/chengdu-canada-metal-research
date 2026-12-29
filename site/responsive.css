@@ -119,6 +119,17 @@ body:has(dialog[open]){overflow:hidden}
   .tagline i,.tagline time{display:none}.switch button{width:48px}
   .region-link{gap:6px}
 }
+/* At cover-display widths the wordmark can take two lines. Leave room
+   for search, language, the company link and the full menu target. */
+@media(max-width:19.5em){
+  .sitehead .bar{width:calc(100% - 20px);grid-template-columns:minmax(0,1fr) auto;column-gap:4px}
+  .sitehead .brand{min-width:0;gap:4px}
+  .sitehead .brand img{flex:none;width:24px}
+  .sitehead .brand span{white-space:normal;font-size:13px;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+  .sitehead .tools{gap:2px}
+  .sitehead .corporate{padding-inline:6px}
+  .sitehead .menu{margin-right:0}
+}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}*,*:before,*:after,#lookup[open]{transition:none!important;animation:none!important}
 }

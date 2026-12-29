@@ -51,7 +51,7 @@ body:not(.enhanced) .js,.mob,.under,.paper-index,.printstate,.printmemo,.paper-u
 #finder kbd{font:12px/1 var(--mono);padding:3px 6px;background:white;border:1px solid var(--line);border-radius:4px;margin-left:14px}
 #finder .glyph{width:17px}
 .progressline{position:absolute;inset:auto 0 -1px;height:2px;pointer-events:none}
-.progressline i{display:block;background:var(--rust);height:100%;width:0}
+.progressline i{display:block;background:var(--rust);height:100%;transform:scaleX(0);transform-origin:left}
 .layout{display:grid;grid-template-columns:var(--side) minmax(0,1fr);gap:var(--gap)}
 #rail{align-self:start;z-index:12;position:sticky;top:var(--hh);max-height:calc(100dvh - var(--hh));overflow:auto;padding:28px 19px 28px 0;border-right:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#d9dfdb transparent}
 .rail-head,.sub,.dialog-top,.chapter-top,.resultline,.task-name{display:flex;align-items:center;justify-content:space-between;gap:10px}

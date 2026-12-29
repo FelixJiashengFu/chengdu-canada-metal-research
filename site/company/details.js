@@ -53,6 +53,7 @@ function installDetails({
   shotFor,
   shotsFor,
   pictureFor,
+  stopPreview,
   thumbFor,
   openPhoto,
   openSet,
@@ -60,6 +61,7 @@ function installDetails({
   addGroup,
   contains,
   availableOnline,
+  allowsOnline,
   unitName
 }) {
   const sheet = $('sheet'),
@@ -168,6 +170,12 @@ function installDetails({
     return strip;
   }
   function openProduct(id, fromPhoto) {
+    // A gallery opened from this exact product already has a sheet beneath it.
+    // Return to that sheet instead of rebuilding it and losing the chosen type.
+    if (sheet.open && sheet.dataset.product === id && $('gallery').open) {
+      show(sheet);
+      return;
+    }
     let choice = -1;
     present(() => {
       const item = product(id),
@@ -383,6 +391,7 @@ function installDetails({
     addGroup,
     contains,
     availableOnline,
+    allowsOnline,
     unitName
   });
   const { openCatalogue, openComparison } = catalogue;
@@ -618,6 +627,7 @@ function installDetails({
     stage.style.aspectRatio = w + ' / ' + (h * height) / 100;
     const old = stage.querySelector('img');
     if (old?.dataset.file !== String(c.file)) {
+      if (old) stopPreview(old);
       const image = pictureFor(c.file, { cover: true, full: true });
       image.dataset.file = c.file;
       image.style.height = 10000 / height + '%';

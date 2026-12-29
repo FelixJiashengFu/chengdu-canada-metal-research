@@ -190,6 +190,7 @@ select,input,button{font-family:var(--sans)}
 }
 @media(min-width:641px) and (max-width:800px){.head-inner #finder{width:auto}}
 @media(max-width:640px){
+  #directory select,#directory input[type=search],#sources select,#sources input[type=search]{font-size:16px;min-height:44px}
   .chapter .note{padding:12px 14px}
   .tablewrap{border-right:2px solid #9aaeb9}
   .plate{height:auto;flex-direction:column}

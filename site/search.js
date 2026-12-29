@@ -21,7 +21,7 @@
     ['来源','企业调查来源索引','按网址、公司或编号检索','research/index.html#sources'],
     ['来源','工程手册资料索引','按机构、主题或编号检索','guide/index.html#sources']
   ];
-  let records,scope='全部',matches=[],shown=0,pending='',terms=[],loading=false,failed=false;
+  let records,scope='全部',matches=[],shown=0,pending='',terms=[],loading=false,failed=false,timeouts=0;
   const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[\s’'‘\u0060，、.…/()&·_\-–—]+/g,'');
   // A classic script also works when the complete folder is opened over file://.
   // Never fetch the index until the search dialog is opened, or more than once at a time.
@@ -29,11 +29,16 @@
     if(records||loading)return;
     failed=false;loading=true;
     const script=make('script');
-    script.src='assets/search-index.js';
-    script.onload=script.onerror=()=>{
+    // Removing the tag alone does not cancel a stalled request in all engines.
+    // On timeout use a distinct retry URL so the browser doesn't join that request.
+    script.src='assets/search-index.js'+(timeouts?'?retry='+timeouts:'');
+    const timeout=setTimeout(()=>{timeouts++;finish(false);},15000);
+    function finish(ready){
+      clearTimeout(timeout);
+      script.onload=script.onerror=null;
       script.remove();loading=false;
       try{
-        if(!Array.isArray(window.portalIndex)||!window.portalIndex.length)throw Error('index');
+        if(!ready||!Array.isArray(window.portalIndex)||!window.portalIndex.length)throw Error('index');
         records=window.portalIndex.map(([type,title,info,url,extra,id])=>({
           type,title,info,url,code:normalize(id),key:normalize(title),index:normalize([title,info,extra,id].join(' '))
         }));
@@ -44,7 +49,9 @@
       if(failed||query.value.trim())search();
       if(records&&action==='lucky')lucky();
       if(records&&action==='first'&&normalize(query.value))out.querySelector('a')?.click();
-    };
+    }
+    script.onload=()=>finish(true);
+    script.onerror=()=>finish(false);
     document.head.append(script);
   }
   // Marks matched words without touching the index text.

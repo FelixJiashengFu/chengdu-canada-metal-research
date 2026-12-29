@@ -44,6 +44,7 @@
   // Only the hosted edition has an extra set of monthly observations.
   // A shared promise coalesces quick selection changes and can be retried.
   let loading,
+    timeouts = 0,
     revision = 0;
   function needsMonthly() {
     return (
@@ -56,9 +57,15 @@
     if (loading) return loading;
     loading = new Promise((resolve, reject) => {
       const script = build('script');
-      script.src = data.monthly.url;
+      // A timed-out script can still be in flight. Don't coalesce its retry.
+      const url = new URL(data.monthly.url, location.href);
+      if (timeouts) url.searchParams.set('retry', String(timeouts));
+      script.src = url.href;
       script.integrity = data.monthly.integrity;
-      const timer = setTimeout(() => finish(false), 15000);
+      const timer = setTimeout(() => {
+        timeouts++;
+        finish(false);
+      }, 15000);
       function finish(ok) {
         clearTimeout(timer);
         script.onload = script.onerror = null;

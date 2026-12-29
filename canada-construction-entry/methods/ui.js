@@ -33,6 +33,14 @@ const taskDetails=new Map(tasks.map(t=>[t,{
  query:normalize(t.querySelector('strong').textContent+t.id+t.querySelector('dl').textContent)
 }]));
 let active='report',dirty=false;
+// Both the standalone and the enhanced handbook keep edits in memory only.
+function warnOnLeave(e){e.preventDefault();e.returnValue='';}
+function setDirty(next){
+ if(dirty===next)return;
+ dirty=next;
+ if(dirty)addEventListener('beforeunload',warnOnLeave);
+ else removeEventListener('beforeunload',warnOnLeave);
+}
 function book(show){
  document.body.classList.toggle('open-book',show);
  $('toggle-book').setAttribute('aria-expanded',String(show));$('shade').hidden=!show;
@@ -70,8 +78,9 @@ function showTasks(){
  let count=0;
  tasks.forEach(t=>{
    const okState=state==='unproved'?t.classList.contains('needs-proof'):!state||state===t.dataset.flag;
-   t.hidden=!(okState&&(!step||t.dataset.step===step)&&(!q||taskDetails.get(t).query.includes(q)||normalize(inputText(t)).includes(q)));
-   if(!t.hidden)count++;
+   const visible=okState&&(!step||t.dataset.step===step)&&(!q||taskDetails.get(t).query.includes(q)||normalize(inputText(t)).includes(q));
+   if(t.hidden===visible)t.hidden=!visible;
+   if(visible)count++;
  });
  groups.forEach(g=>g.hidden=!g.querySelector('.task:not([hidden])'));
  $('task-count').textContent='显示 '+count+' 项 / 共 '+tasks.length+' 项';
@@ -90,11 +99,11 @@ function clearChecks(step=''){
 for(const t of tasks){
  const d=taskDetails.get(t);
  assignState(t,'new');
- function change(flag){dirty=true;assignState(t,flag);progress();showTasks()}
+ function change(flag){setDirty(true);assignState(t,flag);progress();if($('flag').value)showTasks()}
  d.state.onchange=()=>change(d.state.value);
  d.tick.onchange=()=>change(d.tick.checked?'done':'new');
- d.memo.oninput=()=>{dirty=true;if(updateProof(t))progress()};
- d.memo.onchange=()=>showTasks();
+ d.memo.oninput=()=>{setDirty(true);if(updateProof(t))progress()};
+ d.memo.onchange=()=>{if($('taskquery').value||$('flag').value==='unproved')showTasks()};
 }
 for(const id of ['step','flag','taskquery'])$(id).oninput=showTasks;
 $('clearfilters').onclick=()=>clearChecks();
@@ -102,7 +111,7 @@ $('export').onclick=()=>{
  const items=tasks.map(t=>({id:t.id.slice(1),status:t.dataset.flag,note:inputText(t)}));
  const stamp=new Date().toISOString().slice(0,19).replace(/[-:]/g,'');
  saveFile('工程检查记录-'+stamp+'.json',JSON.stringify({format:'construction-entry-1',items},null,2),'application/json');
- dirty=false;toast('已生成本机进度文件，请妥善保管。');
+ setDirty(false);toast('已生成本机进度文件，请妥善保管。');
 };
 $('import').onclick=()=>$('read-progress').click();
 let importVersion=0;
@@ -123,14 +132,14 @@ $('read-progress').onchange=async e=>{
    for(const r of data.items){
      const t=taskIndex.get(r.id);taskDetails.get(t).memo.value=r.note;assignState(t,r.status);
    }
-   clearChecks();progress();dirty=false;toast('已导入 '+seen.size+' 项检查记录。');
+   clearChecks();progress();setDirty(false);toast('已导入 '+seen.size+' 项检查记录。');
  }catch{if(version===importVersion)toast('记录格式或项目编号不符，当前记录未变。')}
 };
 $('reset').onclick=()=>{
  if(!confirm('清空本页全部检查进度？如需保留，请先取消并导出。'))return;
  importVersion++;
  tasks.forEach(t=>{taskDetails.get(t).memo.value='';assignState(t,'new')});
- dirty=false;clearChecks();progress();toast('已清空本页记录。');
+ setDirty(false);clearChecks();progress();toast('已清空本页记录。');
 };
 progress();showTasks();
 
@@ -168,13 +177,13 @@ function openRef(id){
 let last='';
 function position(){
  const h=document.documentElement.scrollHeight-innerHeight;
- $('depth').style.width=Math.min(100,Math.max(0,scrollY/Math.max(h,1)*100))+'%';
- $('backtop').hidden=scrollY<550;
  let id='';
  if(active==='report'){
    const sections=chapters.filter(c=>c.getBoundingClientRect().top<155);
    id=sections.length?sections.at(-1).id:'';
  }
+ $('depth').style.transform='scaleX('+Math.min(1,Math.max(0,scrollY/Math.max(h,1)))+')';
+ if($('backtop').hidden!==(scrollY<550))$('backtop').hidden=scrollY<550;
  if(active!=='tasks'&&id!==last){
    last=id;
    all('#toc a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});

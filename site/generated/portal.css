@@ -329,6 +329,17 @@ body:has(dialog[open]){overflow:hidden}
   .tagline i,.tagline time{display:none}.switch button{width:48px}
   .region-link{gap:6px}
 }
+/* At cover-display widths the wordmark can take two lines. Leave room
+   for search, language, the company link and the full menu target. */
+@media(max-width:19.5em){
+  .sitehead .bar{width:calc(100% - 20px);grid-template-columns:minmax(0,1fr) auto;column-gap:4px}
+  .sitehead .brand{min-width:0;gap:4px}
+  .sitehead .brand img{flex:none;width:24px}
+  .sitehead .brand span{white-space:normal;font-size:13px;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+  .sitehead .tools{gap:2px}
+  .sitehead .corporate{padding-inline:6px}
+  .sitehead .menu{margin-right:0}
+}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}*,*:before,*:after,#lookup[open]{transition:none!important;animation:none!important}
 }
@@ -505,6 +516,7 @@ button.fact-row:hover .track i{background:var(--red)}
 .term[aria-pressed=true] span{color:#b9c6d3}
 #term-panel h3{font-size:var(--t-title);line-height:1.25;letter-spacing:-.01em}
 #term-panel p{margin-top:10px}
+#term-panel:empty{display:none}
 
 /* Quiz */
 .quiz{display:grid;grid-template-columns:var(--axis) minmax(0,1fr)}
@@ -566,7 +578,16 @@ button.fact-row:hover .track i{background:var(--red)}
   .fact-head{padding:18px 12px 6px 20px}#fact-body{padding:0 20px 20px}
   .fact-row{grid-template-columns:minmax(0,1.3fr) .8fr 48px 14px;gap:10px}
 }
-@media(max-width:400px){.column span{letter-spacing:-.04em}}
+/* Keep all chapters on the page, with a thumb-sized hit area rather than 17 narrow columns. */
+@media screen and (max-width:700px){
+  #chapter-columns{display:grid;gap:0}
+  .stage{display:grid;grid-template-columns:clamp(60px,21vw,102px) minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid var(--line);padding-block:9px}
+  .stage>div{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+  .stage>p{grid-row:1;grid-column:1;border:0;margin:0;padding:0;font-size:13px;overflow-wrap:anywhere}
+  .column{grid-template-rows:18px 42px 22px;outline-offset:-3px}
+  .column i{width:min(72%,34px);justify-self:center}
+  .column[aria-pressed=true]{background:var(--pale)}
+}
 @media(forced-colors:active){.tab[aria-pressed=true],.term[aria-pressed=true]{outline:2px solid}}
 @media print{#calls,#quiz,.facade-control,#part-buttons,#member-files{display:none!important}.facade,.journey,.terms{display:block}}
 
@@ -1977,7 +1998,7 @@ button.market-row[aria-pressed='true'] {
   .research-actions .brief-link {
     font-size: 14px;
     gap: 7px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 9px 12px;
   }
   .research-modes {
@@ -1999,9 +2020,17 @@ button.market-row[aria-pressed='true'] {
     gap: 13px 10px;
     margin-top: 16px;
   }
+  .research-message input,
+  .custom-period select,
+  .pack-layout select,
+  #business,
   .market-filters select,
   .match-tools select {
-    font-size: 14px;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .market-filters select,
+  .match-tools select {
     padding: 7px 22px 7px 9px;
   }
   .market-filters label:after,

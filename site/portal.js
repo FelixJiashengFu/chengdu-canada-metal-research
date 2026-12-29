@@ -60,7 +60,10 @@
     for(const row of rows){const tr=body.insertRow();for(const value of row)tr.insertCell().textContent=value||'—';}
     const link=document.createElement('a');link.href=file;link.download=title+'.csv';link.textContent='下载完整表格';
     $('peek-note').replaceChildren(total?'共 '+total.toLocaleString('zh-CN')+' 行、'+head.length+' 列，下面是前 '+rows.length+' 行，长文字已截短。　':'空白模板，共 '+head.length+' 列，表头如下。　',link);
-    $('peek-table').replaceChildren(table);$('peek-table').scrollLeft=0;
+    const preview=$('peek-table');
+    // Only switching tables can leave a horizontal scroll position to reset.
+    if(preview.firstElementChild)preview.scrollLeft=0;
+    preview.replaceChildren(table);
   }
   tables.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.className='tab';b.textContent=item.title;b.onclick=()=>peek(i);tabs.append(b);});
   peek(0);

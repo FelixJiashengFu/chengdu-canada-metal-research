@@ -1,5 +1,7 @@
 """Offline release gate for the exact web root that is published to Pages."""
 from collections import Counter
+from base64 import b64encode
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -12,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build import shared
 from tools.catalog import SITE
 from tools.guides import products
-from tools.overview import validate_public
+from tools.overview import public_map, validate_public
 from tools.production import BAIDU_FILE, BAIDU_ID, HOST, ORIGIN, PATHS, RESEARCH_PATHS, production_site
 
 
@@ -53,6 +55,21 @@ class Page(HTMLParser):
                 if name == tag and all(a.get(k) == v for k, v in attrs.items())]
 
 
+def map_segments(html):
+    """Expand compressed zero-length steps to compare the full vertex sequence."""
+    atlas = re.search(r'<svg class="atlas".*?</svg>',html,re.S)[0]
+    paths = []
+    for d in re.findall(r'<path\b[^>]* d="([^"]+)"', atlas):
+        steps = []
+        for command in re.findall(r'[a-zA-Z][^a-zA-Z]*',d):
+            if command == 'h0' and steps and steps[-1].startswith('L'):
+                command = steps[-1]
+            steps.append(command)
+        paths.append(steps)
+    assert paths
+    return paths
+
+
 def verify_site(site):
     assert site['CNAME'].decode().strip() == HOST
     assert re.fullmatch(b'[0-9a-f]{32}', site[BAIDU_FILE])
@@ -67,12 +84,22 @@ def verify_site(site):
     titles = set()
     catalogue = {item['id'] for item in products()}
     printed = {True:Counter(), False:Counter()}
+    atlas = map_segments(public_map())
+    guide_style = site['company/guide.css']
+    guide_hash = b64encode(sha256(guide_style.encode()).digest()).decode()
     for route in [*PATHS, *RESEARCH_PATHS, '/company/', '/404.html']:
         filename = route[1:] + ('index.html' if route.endswith('/') else '')
         html = site[filename]
         page = pages[filename] = Page(html,route in RESEARCH_PATHS)
         assert set(page.refs) <= page.ids, (route, set(page.refs)-page.ids)
         assert len(page.select('main')) == len(page.select('h1')) == 1, route
+        if '/products/' in route or route == '/404.html':
+            assert not page.select('link',rel='stylesheet')
+            assert html.count('<style>'+guide_style+'</style>') == 1
+        for script in page.select('script'):
+            if 'src' in script:
+                url = urlsplit(script['src'])
+                assert url.query == 'v='+sha256(site[url.path[1:]].encode()).hexdigest()[:12]
         if route not in PATHS and route not in RESEARCH_PATHS:
             continue
         en = route.startswith('/en/')
@@ -96,6 +123,7 @@ def verify_site(site):
                 assert len(page.select('script'))==1
             else:
                 assert {'market','match','provinces','journey','members'} <= page.ids
+                assert map_segments(html) == atlas
                 assert len(page.select('title'))==7  # document title plus six provinces in the SVG
                 assert page.select('link',rel='icon',href='/assets/brand.svg')
                 assert page.select('img',src='/assets/brand.svg')
@@ -115,6 +143,9 @@ def verify_site(site):
         assert {x['email'] for x in org['contactPoint']} == {
             a[7:] for a in page.links if a.startswith('mailto:')} == {org['email']} == {'info@cdlishengmetal.com'}
         if '/products/' in route:
+            policy = page.select('meta', **{'http-equiv':'Content-Security-Policy'})[0]['content']
+            assert f"style-src 'self' 'sha256-{guide_hash}';" in policy
+            assert "'unsafe-inline'" not in policy
             printed[en].update(a['id'] for a in page.select('article'))
             assert len(page.select('a', **{'class':'guide-compare'})) == 1
         else:

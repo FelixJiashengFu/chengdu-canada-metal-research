@@ -608,6 +608,26 @@ progress::-moz-progress-bar {
 [data-pan='Up'] .ic {
   transform: rotate(180deg);
 }
+#picture {
+  position: relative;
+}
+#picture .photo-retry {
+  position: absolute;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  min-height: 44px;
+  padding: 7px 14px;
+  border: 1px solid white;
+  border-radius: 5px;
+  color: white;
+  background: var(--night);
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+#picture .photo-retry:focus-visible {
+  outline-color: var(--flame-light);
+}
 #picture svg {
   touch-action: pan-y;
   cursor: zoom-in;

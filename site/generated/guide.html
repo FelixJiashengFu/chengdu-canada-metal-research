@@ -59,7 +59,7 @@ body:not(.enhanced) .js,.mob,.under,.paper-index,.printstate,.printmemo,.paper-u
 #finder kbd{font:12px/1 var(--mono);padding:3px 6px;background:white;border:1px solid var(--line);border-radius:4px;margin-left:14px}
 #finder .glyph{width:17px}
 .progressline{position:absolute;inset:auto 0 -1px;height:2px;pointer-events:none}
-.progressline i{display:block;background:var(--rust);height:100%;width:0}
+.progressline i{display:block;background:var(--rust);height:100%;transform:scaleX(0);transform-origin:left}
 .layout{display:grid;grid-template-columns:var(--side) minmax(0,1fr);gap:var(--gap)}
 #rail{align-self:start;z-index:12;position:sticky;top:var(--hh);max-height:calc(100dvh - var(--hh));overflow:auto;padding:28px 19px 28px 0;border-right:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#d9dfdb transparent}
 .rail-head,.sub,.dialog-top,.chapter-top,.resultline,.task-name{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -324,6 +324,7 @@ details:last-of-type{margin-bottom:8px}
  .plate span{font-size:10px}
 }
 @media(max-width:640px){
+ input:not([type=checkbox]),select{font-size:16px;min-height:44px}
  .layout,.head-inner{padding-inline:15px}
  .head-inner{gap:0 7px}
  .logo{margin-right:0;font-size:16px}
@@ -363,7 +364,7 @@ details:last-of-type{margin-bottom:8px}
  .srcfilters,.filters{grid-template-columns:1fr;gap:10px}
  .checkbar .actions{gap:5px}.checkbar .btn{font-size:13px;padding-inline:9px}
  .task-name{align-items:flex-start;flex-direction:column;gap:0;font-size:16px}
- .task .state{margin-left:30px;min-height:36px;padding:6px 9px;max-width:140px}
+ .task .state{margin-left:30px;min-height:44px;padding:6px 9px;max-width:140px}
  .task dl,.task .evidence{margin:11px 0;grid-template-columns:75px 1fr;gap:5px}
  .task .evidence{display:flex;align-items:flex-start}
  .task dl{font-size:14px}
@@ -658,6 +659,7 @@ select,input,button{font-family:var(--sans)}
 }
 @media(min-width:641px) and (max-width:800px){.head-inner #finder{width:auto}}
 @media(max-width:640px){
+  #directory select,#directory input[type=search],#sources select,#sources input[type=search]{font-size:16px;min-height:44px}
   .chapter .note{padding:12px 14px}
   .tablewrap{border-right:2px solid #9aaeb9}
   .plate{height:auto;flex-direction:column}
@@ -2722,6 +2724,14 @@ const taskDetails=new Map(tasks.map(t=>[t,{
  query:normalize(t.querySelector('strong').textContent+t.id+t.querySelector('dl').textContent)
 }]));
 let active='report',dirty=false;
+// Both the standalone and the enhanced handbook keep edits in memory only.
+function warnOnLeave(e){e.preventDefault();e.returnValue='';}
+function setDirty(next){
+ if(dirty===next)return;
+ dirty=next;
+ if(dirty)addEventListener('beforeunload',warnOnLeave);
+ else removeEventListener('beforeunload',warnOnLeave);
+}
 function book(show){
  document.body.classList.toggle('open-book',show);
  $('toggle-book').setAttribute('aria-expanded',String(show));$('shade').hidden=!show;
@@ -2759,8 +2769,9 @@ function showTasks(){
  let count=0;
  tasks.forEach(t=>{
    const okState=state==='unproved'?t.classList.contains('needs-proof'):!state||state===t.dataset.flag;
-   t.hidden=!(okState&&(!step||t.dataset.step===step)&&(!q||taskDetails.get(t).query.includes(q)||normalize(inputText(t)).includes(q)));
-   if(!t.hidden)count++;
+   const visible=okState&&(!step||t.dataset.step===step)&&(!q||taskDetails.get(t).query.includes(q)||normalize(inputText(t)).includes(q));
+   if(t.hidden===visible)t.hidden=!visible;
+   if(visible)count++;
  });
  groups.forEach(g=>g.hidden=!g.querySelector('.task:not([hidden])'));
  $('task-count').textContent='显示 '+count+' 项 / 共 '+tasks.length+' 项';
@@ -2779,11 +2790,11 @@ function clearChecks(step=''){
 for(const t of tasks){
  const d=taskDetails.get(t);
  assignState(t,'new');
- function change(flag){dirty=true;assignState(t,flag);progress();showTasks()}
+ function change(flag){setDirty(true);assignState(t,flag);progress();if($('flag').value)showTasks()}
  d.state.onchange=()=>change(d.state.value);
  d.tick.onchange=()=>change(d.tick.checked?'done':'new');
- d.memo.oninput=()=>{dirty=true;if(updateProof(t))progress()};
- d.memo.onchange=()=>showTasks();
+ d.memo.oninput=()=>{setDirty(true);if(updateProof(t))progress()};
+ d.memo.onchange=()=>{if($('taskquery').value||$('flag').value==='unproved')showTasks()};
 }
 for(const id of ['step','flag','taskquery'])$(id).oninput=showTasks;
 $('clearfilters').onclick=()=>clearChecks();
@@ -2791,7 +2802,7 @@ $('export').onclick=()=>{
  const items=tasks.map(t=>({id:t.id.slice(1),status:t.dataset.flag,note:inputText(t)}));
  const stamp=new Date().toISOString().slice(0,19).replace(/[-:]/g,'');
  saveFile('工程检查记录-'+stamp+'.json',JSON.stringify({format:'construction-entry-1',items},null,2),'application/json');
- dirty=false;toast('已生成本机进度文件，请妥善保管。');
+ setDirty(false);toast('已生成本机进度文件，请妥善保管。');
 };
 $('import').onclick=()=>$('read-progress').click();
 let importVersion=0;
@@ -2812,14 +2823,14 @@ $('read-progress').onchange=async e=>{
    for(const r of data.items){
      const t=taskIndex.get(r.id);taskDetails.get(t).memo.value=r.note;assignState(t,r.status);
    }
-   clearChecks();progress();dirty=false;toast('已导入 '+seen.size+' 项检查记录。');
+   clearChecks();progress();setDirty(false);toast('已导入 '+seen.size+' 项检查记录。');
  }catch{if(version===importVersion)toast('记录格式或项目编号不符，当前记录未变。')}
 };
 $('reset').onclick=()=>{
  if(!confirm('清空本页全部检查进度？如需保留，请先取消并导出。'))return;
  importVersion++;
  tasks.forEach(t=>{taskDetails.get(t).memo.value='';assignState(t,'new')});
- dirty=false;clearChecks();progress();toast('已清空本页记录。');
+ setDirty(false);clearChecks();progress();toast('已清空本页记录。');
 };
 progress();showTasks();
 
@@ -2857,13 +2868,13 @@ function openRef(id){
 let last='';
 function position(){
  const h=document.documentElement.scrollHeight-innerHeight;
- $('depth').style.width=Math.min(100,Math.max(0,scrollY/Math.max(h,1)*100))+'%';
- $('backtop').hidden=scrollY<550;
  let id='';
  if(active==='report'){
    const sections=chapters.filter(c=>c.getBoundingClientRect().top<155);
    id=sections.length?sections.at(-1).id:'';
  }
+ $('depth').style.transform='scaleX('+Math.min(1,Math.max(0,scrollY/Math.max(h,1)))+')';
+ if($('backtop').hidden!==(scrollY<550))$('backtop').hidden=scrollY<550;
  if(active!=='tasks'&&id!==last){
    last=id;
    all('#toc a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
@@ -3081,13 +3092,28 @@ const ledgerPanel=$('ledger').closest('details');
 let displayedFlow;
 function renderLedger(){
  if(displayedFlow===lastFlow)return;
- const fragment=document.createDocumentFragment();
- for(const [d,t,...nums] of lastFlow)addRow(fragment,[d,t,...nums.map(decimal)]);
- $('ledger').replaceChildren(fragment);
+ const table=$('ledger');
+ // The period count determines the row count. A date or quote edit can
+ // change only part of a long open ledger, and collateral changes none of it.
+ if(displayedFlow?.length===lastFlow.length){
+   lastFlow.forEach((row,i)=>{
+     const previous=displayedFlow[i];
+     for(let j=0;j<row.length;j++){
+       if(row[j]===previous[j])continue;
+       const cell=table.rows[i].cells[j],value=j<2?String(row[j]):decimal(row[j]);
+       if(cell.textContent!==value)cell.textContent=value;
+     }
+   });
+ }else{
+   const fragment=document.createDocumentFragment();
+   for(const [d,t,...nums] of lastFlow)addRow(fragment,[d,t,...nums.map(decimal)]);
+   table.replaceChildren(fragment);
+ }
  displayedFlow=lastFlow;
 }
 ledgerPanel.addEventListener('toggle',()=>{if(ledgerPanel.open)renderLedger();});
 addEventListener('beforeprint',renderLedger);
+const firstReceipt=m=>m.pay>0?'第 '+(28+m.lag)+' 天':'无进度实收';
 function refresh(){
  const p={};let error='';const summary=[];
  for(const [k,{input,name,pct}] of fields){
@@ -3113,7 +3139,7 @@ function refresh(){
  ['预计销售利润率',m.used?(100*m.profit/m.used).toFixed(2)+'%':'无收入'],
  ['每付薪人时成本，仅直接用工','$'+decimal(m.wage)],['每有效人时目标价，含工料','$'+decimal(m.target/m.hours)],
  ['开工前支出＋冻结现金',currency(m.fixed+p.cash_collateral_CAD)],['每四周经营支出',currency(m.running)],
- ['首次收进度款','第 '+(28+p.days)+' 天'],['每笔进度净到账',currency(m.pay)],['累计应收留置款',currency(m.ret)],
+ ['首次收进度款',firstReceipt(m)],['每笔进度净到账',currency(m.pay)],['累计应收留置款',currency(m.ret)],
  ['完整预扣占用',currency(m.used*p.withhold)],['基础现金缺口',currency(m.peak)],
  ['现金质押',currency(p.cash_collateral_CAD)],['风险准备',currency(m.extra)],['销售税缓冲',currency(m.bridge)]
  ];
@@ -3122,7 +3148,7 @@ function refresh(){
  $('calcwarn').textContent=(m.profit<0?'所填报价低于含风险成本，请重新核价。':'')+(p.withhold?'预扣已减少实收，不预设何时退还。':'')+'费用以表内假设为限，未包含中方专项备用金或未列明的待工与补考。';
  const delays=$('delays');delays.replaceChildren();
  for(const d of [...new Set([35,65,95,p.days])].sort((a,b)=>a-b)){
-   const a=d===p.days?m:model(p,d);addRow(delays,[d+' 天','第 '+(28+d)+' 天',currency(a.peak),currency(a.basis),currency(a.total)]);
+   const a=d===p.days?m:model(p,d);addRow(delays,[d+' 天',firstReceipt(a),currency(a.peak),currency(a.basis),currency(a.total)]);
    if(d===p.days)delays.lastElementChild.className='current-row';
  }
  lastFlow=m.ledger;
@@ -3138,7 +3164,6 @@ $('savecsv').onclick=()=>{
 loadCase('B');
 if(location.hash==='#finance')go();
 
-addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 const rail=$('rail');
 document.addEventListener('keydown',e=>{
   if(e.key!=='Tab'||!document.body.classList.contains('open-book'))return;

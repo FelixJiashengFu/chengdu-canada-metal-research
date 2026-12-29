@@ -71,6 +71,7 @@ function installCatalogue({
   addGroup,
   contains,
   availableOnline,
+  allowsOnline,
   unitName
 }) {
   const families = [
@@ -106,9 +107,37 @@ function installCatalogue({
     link.hash = hash;
     return link.href;
   };
-  function thumb(item) {
+  // The materials use a shared image. Do not fetch it (or eagerly paint every
+  // photo in a long catalogue) until related rows approach the scrollport.
+  const paints = new WeakMap();
+  const previews =
+    'IntersectionObserver' in window
+      ? new IntersectionObserver(
+          entries => {
+            for (const { target, isIntersecting } of entries) {
+              if (!isIntersecting || !target.isConnected || !sheet.open) continue;
+              previews.unobserve(target);
+              paints.get(target)?.();
+              paints.delete(target);
+            }
+          },
+          { root: body, rootMargin: '180px' }
+        )
+      : null;
+  sheet.addEventListener('close', () => {
+    if (!sheet.open) previews?.disconnect();
+  });
+  function thumb(item, defer = false) {
     const cover = make('span', undefined, 'thumb');
     cover.setAttribute('aria-hidden', 'true');
+    const paint = () => paintThumb(cover, item);
+    if (defer && previews) {
+      paints.set(cover, paint);
+      previews.observe(cover);
+    } else paint();
+    return cover;
+  }
+  function paintThumb(cover, item) {
     const shot = shotsFor(item.id)[0];
     if (shot) cover.append(thumbFor(shot));
     else if (['steel', 'aluminium', 'glass', 'openings'].includes(item.group)) {
@@ -120,7 +149,6 @@ function installCatalogue({
       if ($(drawing)) cover.append(icon(drawing));
       else cover.textContent = item.id;
     }
-    return cover;
   }
 
   function updateSelection() {
@@ -207,13 +235,14 @@ function installCatalogue({
     const meta = make('span', undefined, 'catalogue-meta');
     meta.append(make('span', item.id, 'product-code'), make('span', channel(item.id), 'channel'));
     words.append(meta, make('b', item.name()), make('small', t(...item.use)));
-    link.append(thumb(item), words, icon('arrow'));
+    link.append(thumb(item, true), words, icon('arrow'));
     entry.append(link, toggleFor(item.id));
     return entry;
   }
   function openCatalogue(query) {
     if (typeof query === 'string') Object.assign(filters, { word: query.trim(), group: '', online: false });
     present(() => {
+      previews?.disconnect();
       sheet.dataset.view = 'catalogue';
       heading(t('产品目录', 'Product catalogue'));
       const tools = make('div', undefined, 'catalogue-tools');
@@ -356,12 +385,19 @@ function installCatalogue({
       const pending = codes.filter(id => !contains(id));
       const note = make(
         'p',
-        codes.every(availableOnline)
-          ? t('所选产品均支持在线询价。', 'Each selected product supports online enquiries.')
-          : t(
-              '含微信询价产品，合并后整单通过微信发送。',
-              'This selection includes WeChat items. Send the combined list by WeChat.'
-            ),
+        !document.body.classList.contains('online')
+          ? t('离线清单可下载、复制或打印。', 'You can download, copy or print the offline list.')
+          : !allowsOnline()
+            ? t(
+                '现有清单含微信询价产品，合并后整单通过微信发送。',
+                'Your list already includes WeChat items. Send the combined list by WeChat.'
+              )
+            : codes.every(availableOnline)
+              ? t('合并后可在线提交询价。', 'The combined list can be submitted online.')
+              : t(
+                  '含微信询价产品，合并后整单通过微信发送。',
+                  'This selection includes WeChat items. Send the combined list by WeChat.'
+                ),
         'sheet-tip'
       );
       if (pending.length < codes.length)
@@ -391,6 +427,7 @@ function installCatalogue({
     return true;
   }
   function refresh() {
+    if (sheet.dataset.view !== 'catalogue') previews?.disconnect();
     updateSelection();
   }
   $('product-finder').onsubmit = e => {

@@ -287,7 +287,10 @@
   function refreshPack() {
     if (pack.open) marketPack.draw(picked(), sector.value);
   }
-  pack.addEventListener('toggle', refreshPack);
+  pack.addEventListener('toggle', () => {
+    $('match-message').replaceChildren();
+    refreshPack();
+  });
   packArea.onchange = () => {
     $('match-message').replaceChildren();
     refreshPack();

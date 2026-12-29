@@ -50,11 +50,11 @@ const marketPlot = (() => {
   let model, lastWidth;
   const box = $('plot'),
     slider = $('plot-index');
-  function render() {
+  function render(width) {
     if (!model) return;
     const { business, current, previous, active, band } = model;
     const { now, prior } = active;
-    const width = (lastWidth = Math.max(230, Math.floor(box.getBoundingClientRect().width)));
+    lastWidth = width;
     const height = width < 480 ? 202 : 238;
     const peak = Math.max(0, ...now, ...prior);
     const { limit, label, unit } = ticks(peak, business);
@@ -149,7 +149,9 @@ const marketPlot = (() => {
     );
     const inset = business ? step / 2 : 0;
     slider.style.left = margin + inset - 9 + 'px';
-    slider.style.width = inner - 2 * inset + 18 + 'px';
+    // Keep the transparent touch target inside the chart while a fold or
+    // rotation is waiting for ResizeObserver to redraw the ticks.
+    slider.style.width = 'calc(100% - ' + (width - inner + 2 * inset - 18) + 'px)';
     slider.max = String(current.length - 1);
     slider.hidden = single;
     const read = () => {
@@ -195,7 +197,7 @@ const marketPlot = (() => {
     requestAnimationFrame(() => {
       pending = false;
       const width = Math.floor(box.getBoundingClientRect().width);
-      if (width && lastWidth !== Math.max(230, width)) render();
+      if (width && lastWidth !== Math.max(230, width)) render(Math.max(230, width));
     });
   };
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(box);
@@ -204,6 +206,10 @@ const marketPlot = (() => {
     model = view;
     slider.max = String(view.current.length - 1);
     slider.value = String(view.business ? Math.max(0, view.band - 1) : view.current.length - 1);
-    render();
+    slider.hidden = view.current.length === 1;
+    // New data does not change the chart width. Coalesce the first measurement
+    // with layout instead of forcing a full reflow on every filter change.
+    if (lastWidth) render(lastWidth);
+    else resize();
   };
 })();

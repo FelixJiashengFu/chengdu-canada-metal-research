@@ -94,7 +94,7 @@ def guide_links(en, active=None):
         if slug == active:
             continue
         links.append(f'<a href="{guide_path(slug, en)}" data-guide="{slug}">'
-                     f'<span data-en="{escape(titles[1])}">{escape(titles[en])}</span>'
+                     f'<span>{escape(titles[en])}</span>'
                      '<span aria-hidden="true">↗</span></a>')
     return '\n'.join(links)
 

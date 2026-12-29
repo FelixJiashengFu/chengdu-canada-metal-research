@@ -1,4 +1,3 @@
-addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 const rail=$('rail');
 document.addEventListener('keydown',e=>{
   if(e.key!=='Tab'||!document.body.classList.contains('open-book'))return;

@@ -6,6 +6,7 @@ import json
 import re
 
 from .catalog import SITE, read
+from . import compact
 from .company import ROOT, PHOTOS, BANNER, SHEETS, SCRIPTS
 from .guides import GUIDES, products, link_guides, guide_path, guide_body, lead_image
 from .overview import PUBLIC_PATHS, public_site, validate_public
@@ -111,8 +112,11 @@ def join_assets(out):
     js = ['station', *SCRIPTS[:-1], 'submit', SCRIPTS[-1]]
     css = [*SHEETS, 'submit']
     for names, ext, separator in [(css, 'css', '\n'), (js, 'js', '\n;\n')]:
-        out['company/website.'+ext] = separator.join(out[f'company/{key}.{ext}'] for key in names)
-    out['company/guide.css'] = read(ROOT/'guide.css')
+        body = separator.join(out[f'company/{key}.{ext}'] for key in names)
+        out['company/website.'+ext] = compact.script(body) if ext == 'js' else compact.stylesheet(body)
+    out['company/guide.css'] = compact.stylesheet(read(ROOT/'guide.css'))
+    out['assets/portal.css'] = compact.stylesheet(out['assets/portal.css'])
+    out['assets/portal.js'] = compact.script(out['assets/portal.js'])
 
 
 def home(template, out, en):
@@ -161,17 +165,20 @@ def guide(out, slug, en, data):
     _, photo, names, _, descriptions = GUIDES[slug]
     paths = tuple(guide_path(slug, lang) for lang in (False, True))
     title = names[en] + (' | Lisheng Metal' if en else ' | 成都立圣金属结构有限公司')
-    sheet = version('company/guide.css',out['company/guide.css'])
+    # Avoid a render-blocking request on these small standalone pages. Allow
+    # only this exact inline style, including on browsers that enforce CSP.
+    sheet = out['company/guide.css']
+    digest = b64encode(sha256(sheet.encode()).digest()).decode()
     return f'''<!doctype html>
 <html lang="{'en' if en else 'zh-Hans'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'sha256-{digest}'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   {meta(en, paths, title, descriptions[en], photo)}
   <link rel="icon" href="/company/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="{sheet}">
+  <style>{sheet}</style>
 </head>
 {guide_body(slug, en, data)}'''
 
@@ -260,7 +267,7 @@ def production_site(shared):
     for name in IMAGES - out.keys():
         out[name] = (SITE/name).read_bytes()
     join_assets(out)
-    overview = split_series(out.pop('index.html'), out)
+    overview = compact.atlas(split_series(out.pop('index.html'), out))
     del out['market-brief-en.html']
     for en in (False,True):
         out[RESEARCH_PATHS[en][1:]]=research_page(overview,out,en)
@@ -279,6 +286,7 @@ def production_site(shared):
     out['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                           + urls + '\n</urlset>\n')
-    out['404.html'] = read(DOMAIN/'404.html').replace('/company/guide.css',version('company/guide.css',out['company/guide.css']))
+    out['404.html'] = read(DOMAIN/'404.html').replace(
+        '<link rel="stylesheet" href="/company/guide.css">', '<style>'+out['company/guide.css']+'</style>')
     validate_public(out, production=True)
     return out

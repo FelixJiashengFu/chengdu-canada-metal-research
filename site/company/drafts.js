@@ -33,7 +33,7 @@ function parseRequestDraft(raw, { limits, maxLines, product, units }) {
   return { format: 'lisheng-rfq-1', fields: data.fields, rows };
 }
 
-function installTabDraft({ byId: $, t, draft, parse, replaceDraft }) {
+function installTabDraft({ byId: $, t, draft, parse, replaceDraft, hasEntries }) {
   const toggle = $('keep-in-tab'),
     status = $('tab-draft-status');
   const key = 'lisheng.rfq.draft.v1';
@@ -134,7 +134,9 @@ function installTabDraft({ byId: $, t, draft, parse, replaceDraft }) {
     // A guide can lead to a second instance of the company page in this
     // tab. Refresh the old page's snapshot after a back/forward cache hit.
     addEventListener('pageshow', e => {
-      if (e.persisted && enabled) read();
+      // A previously empty page may predate the opt-in on a guide's product
+      // page. Recover its tab draft without overwriting unsaved local edits.
+      if (e.persisted && (enabled || !hasEntries())) read();
     });
     addEventListener('pagehide', () => {
       if (enabled) flush();

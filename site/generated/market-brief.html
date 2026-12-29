@@ -353,6 +353,9 @@ footer b {
     line-height: 1.4;
   }
   header a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     white-space: nowrap;
   }
   header span {
@@ -433,6 +436,22 @@ footer b {
     left: 0;
     background: inherit;
   }
+  /* Keep the last metric readable beside sticky region/product names, even at 320px. */
+  :is(#regions, #coverage) tr > :first-child {
+    min-width: min(38vw, 155px);
+    max-width: min(38vw, 155px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  tbody th {
+    padding-block: 0;
+  }
+  tbody th a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 5px;
+  }
   thead tr > :first-child {
     background: var(--ink);
   }
@@ -450,6 +469,20 @@ footer b {
   }
 }
 @media screen and (max-width: 27rem) {
+  caption {
+    position: sticky;
+    left: 0;
+    max-width: calc(100vw - 32px);
+  }
+  .share {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .share:before {
+    width: 51px;
+    height: 4px;
+  }
   nav {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

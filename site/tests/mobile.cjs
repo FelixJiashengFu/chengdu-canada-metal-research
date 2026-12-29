@@ -10,16 +10,23 @@ const assert = require('node:assert/strict');
 const directory = process.argv[2];
 const profile = process.argv[3] || '--home';
 const profiles = {
-  '--home': ['/', 155000],
-  '--en': ['/en/', 155000],
-  '--research': ['/research.html', 145000],
-  '--en-research': ['/en/research.html', 145000],
+  '--home': ['/', 145000],
+  '--en': ['/en/', 145000],
+  '--research': ['/research.html', 128000],
+  '--en-research': ['/en/research.html', 128000],
   '--guide': ['/products/doors/', 40000],
   '--brief': ['/market-brief.html', 18000],
+  '--en-brief': ['/en/market-brief.html', 18000],
   '--member': ['/', 208000],
   '--handbook': ['/guide/', 210000],
+  '--reader': ['/research/', 408000],
+  '--member-brief': ['/market-brief.html', 18000],
   '--404': ['/404.html', 35000]
 };
+for (const [slug, limit] of Object.entries({ doors: 40000, railings: 46000, transit: 44000, materials: 32000, custom: 46000 })) {
+  profiles['--' + slug] = ['/products/' + slug + '/', limit];
+  profiles['--en-' + slug] = ['/en/products/' + slug + '/', limit];
+}
 if (!directory || !Object.hasOwn(profiles, profile))
   throw Error('Pass the build directory and a valid profile');
 const [pathname, budget] = profiles[profile];

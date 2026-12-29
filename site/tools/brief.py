@@ -3,6 +3,7 @@ from html import escape
 import json
 from urllib.parse import urlencode
 from .catalog import SITE, REPORT, read
+from .compact import stylesheet
 from .markets import official_data, PROVINCES, LINKS
 
 ORIGIN = "https://www.cdlishengmetal.com"
@@ -212,6 +213,7 @@ def brief(en=False, edition='production'):
     style=read(SITE/'markets/brief.css')
     brand=read(SITE/'brand.svg').replace('<svg ', '<svg aria-hidden="true" ',1)
     if live:
+        style=stylesheet(style)
         other=prefix+routes[not en].lstrip('/')
         seo=metadata(routes,en,title,subtitle)
     else:

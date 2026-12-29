@@ -90,13 +90,28 @@ const ledgerPanel=$('ledger').closest('details');
 let displayedFlow;
 function renderLedger(){
  if(displayedFlow===lastFlow)return;
- const fragment=document.createDocumentFragment();
- for(const [d,t,...nums] of lastFlow)addRow(fragment,[d,t,...nums.map(decimal)]);
- $('ledger').replaceChildren(fragment);
+ const table=$('ledger');
+ // The period count determines the row count. A date or quote edit can
+ // change only part of a long open ledger, and collateral changes none of it.
+ if(displayedFlow?.length===lastFlow.length){
+   lastFlow.forEach((row,i)=>{
+     const previous=displayedFlow[i];
+     for(let j=0;j<row.length;j++){
+       if(row[j]===previous[j])continue;
+       const cell=table.rows[i].cells[j],value=j<2?String(row[j]):decimal(row[j]);
+       if(cell.textContent!==value)cell.textContent=value;
+     }
+   });
+ }else{
+   const fragment=document.createDocumentFragment();
+   for(const [d,t,...nums] of lastFlow)addRow(fragment,[d,t,...nums.map(decimal)]);
+   table.replaceChildren(fragment);
+ }
  displayedFlow=lastFlow;
 }
 ledgerPanel.addEventListener('toggle',()=>{if(ledgerPanel.open)renderLedger();});
 addEventListener('beforeprint',renderLedger);
+const firstReceipt=m=>m.pay>0?'第 '+(28+m.lag)+' 天':'无进度实收';
 function refresh(){
  const p={};let error='';const summary=[];
  for(const [k,{input,name,pct}] of fields){
@@ -122,7 +137,7 @@ function refresh(){
  ['预计销售利润率',m.used?(100*m.profit/m.used).toFixed(2)+'%':'无收入'],
  ['每付薪人时成本，仅直接用工','$'+decimal(m.wage)],['每有效人时目标价，含工料','$'+decimal(m.target/m.hours)],
  ['开工前支出＋冻结现金',currency(m.fixed+p.cash_collateral_CAD)],['每四周经营支出',currency(m.running)],
- ['首次收进度款','第 '+(28+p.days)+' 天'],['每笔进度净到账',currency(m.pay)],['累计应收留置款',currency(m.ret)],
+ ['首次收进度款',firstReceipt(m)],['每笔进度净到账',currency(m.pay)],['累计应收留置款',currency(m.ret)],
  ['完整预扣占用',currency(m.used*p.withhold)],['基础现金缺口',currency(m.peak)],
  ['现金质押',currency(p.cash_collateral_CAD)],['风险准备',currency(m.extra)],['销售税缓冲',currency(m.bridge)]
  ];
@@ -131,7 +146,7 @@ function refresh(){
  $('calcwarn').textContent=(m.profit<0?'所填报价低于含风险成本，请重新核价。':'')+(p.withhold?'预扣已减少实收，不预设何时退还。':'')+'费用以表内假设为限，未包含中方专项备用金或未列明的待工与补考。';
  const delays=$('delays');delays.replaceChildren();
  for(const d of [...new Set([35,65,95,p.days])].sort((a,b)=>a-b)){
-   const a=d===p.days?m:model(p,d);addRow(delays,[d+' 天','第 '+(28+d)+' 天',currency(a.peak),currency(a.basis),currency(a.total)]);
+   const a=d===p.days?m:model(p,d);addRow(delays,[d+' 天',firstReceipt(a),currency(a.peak),currency(a.basis),currency(a.total)]);
    if(d===p.days)delays.lastElementChild.className='current-row';
  }
  lastFlow=m.ledger;

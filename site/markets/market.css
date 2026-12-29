@@ -624,7 +624,7 @@ button.market-row[aria-pressed='true'] {
   .research-actions .brief-link {
     font-size: 14px;
     gap: 7px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 9px 12px;
   }
   .research-modes {
@@ -646,9 +646,17 @@ button.market-row[aria-pressed='true'] {
     gap: 13px 10px;
     margin-top: 16px;
   }
+  .research-message input,
+  .custom-period select,
+  .pack-layout select,
+  #business,
   .market-filters select,
   .match-tools select {
-    font-size: 14px;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .market-filters select,
+  .match-tools select {
     padding: 7px 22px 7px 9px;
   }
   .market-filters label:after,
