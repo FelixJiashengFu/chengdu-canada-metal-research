@@ -162,14 +162,14 @@ async function overview(browser,base){
 async function details(p,width){
   const title=()=>p.locator('#sheet-title').innerText(),names=new Set();
   await p.locator('#choose-another').click();
-  assert.equal(await p.locator('.catalogue-item').count(),34);
-  for(let i=0;i<34;i++){
+  assert.equal(await p.locator('.catalogue-item').count(),37);
+  for(let i=0;i<37;i++){
     await p.locator('.catalogue-item').nth(i).click();names.add(await title());
     assert(await p.locator('#sheet .sheet-block').count()>=3);
     if(i%6===0)await fit(p,'product '+i+' '+width);
     await p.locator('#sheet-back').click();
   }
-  assert.equal(names.size,34);await p.keyboard.press('Escape');
+  assert.equal(names.size,37);await p.keyboard.press('Escape');
   const more=p.locator('#more-projects');
   assert.equal(await p.locator('.job:visible').count(),await more.isVisible()?8:17);
   if(await more.isVisible())await more.click();
@@ -179,7 +179,7 @@ async function details(p,width){
     assert((await p.locator('#sheet-body').innerText()).length>40);await fit(p,'project '+i+' '+width);
     await p.keyboard.press('Escape');
   }
-  assert.equal(names.size,51);
+  assert.equal(names.size,54);
   for(let i=0;i<5;i++){await p.locator('[data-cred="'+i+'"]').click();assert.match(await p.locator('.validity').innerText(),/20\d\d\.\d\d\.\d\d/);await p.keyboard.press('Escape');}
   for(let i=0;i<4;i++){
     await p.locator('[data-step="'+i+'"]').click();
@@ -187,12 +187,13 @@ async function details(p,width){
     await fit(p,'step '+i+' '+width);await p.keyboard.press('Escape');
   }
   let points=0;
-  for(let i=0;i<5;i++){
+  assert.equal(await p.locator('#closeup-tabs button').count(),10);
+  for(let i=0;i<10;i++){
     await p.locator('#closeup-tabs button').nth(i).click();
     const n=await p.locator('#closeup-photo .dot').count();points+=n;
     for(let k=0;k<n;k++){await p.locator('#closeup-list button').nth(k).click();assert.equal(await p.locator('.dot[aria-pressed=true]').innerText(),String(k+1));}
   }
-  assert.equal(points,22);
+  assert.equal(points,41);
 }
 async function company(browser,url){
   for(const width of viewports){
@@ -201,7 +202,7 @@ async function company(browser,url){
     await fit(p,'company '+width);
     assert.equal(await p.locator('.album').count(),6);
     assert.equal(await p.locator('.job').count(),17);
-    assert.equal(await p.locator('#product option').count(),34);
+    assert.equal(await p.locator('#product option').count(),37);
     await details(p,width);
     await p.locator('.case-link').click();
     assert.match(await p.locator('#shot-title').innerText(),/西安南飞鸿商贸中心/);
@@ -245,18 +246,18 @@ async function company(browser,url){
     await p.locator('#all-photos').click();
     await fit(p,'gallery '+width);
     await p.locator('#zoom-in').click();assert.equal(await p.locator('#zoom-level').innerText(),'150%');await p.locator('#zoom-out').click();
-    assert.equal(await p.locator('#thumbs button').count(),50);
+    assert.equal(await p.locator('#thumbs button').count(),55);
     if(width===1440){
       const seen=new Set();
-      for(let i=0;i<50;i++){
+      for(let i=0;i<55;i++){
         seen.add(await p.locator('#shot-title').textContent());
-        assert.equal(await p.locator('#number').textContent(),(i+1)+' / 50');
+        assert.equal(await p.locator('#number').textContent(),(i+1)+' / 55');
         const rect=await p.locator('#picture svg').boundingBox();
         assert(rect.width>120 && rect.height>100);
         await p.keyboard.press('ArrowRight');
       }
-      assert.equal(seen.size,50);
-      await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#number').textContent(),'50 / 50');
+      assert.equal(seen.size,55);
+      await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#number').textContent(),'55 / 55');
     }
     await p.locator('#add-photo').click();
     await p.locator('#gallery [data-open-list]').click();
@@ -307,7 +308,7 @@ async function company(browser,url){
     assert(await p.locator('#projects details').nth(1).locator('.record').isVisible());
     await p.close();
   }
-  console.log('OK company, 50 gallery views, saved contact, input validation, drafts, two languages and CSV at',viewports);
+  console.log('OK company, 55 gallery views, saved contact, input validation, drafts, two languages and CSV at',viewports);
 }
 async function members(browser,base){
   for(const width of viewports){

@@ -173,7 +173,7 @@ async function journey(browser, width, en) {
   await loc('#catalogue-search').fill('ZZZ-NO-MATCH');
   assert.equal(await p.locator('.catalogue-item').count(), 0);
   await click('#sheet-body .outline');
-  assert.equal(await p.locator('.catalogue-item').count(), 34);
+  assert.equal(await p.locator('.catalogue-item').count(), 37);
   await loc('#catalogue-search').fill(en ? '玻璃护栏' : 'Glass railings');
   assert((await p.locator('.catalogue-item').count()) > 0);
   await loc('.catalogue-item').focus();
@@ -189,16 +189,16 @@ async function journey(browser, width, en) {
   assert.equal(await p.locator('#thumbs button[tabindex="0"]').count(), 1);
   await loc('#thumbs button').focus();
   await key('End');
-  assert.equal(await loc('#number').innerText(), '50 / 50');
+  assert.equal(await loc('#number').innerText(), '55 / 55');
   await key('Home');
   await key('ArrowRight');
-  assert.equal(await loc('#number').innerText(), '2 / 50');
+  assert.equal(await loc('#number').innerText(), '2 / 55');
   await click('#zoom-in');
   await loc('#picture').focus();
   const before = await loc('#picture svg').getAttribute('viewBox');
   await key('ArrowRight');
   assert.notEqual(await loc('#picture svg').getAttribute('viewBox'), before);
-  assert.equal(await loc('#number').innerText(), '2 / 50');
+  assert.equal(await loc('#number').innerText(), '2 / 55');
   await click('#zoom-reset');
   await key('Escape');
   await click('header [data-open-list]');

@@ -12,8 +12,13 @@ for path in station/detail-*.webp station/canopy.webp works/*.webp; do
     # The old canopy source is a contact sheet. Match the gallery's approved view.
     set --
     if [ "$name" = canopy ]; then set -- -crop 16 48 721 281; fi
+    if [ -f "views/$name.webp" ]; then path="views/$name.webp"; fi
+    case "$name" in
+        3|11|20|33|39|42|grid|arch|column|partition|fins|lattice) small=288; quality=72 ;;
+        *) small=160; quality=68 ;;
+    esac
     cwebp -quiet -metadata none "$@" -resize 640 0 -q 78 "$path" -o "previews/$name.webp"
-    cwebp -quiet -metadata none "$@" -resize 160 0 -q 68 "$path" -o "previews/$name-small.webp"
+    cwebp -quiet -metadata none "$@" -resize "$small" 0 -q "$quality" "$path" -o "previews/$name-small.webp"
 done
 cwebp -quiet -metadata none -resize 1120 0 -q 81 station/detail-03.webp -o previews/hero.webp
 # Home page banner, first slide. BANNER in tools/company.py names the same photograph.

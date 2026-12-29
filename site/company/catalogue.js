@@ -14,7 +14,9 @@ function createProductSearch(materials, families) {
     item,
     key: item.id.toLowerCase(),
     names: [...item.label, ...(item.aliases || [])].map(compact),
-    fields: [...item.hint, ...item.what, ...item.use, ...names.get(item.group)].map(compact)
+    fields: [...item.hint, ...item.what, ...item.use, ...item.types.flat(), ...names.get(item.group)].map(
+      compact
+    )
   }));
   return function search(query, group, eligible) {
     const words = [...new Set(terms(query))];
@@ -75,12 +77,15 @@ function installCatalogue({
     ['', '全部分类', 'All categories'],
     ['rail', '栏杆扶手', 'Railings'],
     ['door', '门系统', 'Doors'],
-    ['desk barrier amenity floor', '车站设施', 'Station fittings'],
+    ['desk barrier amenity floor canopy', '车站设施', 'Station fittings'],
+    ['canopy', '出入口罩棚', 'Entrance canopies'],
     ['desk', '服务台', 'Counters'],
     ['barrier', '分流设施', 'Barriers'],
     ['amenity', '乘客设施', 'Amenities'],
     ['floor', '防汛地面', 'Flood and floor'],
-    ['custom', '定制加工', 'Custom'],
+    ['custom decor', '定制加工', 'Custom metalwork'],
+    ['custom', '定制构件', 'Custom parts'],
+    ['decor', '装饰格栅', 'Decorative screens'],
     ['steel aluminium glass openings', '工程材料', 'Materials'],
     ['steel', '钢材', 'Steel'],
     ['aluminium', '铝材', 'Aluminium'],
@@ -185,7 +190,14 @@ function installCatalogue({
       canCompare() ? openComparison() : openCatalogue('')
     );
     compare.id = 'compare-start';
-    info.append(code, make('span', channel(item.id), 'channel'), toggleFor(item.id), compare);
+    const family = families.find(([key]) => key === item.group);
+    info.append(
+      code,
+      make('span', t(family[1], family[2]), 'product-group'),
+      make('span', channel(item.id), 'channel'),
+      toggleFor(item.id),
+      compare
+    );
     return info;
   }
   function catalogueItem(item) {
@@ -390,9 +402,9 @@ function installCatalogue({
   const systems = {
     railings: 'rail',
     doors: 'door',
-    transit: 'desk barrier amenity floor',
+    transit: 'desk barrier amenity floor canopy',
     materials: 'steel aluminium glass openings',
-    custom: 'custom'
+    custom: 'custom decor'
   };
   for (const card of all('[data-system]:not([data-guide])'))
     card.onclick = e => {

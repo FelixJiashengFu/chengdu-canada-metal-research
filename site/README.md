@@ -83,7 +83,7 @@ done
 
 `products.js` 里的产品说明是通用选型知识，不代表库存、认证或已完成的供货。工程背景取自公开报道，按项目名称查得，只介绍整个项目。引用的网址须同时列入 `site/tools/company.py` 的 `CITED`，否则测试不通过。
 
-公司站展示 17 项工程和 50 张实拍。门店照片标明 AI 辅助正面示意。原有的 19 个产品编号（R1 至 R12、M1 至 M7）可以在线提交。含 R13 至 R19、D1 至 D5 或 C1 至 C3 中任意一项时，整单切换到微信询价。客户核对后自行复制并发送给付经理。删除这些项目后恢复在线提交。分流逻辑位于前端，收单服务的编号白名单保持原样。
+公司站展示 17 项工程、37 种产品和 55 张现场图片。门店照片标明 AI 辅助正面示意。原有的 19 个产品编号（R1 至 R12、M1 至 M7）可以在线提交。含 R13 至 R21、D1 至 D5 或 C1 至 C4 中任意一项时，整单切换到微信询价。客户核对后自行复制并发送给付经理。删除这些项目后恢复在线提交。分流逻辑位于前端，收单服务的编号白名单保持原样。
 
 在仓库根目录运行 `node site/tests/quote-routes.cjs ../pages-preview chrome` 检查两种询价方式。该测试使用本地公开构建并阻止订单请求。部署到 GitHub Pages 后可将目录参数改成 `--live`，只读取公司站的静态文件。临时测试链接、私人审阅包和收单服务目录均不在发布清单内。
 
@@ -106,6 +106,14 @@ python -B site/build.py --edition checkout --out ../repo-preview
 - `private` 是自包含的多文件成员资料包，含完整索引和 18 个资料文件。该构建名称沿用历史用语，不提供访问控制。解压后打开 `index.html`，无需本地服务器。
 - `company` 把样式、脚本、照片和双语名片内嵌进 `index.html`。这一个文件可单独使用。外部公告和二维码指向的网页需要联网。
 - `checkout` 生成七个相对路径文件，供维护者审查后更新根目录 `index.html` 和 `site/generated/`。这个版本复用仓库中的原始资料及图片，须在完整仓库中打开。
+
+## 现场示意图
+
+[查看示意图](https://www.cdlishengmetal.com/#closeup)支持四类场景、10 张图片和 41 个构件标注。选择构件可查看关联产品，选中的款式会随产品写入询价单。产品规格以设计图和双方确认为准。
+
+- 在 `company/notes.js` 的 `closeUps` 中维护中英文标题、分类、图片编号和点位。坐标按整张示意图的百分比填写，`crop` 两个值分别是可视区域的上缘和高度。更新图片后请逐一核对编号位置。
+- 复制按钮只分享图片编号、点位和语言路径。示例为 [装饰格栅的底部回弯](https://www.cdlishengmetal.com/?diagram=fins&point=3#closeup) 和 [英文版](https://www.cdlishengmetal.com/en/?diagram=fins&point=3#closeup)。
+- 产品的 `types` 提供双语选型参考。更新产品编号、名称或计量单位时，同时检查 `orders/src/products.mjs`。项目案例和点位的产品关联分别由 `portfolio.js` 和 `notes.js` 管理。
 
 ## 更新公司内容
 
@@ -132,13 +140,14 @@ python -B site/tests/production.py ../company-release
 npm ci --prefix site/tests
 npm --prefix site/tests run format:check
 node site/tests/production.cjs ../company-release chrome
+node site/tests/field-details.cjs ../company-release ../company-portable chrome
 node site/tests/mobile.cjs ../company-release
 node site/tests/quote-routes.cjs ../company-release chrome
 node site/tests/browser.cjs ../pages-preview ../member-portal
 node site/tests/browser.cjs - .
 ```
 
-前两步分别检查研究数据、内部链接、所有检索目标、PDF 校验值、汇总统计、引用网址和公开文件范围，并确认公开首页没有企业名称。Linux 上先设 `LC_ALL=C.UTF-8`，否则中文下载名会变成 `download`。浏览器测试使用本机可用的 Node、Playwright 和 Chrome，可把 `msedge` 作为第三个参数。它逐一打开 34 种产品、17 项工程、7 类材料、17 章和 21 个术语，在回环地址或解压目录中运行，不提交询价、不访问第三方业务系统。
+前两步分别检查研究数据、内部链接、所有检索目标、PDF 校验值、汇总统计、引用网址和公开文件范围，并确认公开首页没有企业名称。Linux 上先设 `LC_ALL=C.UTF-8`，否则中文下载名会变成 `download`。浏览器测试使用本机可用的 Node、Playwright 和 Chrome，可把 `msedge` 作为第三个参数。它逐一打开 37 种产品、17 项工程、7 类材料、17 章和 21 个术语，在回环地址或解压目录中运行，不提交询价、不访问第三方业务系统。
 
 发布校验检查正式目录、产品分组、域名、双语和规范链接、站点地图、结构化数据、内部跳转与收单来源。浏览器套件拦截所有请求，使用本地文件和模拟验证组件。要复测更多内核，可运行 `site/tests/node_modules/.bin/playwright install webkit firefox`，再把 `production.cjs` 最后的浏览器参数分别改为 `webkit`、`firefox`。Chrome 额外运行 axe。发布前还应使用读屏软件抽查动态状态、焦点返回和图片替代说明。
 

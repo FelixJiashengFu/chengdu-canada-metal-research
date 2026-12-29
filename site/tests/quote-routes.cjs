@@ -9,7 +9,7 @@ const url='https://www.cdlishengmetal.com/company/';
 const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.avif':'image/avif','.svg':'image/svg+xml'};
 const ids=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+(i+1));
 const online=new Set([...ids('R',12),...ids('M',7)]);
-const wx=new Set([...ids('R',19).slice(12),...ids('D',5),...ids('C',3)]);
+const wx=new Set([...ids('R',21).slice(12),...ids('D',5),...ids('C',4)]);
 async function run(browser,width){
  const issues=[];
  const mobile=width<500;
@@ -56,7 +56,7 @@ async function run(browser,width){
   await shot('plaque');await click('#plaque-frame [data-close]');
   await click('header [data-open-list]');
   const vals=await l('#product option').evaluateAll(els=>els.map(v=>v.value));
-  assert.equal(vals.length,34);
+  assert.equal(vals.length,37);
   assert.deepEqual(new Set(vals),new Set([...online,...wx]));
   const add=async id=>{await l('#product').selectOption(id);await click('#insert')};
   const check=async isWechat=>{

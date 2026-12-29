@@ -118,7 +118,7 @@ const settingsList = [
       '按出入口、楼梯和站厅分区整理清单。栏杆注明总长和安装位置，客服中心可另附平面尺寸与设备接口。',
       'Group items by entrance, staircase or concourse. Include railing lengths, locations, counter layouts and equipment connections.'
     ],
-    ids: ['R1', 'R2', 'R3', 'R15', 'R8', 'R18']
+    ids: ['R1', 'R2', 'R3', 'R15', 'R8', 'R18', 'R20', 'R21']
   },
   {
     key: 'office',
@@ -140,7 +140,7 @@ const settingsList = [
       '主入口可按通行净宽、门扇数量和开启方式询价。中庭玻璃护栏请注明直线段、转角及与地面的固定方式。',
       'For entrance doors, specify the clear opening, leaf count and operation. For atrium balustrades, include straight runs, corners and floor fixings.'
     ],
-    ids: ['D3', 'D2', 'R1', 'D5', 'C3', 'R7']
+    ids: ['D3', 'D2', 'R1', 'D5', 'C3', 'R7', 'C4']
   },
   {
     key: 'plant',

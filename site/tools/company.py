@@ -22,19 +22,22 @@ PHOTOS = {
     for n in range(3,50) if n not in (4,9,21)
 }
 PHOTOS['canopy'] = 'assets/station/canopy.webp'
-PHOTOS.update({key:f'assets/works/{key}.webp' for key in ('grid','folding','pair','retail','atrium')})
+PHOTOS.update({key:f'assets/works/{key}.webp' for key in (
+    'grid','folding','pair','retail','atrium','arch','column','partition','fins','lattice')})
 STOREFRONT = 'assets/works/storefront.webp'
 # Keep the public standard map intact, including its inset, credit and approval number.
 CHINA_MAP = 'assets/china-gs2016-2923.jpg'
 MAP_DIGEST = '6e1619e6dae6d297b05db8233c0bca6d8b5aa37125b82415ffc54a148d373ac0'
 # The first photograph in the home page banner. Regenerate previews/banner* when it changes.
 BANNER = '41'
+DETAIL_VIEWS = {name:f'assets/views/{name}.webp' for name in ('fins','lattice','11','39')}
 SHEETS = ('style','home','station','works','details','catalogue')
 SCRIPTS = ('products','interface','drafts','inquiry','portfolio','notes','catalogue','details','app')
 PREVIEWS = tuple(f'assets/previews/{name}{suffix}.webp'
                  for name in PHOTOS for suffix in ('', '-small')) + tuple(
     f'assets/previews/banner{size}.{ext}' for size in ('', '-small') for ext in ('avif', 'webp')) + (
-    'assets/previews/20-guide.webp', 'assets/previews/33-guide.webp', 'assets/previews/grid-guide.webp')
+    'assets/previews/20-guide.webp', 'assets/previews/33-guide.webp', 'assets/previews/grid-guide.webp',
+    *DETAIL_VIEWS.values())
 
 
 # Public pages cited by the detail sheets. Anything else that looks like a document link is rejected.
@@ -105,6 +108,8 @@ def standalone():
     if sorted(shots)!=sorted(PHOTOS):
         raise ValueError('Photo inventory does not match station gallery')
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'
+    views = {name:data_uri(ROOT / path) for name,path in DETAIL_VIEWS.items()}
+    station += '\nstationPhotos.views=' + json.dumps(views,separators=(',',':')) + ';'
     station += f'\nstationPhotos.files["{BANNER}"]=document.querySelector("#hero-frame img").src;'
     for code in ('qr-wechat', 'qr-whatsapp'):
         img = f'assets/{code}.png'

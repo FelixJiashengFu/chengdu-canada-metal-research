@@ -18,14 +18,14 @@ GUIDES = {
         ('将洞口宽高、门扇数量和开启方式按楼层列出。自动门请补充电源与控制接口，玻璃门请注明五金和玻璃规格。',
          'Group openings by floor. Include width, height, leaf count and opening direction. For automatic doors, add power and control interfaces. For glazed doors, include hardware and glass specifications.')),
     'transit': (
-        ('desk', 'barrier', 'amenity', 'floor'), '33',
+        ('desk', 'barrier', 'amenity', 'floor', 'canopy'), '33',
         ('轨道交通车站设施与构件', 'Transit station fittings and equipment'),
         ('站务客服中心实拍', 'Station service counter'),
         ('把站厅、站台和出入口分开统计。固定设施请说明安装基面与设备接口，移动设施请注明数量和收纳条件。',
          'List concourse, platform and entrance items separately. For fixed equipment, describe the mounting surface and interfaces. For movable items, include counts and storage needs.')),
     'custom': (
-        ('custom',), '49',
-        ('钣金加工与不锈钢定制', 'Sheet metal and custom stainless steelwork'),
+        ('custom','decor'), '49',
+        ('钣金加工与金属装饰定制', 'Sheet metal and decorative metalwork'),
         ('不锈钢折弯件实拍', 'Bent stainless steel profiles'),
         ('按零件图号列出材质、板厚、折弯、开孔与表面处理。展柜还需说明陈列物尺寸、照明和运输通道。',
          'Use a drawing reference for each part. Specify grade, thickness, bends, holes and finish. For cabinets, include display dimensions, lighting and delivery access.')),
@@ -63,6 +63,8 @@ def products():
     for p in data:
         if sum(p['group'] in groups for groups, *_ in GUIDES.values()) != 1:
             raise ValueError('Assign each product to exactly one guide: ' + p['id'])
+        if not p.get('types') or any(len(pair)!=2 or not all(pair) for pair in p['types']):
+            raise ValueError('Missing bilingual options: '+p['id'])
         for key in ('label', 'hint', 'what', 'use', 'tip'):
             if len(p[key]) != 2 or not all(p[key]):
                 raise ValueError(f'Missing bilingual {key} for {p["id"]}')

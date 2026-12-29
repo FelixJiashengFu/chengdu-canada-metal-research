@@ -53,7 +53,7 @@ const stationPhotos = {
       note: ['分区栏杆、楼梯护栏与无障碍扶手', 'Glass panels, stair rails and accessible handrails'],
       shots: [
         [10, '0 0 1500 1000', 'R1', '分区玻璃栏杆转角', 'Glass railing corner'],
-        [3, '0 0 2200 1467', 'R1', '不锈钢立柱与玻璃连接件', 'Stainless steel post and glass fittings'],
+        [3, '0 0 2200 1467', 'R1', '立柱与玻璃夹件', 'Post and glass clamps'],
         [11, '0 0 1500 1000', 'R1', '扶手与玻璃上沿', 'Handrail and glass edge'],
         [12, '0 0 1500 1000', 'R1', '玻璃栏板夹具与横杆', 'Glass clamps and horizontal rail'],
         [13, '0 0 2200 1467', 'R1', '站厅分区栏杆', 'Concourse partitions'],
@@ -134,9 +134,29 @@ const extraPhotos = {
   folding: [1706, 1280],
   pair: [1280, 1706],
   retail: [1706, 1280],
-  atrium: [1280, 1706]
+  atrium: [1280, 1706],
+  arch: [898, 1751],
+  column: [1280, 960],
+  partition: [1280, 960],
+  fins: [960, 1280],
+  lattice: [960, 1280]
 };
 Object.assign(stationPhotos.images, extraPhotos);
+const entrances = {
+  title: ['出入口与站厅', 'Entrances and concourses'],
+  shots: [
+    ['arch', '0 0 898 1751', 'R20', '地铁出入口弧形玻璃罩棚', 'Arched glass canopy at a metro entrance'],
+    ['column', '0 0 1280 960', 'R5', '入口立柱与柱脚底板', 'Entrance posts and base plates'],
+    ['partition', '0 0 1280 960', 'R21', '站厅玻璃分隔栏', 'Glass divider in a station concourse']
+  ]
+};
+const screens = {
+  title: ['金属装饰格栅', 'Decorative metal screens'],
+  shots: [
+    ['fins', '0 0 960 1280', 'C4', '铜色装饰格栅', 'Bronze-tone screen'],
+    ['lattice', '0 0 960 1280', 'C4', '镂空回纹细部', 'Pierced motif detail']
+  ]
+};
 const buildings = {
   title: ['建筑门窗与护栏', 'Architectural doors and railings'],
   shots: [
@@ -197,6 +217,11 @@ const heroSlides = [
 ];
 // Order of the photograph strip. Numbers with a # are station albums, the rest are single photographs.
 const stripOrder = [
+  'arch',
+  'fins',
+  'partition',
+  'column',
+  'lattice',
   47,
   46,
   49,
@@ -214,17 +239,33 @@ const stripOrder = [
   'folding'
 ];
 const stripNotes = {
+  arch: ['黑色弧形立柱，玻璃待安装', 'Curved black posts, awaiting glazing'],
+  column: ['立柱底部与地面交接处', 'Post bases at floor level'],
+  partition: ['方立柱、玻璃夹与通长扶手', 'Square posts, clamps and continuous rail'],
+  fins: ['竖向排列，底部折回', 'Vertical fins with curved ends'],
+  lattice: ['镂空饰件与格栅间的连接', 'Patterned inserts between fins'],
   47: ['封闭式客服亭，不锈钢台面与围板', 'Enclosed booth with stainless steel counter and panels'],
   46: ['紧急疏散用，不锈钢框双扇玻璃门', 'Emergency exit, double glazed leaves in stainless steel'],
   49: ['槽形与盒形截面，成批码放', 'Channel and box sections, stacked in batches'],
   48: ['方形钢板三边开长圆孔，整托码放', 'Square plates with slots on three sides, on a pallet']
 };
 // Portrait originals need a different centre when a wide card crops them.
-const focus = { 47: '50% 26%', pair: '50% 42%', atrium: '50% 40%', 48: '50% 62%', 49: '50% 48%' };
+const focus = {
+  47: '50% 26%',
+  pair: '50% 42%',
+  atrium: '50% 40%',
+  48: '50% 62%',
+  49: '50% 48%',
+  arch: '50% 23%',
+  column: '50% 78%',
+  partition: '50% 51%',
+  fins: '50% 56%',
+  lattice: '50% 44%'
+};
 function installGallery({ byId, all, make, t, add, notify, product, openProduct, show }) {
   const gallery = byId('gallery');
   const albums = stationPhotos.albums;
-  const shots = [buildings, fabrication, ...albums].flatMap(album =>
+  const shots = [buildings, fabrication, ...albums, entrances, screens].flatMap(album =>
     album.shots.map(([file, box, id, zh, en]) => ({
       file,
       box,
@@ -250,6 +291,34 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
           (p.file === 'canopy' ? 'canopy' : 'detail-' + String(p.file).padStart(2, '0')) +
           '.webp');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const illustrations = new Set(['fins', 'lattice', 11, 39]);
+  const detailSource = p =>
+    illustrations.has(p.file)
+      ? stationPhotos.views?.[p.file] || prefix + 'assets/views/' + p.file + '.webp'
+      : source(p);
+  // Initial gallery frames, in original pixels. Original files remain available.
+  const frames = {
+    partition: '100 28 1030 875',
+    column: '44 46 1188 888',
+    17: '145 80 1110 740',
+    22: '225 170 1020 680',
+    27: '244 173 1020 770',
+    28: '345 48 750 900',
+    30: '204 87 1050 830',
+    37: '220 128 1080 660',
+    36: '190 65 1150 850',
+    6: '255 44 1160 906'
+  };
+  function loadPreview(img) {
+    if (!img.dataset.preview) return;
+    if (img.dataset.responsive) {
+      img.sizes = 'auto, 360px';
+      img.srcset = img.dataset.responsive;
+      delete img.dataset.responsive;
+    }
+    img.src = img.dataset.preview;
+    delete img.dataset.preview;
+  }
   const firstFrame = byId('hero-frame').firstElementChild;
   const nearViewport =
     'IntersectionObserver' in window && !stationPhotos.files
@@ -258,16 +327,15 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
             for (const { target, isIntersecting } of entries) {
               if (!isIntersecting) continue;
               nearViewport.unobserve(target);
-              target.src = target.dataset.preview;
-              delete target.dataset.preview;
+              loadPreview(target);
             }
           },
           // Preload adjoining slides horizontally without adding 480px to the page's vertical margin.
           { rootMargin: '320px', scrollMargin: '0px 480px' }
         )
       : null;
-  // The offline single-file edition already contains the originals. On the
-  // web, gallery covers never need to download all full-size photographs.
+  // The portable edition embeds its images. On the web, defer covers and
+  // select a suitable source for the rendered width and device pixel ratio.
   function preview(p, { thumbnail = false, hero = false, cover = false, full = false } = {}) {
     const img = make('img');
     [img.width, img.height] = stationPhotos.images[p.file];
@@ -275,7 +343,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     if (focus[p.file]) img.style.objectPosition = focus[p.file];
     img.decoding = 'async';
     if (!hero) img.loading = 'lazy';
-    const original = source(p);
+    const original = detailSource(p);
     if (hero && !stationPhotos.files && !full && matchMedia('(max-width: 1120px)').matches) {
       img.src = prefix + 'assets/previews/' + p.file + '-guide.webp';
     } else if (stationPhotos.files || hero) {
@@ -283,24 +351,31 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     } else {
       img.onerror = () => {
         img.onerror = null;
-        img.src = original;
+        img.removeAttribute('srcset');
+        img.src = source(p);
       };
       const size = full
         ? original
         : prefix + 'assets/previews/' + p.file + (thumbnail ? '-small' : '') + '.webp';
-      if (cover && nearViewport) {
-        img.dataset.preview = size;
-        nearViewport.observe(img);
-      } else img.src = size;
+      img.dataset.preview = size;
+      if (!full && !thumbnail && p.file !== 'canopy') {
+        const pixels = illustrations.has(p.file) ? (typeof p.file === 'number' ? 1536 : 1086) : img.width;
+        img.dataset.responsive = size + ' 640w, ' + original + ' ' + pixels + 'w';
+      }
+      if (cover && nearViewport) nearViewport.observe(img);
+      else loadPreview(img);
     }
     return img;
   }
-  function picture(p, fit = false) {
+  function picture(p, original) {
     const ns = 'http://www.w3.org/2000/svg',
       svg = document.createElementNS(ns, 'svg');
     const [w, h] = stationPhotos.images[p.file];
     const img = document.createElementNS(ns, 'image');
-    img.setAttribute('href', source(p));
+    img.setAttribute('href', original ? source(p) : detailSource(p));
+    if (!original && illustrations.has(p.file)) {
+      img.addEventListener('error', () => img.setAttribute('href', source(p)), { once: true });
+    }
     img.setAttribute('width', w);
     img.setAttribute('height', h);
     svg.setAttribute('viewBox', p.box);
@@ -308,11 +383,9 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', p.title());
-    if (fit) {
-      const [, , width, height] = p.box.split(' ').map(Number);
-      svg.style.aspectRatio = width + '/' + height;
-      svg.style.width = 'min(100%, calc(var(--photo-height) * ' + width / height + '))';
-    }
+    const [, , width, height] = p.box.split(' ').map(Number);
+    svg.style.aspectRatio = width + '/' + height;
+    svg.style.width = 'min(100%, calc(var(--photo-height) * ' + width / height + '))';
     svg.append(img);
     return svg;
   }
@@ -409,16 +482,32 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     banner.querySelector('p').textContent = t(...slides[0].copy[1]);
   });
   window.addEventListener('afterprint', () => showHero());
-  function showPhoto(shift = 0) {
+  function showPhoto(shift = 0, original = false) {
     current = (current + shift + set.length) % set.length;
-    const p = set[current];
-    byId('gallery-title').textContent = t(...p.album.title);
+    const shot = set[current];
+    const p = original || !frames[shot.file] ? shot : { ...shot, box: frames[shot.file] };
+    const swap = byId('photo-version');
+    const enhanced = illustrations.has(p.file);
+    swap.hidden = !enhanced && !frames[p.file];
+    swap.textContent = original
+      ? enhanced
+        ? t('查看示意图', 'Detail view')
+        : t('查看局部', 'Closer view')
+      : t('查看原片', 'Original');
+    swap.onclick = () => showPhoto(0, !original);
+    byId('gallery-title').textContent =
+      t(...p.album.title) + (enhanced && !original ? t(' · 示意图', ' · Detail') : '');
     byId('number').textContent = current + 1 + ' / ' + set.length;
-    const svg = picture(p, true);
+    const svg = picture(p, original);
     byId('picture').replaceChildren(svg);
     magnify(svg, p);
     byId('shot-title').textContent = p.title();
-    byId('shot-note').textContent = t('询价建议注明　', 'Include ') + product(p.id).prompt();
+    byId('shot-note').textContent =
+      p.file === 'arch'
+        ? t('黑色弧形立柱已就位，玻璃待安装。', 'Black curved posts in place, awaiting glazing.')
+        : p.example
+          ? t('应用示意，规格以图纸为准。', 'Application example. See drawings for specifications.')
+          : t('询价参数　', 'Specify ') + product(p.id).prompt();
     all('#thumbs button').forEach((b, i) => {
       b.setAttribute('aria-pressed', String(i === current));
       b.tabIndex = i === current ? 0 : -1;
@@ -579,13 +668,15 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
         const p = shots.find(shot => shot.file === key),
           set = shots.filter(other => other.album === p.album);
         const kind =
-          p.album === fabrication
-            ? ['钣金加工', 'Sheet metal']
-            : p.album !== buildings
-              ? ['车站设施', 'Station']
-              : p.id === 'R1'
-                ? ['玻璃护栏', 'Railings']
-                : ['建筑门窗', 'Doors'];
+          p.album === entrances || p.album === screens
+            ? p.album.title
+            : p.album === fabrication
+              ? ['钣金加工', 'Sheet metal']
+              : p.album !== buildings
+                ? ['车站设施', 'Station']
+                : p.id === 'R1'
+                  ? ['玻璃护栏', 'Railings']
+                  : ['建筑门窗', 'Doors'];
         const note = stripNotes[key] ? t(...stripNotes[key]) : product(p.id).name();
         return card('single', p, t(...kind), p.title(), note, () => open(set, set.indexOf(p)));
       })
@@ -710,6 +801,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     openSet: open,
     // List pictures load only when scrolled into view.
     thumbFor: shot => preview(shot, { thumbnail: true }),
+    shotFor: file => shots.find(p => p.file === file),
     shotsFor: id => shots.filter(p => p.id === id)
   };
 }

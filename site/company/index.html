@@ -131,10 +131,10 @@
     <div class="shortcuts">
       <a href="#about"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span data-en="Founded in">成立于</span><b><i>2007</i><small data-en="">年</small></b></a>
       <a href="#about"><svg class="ic" aria-hidden="true"><use href="#i-capital"/></svg><span data-en="Registered capital">注册资本</span><b><i data-en="CNY 10M">1,000</i><small data-en="">万元</small></b></a>
-      <button type="button" data-catalogue aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span data-en="Product types">产品目录</span><b><i id="product-total">34</i><small data-en="">种</small></b></button>
+      <button type="button" data-catalogue aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span data-en="Product types">产品目录</span><b><i id="product-total">37</i><small data-en="">种</small></b></button>
       <a href="#portfolio"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><span data-en="Listed projects">工程项目</span><b><i id="project-total">17</i><small data-en="">项</small></b></a>
       <a href="#network"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span data-en="Project cities">项目城市</span><b><i id="city-total">7</i><small data-en="">座</small></b></a>
-      <a href="#showcase"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span data-en="Photographs">实拍照片</span><b><i id="photo-total">50</i><small data-en="">张</small></b></a>
+      <a href="#showcase"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span data-en="Site images">现场图片</span><b><i id="photo-total">55</i><small data-en="">张</small></b></a>
     </div>
   </div>
   <div class="wrap fallback" id="inquiry">
@@ -225,14 +225,16 @@
   <section id="showcase" aria-labelledby="showcase-h" class="wrap section">
     <div class="section-title">
       <h2 id="showcase-h" data-en="Products and work on site">产品与工程实景</h2><span class="en-sub" lang="en" aria-hidden="true">Products and work on site</span>
-      <button type="button" class="text-link" id="all-photos" aria-haspopup="dialog"><span data-en="All photographs">浏览全部实拍</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <button type="button" class="text-link" id="all-photos" aria-haspopup="dialog"><span data-en="All site images">浏览全部图片</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>
     </div>
     <div class="carousel">
       <button type="button" class="round" id="cases-prev" aria-label="向前浏览" data-label="Scroll back"><svg class="ic" aria-hidden="true"><use href="#left"/></svg></button>
       <div id="albums"></div>
       <button type="button" class="round" id="cases-next" aria-label="向后浏览" data-label="Scroll forward"><svg class="ic" aria-hidden="true"><use href="#right"/></svg></button>
     </div>
-    <p class="fine" data-en="Open a photograph to add its product and caption to your quotation list. Photographs show product types and are not matched to the projects below unless named.">点照片看大图，可将产品和图注加入询价清单。照片用于说明产品类型，除已标明项目名称的以外，不与下方项目一一对应。</p>
+    <div class="showcase-foot"><p class="fine" data-en="Open an image for details and enquiries. Project names are shown where confirmed.">点击图片查看细节或询价。项目归属以图注为准。</p>
+      <a href="#closeup" class="text-link"><span data-en="Site details">现场示意图</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
   </section>
   <section id="portfolio" class="band" aria-labelledby="portfolio-h">
     <div class="wrap section">
@@ -313,15 +315,44 @@
   </section>
   <section id="closeup" class="band" aria-labelledby="closeup-h">
     <div class="wrap section">
+      <div class="field-head">
+        <div>
+          <span class="field-label" lang="en" aria-hidden="true">ON SITE</span>
+          <h2 id="closeup-h" data-en="Site details">现场示意图</h2>
+        </div>
+        <label class="field-filter">
+          <select id="closeup-kind" aria-label="按类别查看示意图" data-label="Filter site details">
+            <option value="" data-en="All categories">全部类别</option>
+            <option value="entry" data-en="Entrances">出入口与门窗</option>
+            <option value="rail" data-en="Railings">栏杆与扶手</option>
+            <option value="station" data-en="Station fittings">站务设施</option>
+            <option value="decor" data-en="Metal screens">装饰格栅</option>
+          </select>
+          <svg class="ic" aria-hidden="true"><use href="#down"/></svg>
+        </label>
+      </div>
+      <div id="closeup-tabs" role="group" aria-label="选择现场示意图" data-label="Choose a site detail"></div>
       <div class="closeup">
-        <div id="closeup-photo" role="group" aria-label="照片上的看点" data-label="Details marked on the photograph"></div>
+        <div class="field-visual">
+          <div id="closeup-photo" role="group" aria-label="照片上的构件" data-label="Components on the photo"></div>
+          <button type="button" id="closeup-zoom" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#zoom"/></svg><span data-en="Full image">查看全图</span></button>
+        </div>
         <div class="closeup-copy">
-          <p class="kicker" lang="en">In detail</p>
-          <h2 id="closeup-h" data-en="Read a site photo">看懂一张现场照片</h2>
-          <div class="chips" id="closeup-tabs" role="group" aria-label="选择照片" data-label="Choose a photograph"></div>
-          <div id="closeup-text" aria-live="polite"></div>
-          <div id="closeup-list" role="group" aria-label="看点列表" data-label="List of details"></div>
-          <p id="closeup-progress" role="status"></p>
+          <div class="field-paging">
+            <div><strong id="closeup-index"></strong><span id="closeup-count"></span></div>
+            <div class="field-controls">
+              <button type="button" id="closeup-copy-link" aria-label="复制当前标注链接" data-label="Copy link to this detail" hidden><svg class="ic" aria-hidden="true"><use href="#copy-icon"/></svg></button>
+              <button type="button" id="closeup-prev" aria-label="上一张示意图" data-label="Previous diagram"><svg class="ic" aria-hidden="true"><use href="#left"/></svg></button>
+              <button type="button" id="closeup-next" aria-label="下一张示意图" data-label="Next diagram"><svg class="ic" aria-hidden="true"><use href="#right"/></svg></button>
+            </div>
+          </div>
+          <h3 id="closeup-title"></h3>
+          <div id="closeup-list" role="group" aria-label="选择构件" data-label="Choose a component"></div>
+          <div id="closeup-text" aria-live="polite" aria-atomic="true"></div>
+          <div class="field-status">
+            <progress id="closeup-meter" aria-label="构件浏览进度" data-label="Details viewed" value="0" max="41"></progress>
+            <span id="closeup-progress" role="status"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -419,7 +450,7 @@
       <a href="#process" data-en="Core services">核心服务能力</a>
       <a href="#guides-title" data-en="Product families">产品体系</a>
       <a href="#materials" data-en="Building materials">工程材料</a>
-      <a href="#closeup" data-en="Read a site photo">看懂现场照片</a>
+      <a href="#closeup" data-en="Site details">现场示意图</a>
     </div>
     <div><h2 data-en="Projects and notices">工程与公示</h2>
       <a href="#showcase" data-en="Work on site">工程实景</a>
@@ -478,8 +509,8 @@
   </div>
 </dialog>
 <dialog id="gallery" aria-labelledby="gallery-title">
-  <div class="dialog-head"><h2 id="gallery-title" data-en="Site photographs">工程实拍</h2><button type="button" data-close aria-label="关闭相册" data-label="Close gallery"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
-  <div id="picture" tabindex="0" role="group" aria-label="实拍大图" data-label="Full photograph" aria-describedby="zoom-help"></div>
+  <div class="dialog-head"><h2 id="gallery-title" data-en="Site images">现场图片</h2><button type="button" id="photo-version" aria-controls="picture" hidden>查看原片</button><button type="button" data-close aria-label="关闭相册" data-label="Close gallery"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <div id="picture" tabindex="0" role="group" aria-label="现场图片大图" data-label="Full site image" aria-describedby="zoom-help"></div>
   <div class="pan-tools" id="pan-tools" hidden>
     <span id="zoom-help" data-en="Use the arrow keys or buttons to pan.">用方向键或按钮移动照片</span>
     <div role="group" aria-label="移动视野" data-label="Pan photograph">

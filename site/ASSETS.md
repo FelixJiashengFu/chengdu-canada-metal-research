@@ -6,9 +6,10 @@
 
 ## 公司资料
 
-公司站收录 50 张实拍，分为 5 张建筑门窗与护栏照片、2 张钣金加工件照片、6 组共 43 张车站设施照片。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。店面图为 AI 辅助正面示意，单独标注，不计入实拍。
+公司站收录 55 张现场图片。原有 50 张涵盖门窗、护栏、钣金件及车站设施。新增 5 张展示地铁出入口弧形玻璃罩棚、入口柱脚、站厅玻璃分隔栏和装饰格栅的两个视角。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。店面图为 AI 辅助正面示意，单独标注，不计入上述 55 张。
 
-`assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素指南首图均从已有图片生成。首页横幅第一张为 `banner`（宽屏）与 `banner-small`（850 像素以下），优先使用 AVIF，不支持时加载同名 WebP。横幅换图时，同步修改 `site/tools/company.py` 的 `BANNER`、`site/company/station.js` 的 `heroSlides`、模板中的首图地址和 `previews.sh`。窄屏轮播的后三张使用对应的 1120 像素封面，载入失败时尝试一次原图。产品指南在手机上优先使用 640 像素版本，钣金定制保留横向裁切的 `49-guide`。404 页复用 `hero.webp` 与 `hero.avif`。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1、C3 使用自绘的产品示意图标。大图缩放与离线单文件使用原图。
+`assets/previews/` 下的 640 像素封面、160 或 288 像素缩略图、720 像素门店预览和 1120 像素指南首图均从已有图片生成。首页横幅第一张为 `banner`（宽屏）与 `banner-small`（850 像素以下），优先使用 AVIF，不支持时加载同名 WebP。横幅换图时，同步修改 `site/tools/company.py` 的 `BANNER`、`site/company/station.js` 的 `heroSlides`、模板中的首图地址和 `previews.sh`。窄屏轮播的后三张使用对应的 1120 像素封面，载入失败时尝试一次原图。产品指南在手机上优先使用 640 像素版本，钣金定制保留横向裁切的 `49-guide`。404 页复用 `hero.webp` 与 `hero.avif`。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1、C3 使用自绘的产品示意图标。
+格栅全景、纹样、扶手接头和截水沟四处另备清晰示意图，存放于 `assets/views/`。相册支持对照原片。示意图用于识别部件，纹样、连接方式及规格按实样和图纸确认。其余局部取景由相册的 SVG 视窗控制。离线版内嵌图片，无需网络。
 
 中文名片 `site/company/assets/contact.png` 和英文名片 `contact-en.png` 均为 1800 × 1080 横版。微信和 WhatsApp 联系码分别为 `qr-wechat.png`、`qr-whatsapp.png`，取自联系人提供的原码，保留码点和中央标志。页面、放大查看和名片共用同一组联系码。只收录二维码及其留白，个人主页截图不进入仓库。名片中的网址以文字印出。
 

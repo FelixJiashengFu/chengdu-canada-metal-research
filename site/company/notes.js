@@ -98,42 +98,76 @@ const credentialNotes = [
   }
 ];
 const processNotes=[
-  {give:[['平面图、立面图或手绘草图','Plans, elevations or a hand sketch'],['各楼层、洞口或车站的数量','Quantities by floor, opening or station'],['现场照片，画面里放一把尺子','Site photos with a ruler in frame'],['图纸版本号和日期','Drawing revision and date']],
-   settle:['供货范围画到哪条线为止','Where the scope of supply stops'],watch:['图纸尺寸和现场尺寸不一致时，先问清以哪个为准。','When drawings and site dimensions disagree, agree which one governs.']},
+  {give:[['平面图、立面图或手绘草图','Plans, elevations or a hand sketch'],['各楼层、洞口或车站的数量','Quantities by floor, opening or station'],['带尺寸参照的现场照片','Site photos with a ruler in frame'],['图纸版本号和日期','Drawing revision and date']],
+   settle:['供货范围及专业界面','Scope of supply and trade interfaces'],watch:['图纸与现场尺寸有差异时，先确认尺寸依据。','Resolve discrepancies between drawings and site measurements.']},
   {give:[['材质牌号，例如 304 或 316','Material grade, such as 304 or 316'],['饰面，例如拉丝、镜面或喷涂','Finish, such as brushed, mirror or coated'],['节点做法或参考照片','Connection details or reference photos'],['是否需要材质证明','Whether material certificates are needed']],
-   settle:['样品或色板由谁确认','Who signs off samples and colours'],watch:['颜色和拉丝方向最好看实物。屏幕上的不锈钢都很上镜。','Check colour and grain on a real sample. Stainless steel is flattering on screen.']},
+   settle:['样品或色板由谁确认','Who signs off samples and colours'],watch:['饰面颜色和拉丝方向以实样为准。','Check colour and grain against an approved sample.']},
   {give:[['卸货位置和可进场时间','Unloading point and access hours'],['电梯或吊装口的净尺寸','Clear size of lifts and hoist openings'],['地面、墙面是否已完成','Whether floors and walls are finished'],['现场联系人','Site contact']],
-   settle:['成品保护由谁负责到哪一天','Who protects the finished work, and until when'],watch:['先量电梯，再定最长一段。有些构件运回去，不是做错了，是进不去。','Measure the lift before fixing the longest section. Some parts go back only because they would not fit in.']},
+   settle:['成品保护责任及期限','Who protects the finished work, and until when'],watch:['按运输通道及电梯净尺寸确定构件分段。','Confirm access and lift clearances before defining section lengths.']},
   {give:[['验收依据和参加人员','Acceptance criteria and attendees'],['需要的资料清单','Documents required'],['易损件的备用数量','Spare quantities for wear parts'],['日常清洁方式','Cleaning routine']],
-   settle:['缺陷记录的格式和处理时限','How defects are logged and by when they are closed'],watch:['清洁不锈钢不要用含氯漂白剂和钢丝球，前者会腐蚀，后者会留锈点。','Keep chlorine bleach and steel wool away from stainless steel. One corrodes it and the other leaves rust spots.']}
+   settle:['缺陷记录的格式和处理时限','How defects are logged and by when they are closed'],watch:['不锈钢清洁应避免含氯漂白剂和钢丝球。','Avoid chlorine bleach and steel wool on stainless steel.']}
 ];
 // Positions are percentages of the photograph and mark visible parts only.
 const closeUps=[
-  {file:3,title:['玻璃栏杆立柱','Glass railing post'],points:[
-    [28,37,'R1',['扶手','Handrail'],['手真正接触的部分。询价时写管径、壁厚和从地面到扶手上沿的高度。','The part hands touch. Give tube diameter, wall thickness and height from floor to top of rail.']],
-    [63.5,14,'R1',['分段接缝','Section joint'],['深色细线是两段扶手的接口。注明最长分段，运输和进电梯都受它限制。','The dark line marks where two lengths meet. State the longest section, since transport and lifts limit it.']],
-    [51,48,'R1',['盖形螺母','Dome nuts'],['圆头把螺纹包住，不挂衣物。日后松动也能从外侧复紧。','Domed caps cover the threads so clothing does not catch. They can still be tightened from outside.']],
-    [43,84,'R1',['玻璃夹','Glass clamp'],['夹住玻璃边部的圆形夹件。金属与玻璃之间需要软垫隔开，硬碰硬容易崩边。','A round clamp at the glass edge. A soft pad must separate metal and glass, or the edge can chip.']],
-    [36,60,'M4',['玻璃上沿','Glass edge'],['跟着楼梯坡度走的斜边。钢化后不能再切，角度要在加工前复尺。','The edge follows the stair slope. It cannot be cut after tempering, so check the angle first.']]]},
-  {file:20,title:['楼梯玻璃护栏','Stair balustrade'],points:[
-    [20.4,60,'R14',['扶手回弯','Returned end'],['端部弯回立柱，袖口和背包带不容易被钩住。','The end bends back to the post, so sleeves and bag straps are less likely to catch.']],
-    [36,66,'M4',['斜边玻璃','Raked glass'],['平行四边形的玻璃，每块角度都要跟坡度一致。请提供踏步的高和宽。','Each pane is a parallelogram that matches the slope. Give the riser and tread sizes.']],
-    [44.4,46,'R1',['双夹点立柱','Post with two fixings'],['上下两个夹点固定玻璃。立柱间距越大，玻璃和夹具受力越大。','Two fixings hold each pane. Wider post spacing puts more load on glass and clamps.']],
-    [9,73,'R14',['踏步前缘','Step edge'],['深浅两色让人看清台阶边缘。量扶手高度时，从踏步前缘垂直往上量。','Contrasting bands make the step edge visible. Measure handrail height straight up from here.']]]},
-  {file:33,title:['站务客服中心','Service counter'],points:[
-    [25,56,'R3',['低位台面','Lower counter'],['坐轮椅的乘客也能靠近办理。规划时留出台面下方的容膝空间。','Wheelchair users can reach this part. Plan for knee space underneath.']],
-    [37.2,54,'R3',['内嵌屏幕','Built-in screen'],['开孔要按设备实物定，背后留散热和检修空间。','Cut the opening to the real device and allow for cooling and access behind it.']],
-    [70,53,'R3',['玻璃挡板','Glass screen'],['隔开工作区又不挡视线。说明高度、厚度和是否需要传递口。','Separates the work area without blocking the view. Give height, thickness and any pass-through.']],
-    [66.8,33,'R3',['标识立牌','Upright sign'],['中英文竖排，远处也能看到。字体、颜色要按线路的标识手册来。','Vertical bilingual sign, visible from a distance. Follow the line’s signage manual for type and colour.']],
-    [58,62,'R3',['台面收口','Counter edge'],['转角做成弧形，减少磕碰。异形台面最好附 1:1 放样图。','Rounded corners reduce knocks. For shaped counters, a full-size template helps.']]]},
-  {file:'grid',title:['黑框格栅门','Black-framed doors'],points:[
-    [20,42,'D5',['分格条','Glazing bars'],['把大玻璃在视觉上分成小格。说明是贯通的框料还是贴在玻璃上的装饰条。','Divide the pane visually. Say whether they are structural bars or strips fixed to the glass.']],
-    [32.5,58,'D5',['拉手与锁','Handle and lock'],['拉手和锁体装在边框上。双扇门要注明哪一扇常开。','Handle and lock sit in the frame. For double doors, say which leaf opens first.']],
-    [22,87,'D5',['下部实板','Solid base panel'],['耐踢，也挡住地面杂物。高度可以和室内踢脚线对齐。','Takes kicks and hides clutter. Its height can line up with the skirting.']],
-    [92,30,'D5',['门框与墙面交接','Frame to wall'],['缝隙在这里收口。请给出墙面完成厚度，避免框料埋进抹灰。','The gap is closed here. Give the finished wall thickness so plaster does not bury the frame.']]]},
-  {file:42,title:['坡道三道扶手','Ramp rails'],points:[
-    [33,27.5,'R2',['上层扶手','Upper rail'],['转角处弯成连续圆弧，手可以一直滑过去。','Bent in one smooth curve, so a hand can slide all the way round.']],
-    [31,57,'R2',['中层扶手','Middle rail'],['照顾身高较低和坐轮椅的使用者。上下两层的高度要分别写清。','Serves shorter people and wheelchair users. Give the height of each rail separately.']],
-    [25,14,'R13',['弯顶立柱','Looped posts'],['扁钢弯成环形，顶部没有尖角，两根并排也更稳。','Flat bar bent into a loop leaves no sharp top, and the paired uprights are steadier.']],
-    [55,80.5,'R13',['落地底板','Base plate'],['底板用锚栓固定。室外要说明基础做法和排水，底板边不能长期积水。','Anchored to the ground. For outdoor work, describe the footing and drainage so water does not sit at the plate.']]]}
+  {"file":"arch","kind":"entry","title":["弧形罩棚","Arched canopy"],"crop":[6,50],"points":[
+    [32,30,"R20",["弧形立柱","Curved post"],["黑色弧形立柱构成罩棚骨架，玻璃待安装。","Black curved posts form the canopy frame. Glazing is pending."]],
+    [81,42,"R5",["竖向边框","Vertical jamb"],["边框限定洞口净宽，与弧形骨架衔接。","The jamb defines the clear opening alongside the curved frame."]],
+    [65,46,"R20",["玻璃安装位","Glazing opening"],["玻璃分格及边部固定方式以深化图为准。","Shop drawings define panel sizes and edge fixings."]]
+  ]},
+  {"file":"partition","kind":"rail","title":["站厅分隔栏","Glass divider"],"points":[
+    [48,35,"R21",["通长扶手","Continuous rail"],["扶手沿分隔栏通长布置，转角处单独分段。","The top rail follows the divider, with separate corner sections."]],
+    [29,63,"R21",["方形立柱","Square post"],["立柱间距决定相邻栏板的分格。","Post spacing sets the panel layout."]],
+    [72,47,"R1",["玻璃夹件","Glass clamp"],["夹件将玻璃边部固定在立柱上。","Clamps secure the panel edges to the posts."]],
+    [58,74,"M4",["透明栏板","Clear panel"],["透明栏板分隔通道，保持视线通透。","Clear panels separate walkways while preserving sightlines."]]
+  ]},
+  {"file":"fins","kind":"decor","title":["装饰格栅","Metal fins"],"crop":[20,76],"points":[
+    [48,43,"C4",["竖向格栅","Vertical fins"],["竖片按模数排布，间距控制立面通透度。","Fin spacing controls visibility through the screen."]],
+    [73,35,"C4",["镂空饰件","Pierced inserts"],["镂空饰件分层布置，形成连续纹样。","Staggered inserts form a repeating pattern."]],
+    [77,86,"C2",["底部回弯","Curved return"],["竖片下端弧形回折，形成圆弧收边。","The fins curve back at the base to form a rounded edge."]],
+    [86,54,"C4",["石材收口","Stone interface"],["格栅边缘与石材完成面之间预留接缝。","The screen meets the stone finish at a recessed joint."]]
+  ]},
+  {"file":"column","kind":"entry","title":["入口柱脚","Post bases"],"points":[
+    [40,37,"R5",["金属立柱","Metal post"],["立柱沿洞口布置，柱位以轴线定位。","The post centreline locates the frame in the opening."]],
+    [47,82,"R5",["柱脚底板","Base plate"],["底板连接立柱与基层，尺寸按节点图核定。","The plate joins the post to the base. Verify dimensions against the detail."]],
+    [83,88,"C2",["固定孔位","Fixing holes"],["孔位按中心距和板边距标注。","Locate holes by their centres and edge distances."]],
+    [67,72,"R5",["地面交接","Floor interface"],["柱脚收口以地面完成标高为基准。","Finished floor level sets the post trim height."]]
+  ]},
+  {"file":"lattice","kind":"decor","title":["镂空纹样","Pierced motif"],"crop":[6,75],"points":[
+    [30,23,"C4",["镂空回纹","Geometric cut-outs"],["回纹按单元重复，开孔方向与立面图一致。","The geometric motif repeats in the direction shown on the elevation."]],
+    [59,24,"C4",["连接杆","Connecting rod"],["连接杆横向贯穿相邻格栅单元。","The rod spans adjacent fins."]],
+    [59,65,"C4",["圆角底边","Rounded edge"],["饰件底部采用圆角过渡。","The insert has a rounded lower edge."]],
+    [44,58,"C2",["竖片折边","Folded edge"],["折边形成竖向轮廓，宽度见截面图。","The fold defines the fin profile. See the section for its width."]]
+  ]},
+  {"file":3,"kind":"rail","title":["玻璃栏杆立柱","Glass railing post"],"points":[
+    [25,39,"R1",["扶手","Handrail"],["圆管扶手沿楼梯坡度连续布置。","The tubular rail follows the stair pitch."]],
+    [44,27,"R1",["分段接缝","Rail joint"],["接缝连接相邻扶手管段。","The joint connects adjacent rail sections."]],
+    [51,47,"R1",["盖形螺母","Cap nut"],["圆头封闭外露螺纹，减少勾挂。","The domed cap covers exposed threads."]],
+    [44,83,"R1",["玻璃夹","Glass clamp"],["夹件位于栏板边缘，与立柱连接。","Clamps connect the glass edge to the post."]],
+    [31,62,"M4",["玻璃上沿","Top edge"],["栏板上沿与扶手平行，按实测坡度放样。","The glass edge follows the measured handrail slope."]]
+  ]},
+  {"file":20,"kind":"rail","title":["楼梯玻璃护栏","Stair balustrade"],"points":[
+    [21,60,"R14",["扶手回弯","Returned end"],["扶手端部向立柱回弯收口。","The handrail returns to the end post."]],
+    [36,66,"M4",["斜边玻璃","Raked glass"],["玻璃斜边按楼梯坡度分段放样。","The pane profile follows the stair pitch."]],
+    [45,46,"R1",["双夹点立柱","Twin-clamp post"],["立柱上下两处夹件固定栏板。","Upper and lower clamps secure the glass panel."]],
+    [9,74,"R14",["踏步前缘","Stair nosing"],["踏步前缘为扶手高度的测量基准。","The stair nosing is the reference for handrail height."]]
+  ]},
+  {"file":33,"kind":"station","title":["站务客服中心","Service counter"],"points":[
+    [23,55,"R3",["低位台面","Lower counter"],["低位服务台预留轮椅靠近空间。","The lower counter accommodates a seated approach."]],
+    [39,44,"R3",["内嵌屏幕","Display"],["屏幕开孔按设备外形和安装尺寸定位。","The display cut-out follows the equipment dimensions."]],
+    [81,45,"R3",["玻璃挡板","Glass screen"],["透明挡板分隔服务区与操作区。","A transparent screen separates the public and staff areas."]],
+    [67,30,"R3",["导向标识","Wayfinding sign"],["竖向标识用于识别站务服务点。","The upright sign identifies the service point."]],
+    [59,63,"R3",["台面收口","Counter edge"],["台面转角采用弧形过渡。","A rounded return finishes the counter corner."]]
+  ]},
+  {"file":"grid","kind":"entry","title":["黑框格栅门","Black-framed doors"],"points":[
+    [22,39,"D5",["门扇分格","Glazing bars"],["金属框条将玻璃立面划分为小格。","Metal bars divide the glazed door into smaller sections."]],
+    [62,56,"D5",["门扇拉手","Door pull"],["拉手沿活动扇竖框布置。","The handle runs along the door stile."]],
+    [28,86,"D5",["下部实板","Lower panel"],["门扇下部实板与上部玻璃分区。","A solid lower panel sits beneath the glazing."]],
+    [91,39,"D5",["门框收口","Frame junction"],["门框边缘与墙面饰层交接。","The outer frame meets the wall finish."]]
+  ]},
+  {"file":42,"kind":"rail","title":["坡道三道扶手","Ramp rails"],"points":[
+    [55,27,"R2",["上层扶手","Upper rail"],["上层扶手沿坡道连续设置。","The upper handrail follows the ramp."]],
+    [31,57,"R2",["中层扶手","Middle rail"],["中层扶手提供较低的握持位置。","The middle rail offers a lower grip."]],
+    [30,14,"R13",["弯顶立柱","Looped post"],["立柱顶部弯折成连续圆弧。","The post forms a continuous loop at the top."]],
+    [55,81,"R13",["柱脚底板","Post base"],["底板连接立柱与坡道基层。","The base plate connects the post to the ramp."]]
+  ]}
 ];
