@@ -51,7 +51,10 @@ export class Store {
     this.put('locationConsent', value);
   }
 
-  /** The value of the session cookie, or '' when nobody is signed in. */
+  /**
+   * The value of the session cookie, or '' when nobody is signed in. Other apps cannot read this folder, the system
+   * encrypts it, and the session ends after 14 days at most. The Android app keeps its cookie in the same way.
+   */
   get session(): string {
     return this.saved.getSync('session', '') as string;
   }

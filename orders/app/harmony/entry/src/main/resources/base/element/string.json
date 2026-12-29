@@ -1,5 +1,5 @@
 {
   "string": [
-    { "name": "location_reason", "value": "点击打卡时读取一次位置，核对您是否在打卡地点范围内" }
+    { "name": "location_reason", "value": "点击打卡或设置打卡地点时读取一次位置，用于核对打卡范围或保存为地点中心" }
   ]
 }

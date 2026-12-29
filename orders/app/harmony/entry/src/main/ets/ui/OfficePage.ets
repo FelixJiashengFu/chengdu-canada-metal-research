@@ -102,7 +102,7 @@ export struct OfficePage {
   }
 }
 
-/** Only the company's own pages are ever loaded here. */
+/** Only the company's own pages are ever loaded here. Private mode keeps customer data and the session off the disk. */
 @ComponentV2
 struct BusinessWeb {
   @Require @Param page: WebPage;
@@ -111,7 +111,7 @@ struct BusinessWeb {
   private script: string = rawText(AppModel.current.context, 'bridge.js');
 
   build() {
-    Web({ src: this.page.address, controller: this.page.controller })
+    Web({ src: this.page.address, controller: this.page.controller, incognitoMode: true })
       .width('100%')
       .height('100%')
       .javaScriptAccess(true)

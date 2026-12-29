@@ -108,16 +108,17 @@ export class Attendance {
 
   private locator: Locator;
   private person: Person;
-  private visible: () => boolean;
+  /** Whether this person is still signed in and has the app open. */
+  private present: () => boolean;
   private last: Punch | null = null;
   private clockOffset: number = Date.now() - elapsed();
   /** Only the latest request may change what is shown. */
   private turn: number = 0;
 
-  constructor(locator: Locator, person: Person, visible: () => boolean) {
+  constructor(locator: Locator, person: Person, present: () => boolean) {
     this.locator = locator;
     this.person = person;
-    this.visible = visible;
+    this.present = present;
     this.month = this.thisMonth();
   }
 
@@ -224,7 +225,7 @@ export class Attendance {
     try {
       this.note = { text: '正在获取本次位置…', tone: Tone.PLAIN };
       const spot = await this.locator.current(Math.min(30, accuracy(place)));
-      if (!this.visible()) {
+      if (!this.present()) {
         this.note = { text: '定位已停止。请保持 APP 在前台，再点一次。', tone: Tone.PLAIN };
         return;
       }

@@ -1,6 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { workScheduler, WorkSchedulerExtensionAbility } from '@kit.BackgroundTasksKit';
-import { BUNDLE } from '../Config';
+import { BUNDLE, CONSENT } from '../Config';
 import { Api, ApiError } from '../data/Api';
 import { chengdu } from '../data/Attendance';
 import { Store, STORE } from '../data/Store';
@@ -36,7 +36,8 @@ export default class WorkCheck extends WorkSchedulerExtensionAbility {
     preferences.removePreferencesFromCacheSync(context, STORE);
     const store = new Store(context);
     const person = store.person;
-    if (!store.workNotices || !person || person.attendanceOnly) {
+    // After a new privacy policy nothing is sent until the person has agreed again.
+    if (store.consent < CONSENT || !store.workNotices || !person || person.attendanceOnly) {
       return;
     }
     // What was announced goes into a file of its own, because two processes must not write the same one.

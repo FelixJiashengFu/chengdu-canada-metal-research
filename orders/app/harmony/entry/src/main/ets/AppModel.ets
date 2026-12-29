@@ -81,7 +81,7 @@ export class AppModel {
   office: Office;
   /** Set by the first page, which owns the dialogs. */
   ui: UIContext | null = null;
-  visible: boolean = false;
+  @Trace visible: boolean = false;
   /** A page that needs the back gesture itself, for example to leave an invitation. */
   onBack: (() => void) | null = null;
 
@@ -104,7 +104,10 @@ export class AppModel {
     this.office = new Office(this);
     Api.session = this.store.session;
     Api.changed = (session: string) => {
-      this.store.session = session;
+      // Until it is known whose sign-in this is, it must not be saved next to the person before.
+      if (this.session || !session) {
+        this.store.session = session;
+      }
       if (!session) {
         this.expired();
       }
@@ -132,7 +135,8 @@ export class AppModel {
     // Names and roles can change, and the owner can switch an account off.
     try {
       const latest = await this.whoAmI();
-      if (this.session && JSON.stringify(latest) !== JSON.stringify(person)) {
+      // Someone else may have signed in before the answer came.
+      if (this.session?.person.id === latest.id && JSON.stringify(latest) !== JSON.stringify(person)) {
         this.enter(latest);
       }
     } catch (_) {
@@ -159,8 +163,10 @@ export class AppModel {
 
   private enter(person: Person): void {
     this.store.person = person;
+    this.store.session = Api.session;
     const old = this.session?.person.id === person.id ? this.session : null;
-    this.session = new Session(person, old ? old.attendance : new Attendance(this.locator, person, () => this.visible),
+    const present = (): boolean => this.visible && this.session?.person.id === person.id;
+    this.session = new Session(person, old ? old.attendance : new Attendance(this.locator, person, present),
       new Files(this.context, person));
     if (!old) {
       this.select(person.attendanceOnly ? Tab.CLOCK : Tab.OFFICE);

@@ -1,3 +1,4 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { http } from '@kit.NetworkKit';
 import { SERVER } from '../Config';
 
@@ -46,19 +47,24 @@ export class Api {
     if (sent) {
       headers['Cookie'] = `${COOKIE}=${sent}`;
     }
+    const options: http.HttpRequestOptions = {
+      method: http.RequestMethod.POST,
+      header: headers,
+      extraData: JSON.stringify(body),
+      expectDataType: http.HttpDataType.STRING,
+      usingCache: false,
+      connectTimeout: 10_000,
+      readTimeout: 16_000
+    };
+    // The session and login codes must not follow a redirect to another place. Older phones have no such switch.
+    if (deviceInfo.sdkApiVersion >= 23) {
+      options.maxRedirects = 0;
+    }
     const client = http.createHttp();
     let answer: http.HttpResponse;
     let data: object;
     try {
-      answer = await client.request(`${SERVER}/api/admin/${action}`, {
-        method: http.RequestMethod.POST,
-        header: headers,
-        extraData: JSON.stringify(body),
-        expectDataType: http.HttpDataType.STRING,
-        usingCache: false,
-        connectTimeout: 10_000,
-        readTimeout: 16_000
-      });
+      answer = await client.request(`${SERVER}/api/admin/${action}`, options);
       if (answer.responseCode === 401 && Api.session === sent) {
         Api.use('');
       }

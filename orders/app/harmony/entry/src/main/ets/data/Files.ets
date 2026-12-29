@@ -51,16 +51,23 @@ export class Files {
       free = `${stem} (${copy})${ending}`;
     }
     const partial = `${this.context.cacheDir}/saving-${util.generateRandomUUID()}`;
-    const file = fileIo.openSync(partial, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY);
     try {
-      // A full disk may take only a part without reporting an error.
-      if (fileIo.writeSync(file.fd, bytes.buffer as ArrayBuffer) !== bytes.length) {
-        throw new Error('short write');
+      const file = fileIo.openSync(partial, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY);
+      try {
+        // A full disk may take only a part without reporting an error.
+        if (fileIo.writeSync(file.fd, bytes.buffer as ArrayBuffer) !== bytes.length) {
+          throw new Error('short write');
+        }
+      } finally {
+        fileIo.closeSync(file);
       }
+      fileIo.moveFileSync(partial, `${this.folder}/${free}`);
     } finally {
-      fileIo.closeSync(file);
+      // Half a file may hold customer data, and nobody could see or delete it.
+      if (fileIo.accessSync(partial)) {
+        fileIo.unlinkSync(partial);
+      }
     }
-    fileIo.moveFileSync(partial, `${this.folder}/${free}`);
     return free;
   }
 

@@ -109,14 +109,14 @@ export class Office {
 
   /** Called when the web view exists and has loaded nothing yet. */
   attached(page: WebPage): void {
-    // Without an end date the cookie stays in memory and is gone when the app closes.
+    // The web view is a private one, so the cookie stays in memory and goes when the page is closed.
     const cookie = `${COOKIE}=${Api.session}; Path=/; Secure; SameSite=Lax`;
-    webview.WebCookieManager.clearAllCookiesSync();
+    webview.WebCookieManager.clearAllCookiesSync(true);
     // Hiding the cookie from page scripts needs a call that HarmonyOS has since 5.0.2.
     if (deviceInfo.sdkApiVersion >= 14) {
-      webview.WebCookieManager.configCookieSync(SERVER, cookie + '; HttpOnly', false, true);
+      webview.WebCookieManager.configCookieSync(SERVER, cookie + '; HttpOnly', true, true);
     } else {
-      webview.WebCookieManager.configCookieSync(SERVER, cookie);
+      webview.WebCookieManager.configCookieSync(SERVER, cookie, true);
     }
     const allowed = `{"javascriptProxyPermission":{"urlPermissionList":[{"scheme":"https","host":"${SERVER.slice('https://'.length)}","port":"","path":""}]}}`;
     page.controller.registerJavaScriptProxy(new Bridge((message) => this.receive(message)), 'LishengBridge', ['postMessage'], [], allowed);
