@@ -14,6 +14,8 @@
 
 ## 手机与考勤
 
+安卓和华为鸿蒙手机有[原生 APP](app/README.md)。安卓试用版可在[发布页](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/releases)下载，鸿蒙版尚未签名分发。
+
 苹果设备另有 [SwiftUI 原生内测工程](apple/README.md)，支持免账号演示与 Xcode 模拟器测试。TestFlight 尚未分发，现有网页入口照常使用。
 
 <p align="center">
