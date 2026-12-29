@@ -1,0 +1,54 @@
+[立圣业务系统](../README.md)　/　手机 APP
+
+# 立圣业务 APP
+
+安卓版和鸿蒙版。登录、打卡、文件、提醒和更新由 APP 自己完成，询价、业务单、报价、客户和统计沿用现有网页。服务器和网页版没有改动，两边数据相同，可以同时使用。
+
+| 手机 | 用哪个 | 目录 |
+| --- | --- | --- |
+| 荣耀、小米、OPPO、vivo、三星，以及鸿蒙 4 和更早的华为 | 安卓版，安卓 8.0 以上 | [android](android) |
+| 鸿蒙 5 和以上的华为 | 鸿蒙版 | [harmony](harmony) |
+
+## 功能
+
+- **登录**　粘贴开通链接或登录码。可开启指纹登录，密钥留在手机安全硬件里，在“账号与设备”可以移除。手机新增指纹后自动失效。
+- **打卡**　点一次读取一次位置，等服务器确认后才显示成功。没有收到确认时先核对，不会重复登记。检测到模拟位置时不能打卡。
+- **业务**　原有网页去掉重复的菜单后放进 APP。导出的表格和客户附件存进“文件”，报价单用系统打印窗口打印或存为 PDF。
+- **文件**　打开、分享、另存、删除。每个账号只看到自己的文件。
+- **提醒**　新询价、当天跟进和上下班打卡。通知只有数量。
+- **更新**　从公司网站安装的版本可以在 APP 里更新，商店版由商店更新。
+
+提醒靠手机定时检查，安卓约 15 分钟一次，省电模式下会更晚。要做到即时，需要用公司名义在各手机厂商开通推送服务。
+
+## 上架前必须办的事
+
+**现在的服务器地址不能用于国内上架。** `workers.dev` 在中国大陆[被屏蔽](https://en.greatfire.org/https/workers.dev)，服务器只在境外的应用也[办不了 APP 备案](https://help.aliyun.com/zh/icp-filing/basic-icp-service/user-guide/icp-filing-server-access-information-check)，而国内商店[不能上架未备案的应用](https://www.gov.cn/zhengce/zhengceku/202308/content_6897341.htm)。
+
+1. 用公司名义购买中国内地的云服务器（累计 3 个月以上，包年包月），把后台搬过去，使用公司域名的子域名。
+2. 运行 `bash orders/app/tools/make-key.sh ~/立圣签名密钥` 生成签名密钥。密码自己设，密钥离线存两份。
+3. 在云服务商办理网站和 APP 备案。应用名、包名和证书信息用上一步生成的 `备案信息.txt`。
+4. 申请软件著作权或电子版权证书，名称同样写“立圣业务”。
+5. 把新地址写进 `android/gradle.properties` 的 `lisheng.server`，备案号写进 `lisheng.filing`，鸿蒙版改对应的常量文件，再构建正式包。
+
+换地址以后，已绑定的指纹需要重新开启。
+
+## 构建
+
+推送后 GitHub 会编译安卓版和鸿蒙版，并在安卓模拟器里走一遍主要流程。结果在仓库的 Actions 页面。
+
+```sh
+cd orders/app/android
+gradle assembleDirectRelease   # 公司网站下载的版本
+gradle assembleStoreRelease    # 国内应用商店
+gradle bundleStoreRelease      # Google Play
+```
+
+正式签名读取环境变量 `LISHENG_KEYSTORE`、`LISHENG_KEYSTORE_PASSWORD`、`LISHENG_KEY_ALIAS`（`lisheng`）和 `LISHENG_KEY_PASSWORD`。没有设置时生成未签名的包。`Trial` 版本用临时密钥签名，只供试用，可与正式版同时安装，但不能升级成正式版。
+
+每次发版把 `lisheng.versionCode` 加一。网站下载的版本用 `node orders/app/tools/publish.mjs 安装包 空文件夹 "更新说明"` 生成 `latest.json`，和安装包一起放到官网的 `app/` 目录。
+
+## 检查
+
+`orders/app/tests/phone.sh` 在模拟器里安装优化后的安装包，连接本机演示系统，检查登录、附件、打印、打卡、断网核对、通知、指纹和打卡员工权限。所有数据均为虚构。
+
+隐私政策、用户协议和两份清单在 [legal](legal)，两个版本共用。上架前请负责人核对内容，特别是保存期限和服务器地点。

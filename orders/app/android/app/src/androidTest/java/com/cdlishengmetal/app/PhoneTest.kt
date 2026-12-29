@@ -1,6 +1,5 @@
 package com.cdlishengmetal.app
 
-import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -26,14 +25,12 @@ import org.junit.runners.MethodSorters
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PhoneTest {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val given = InstrumentationRegistry.getArguments()
-    private val phone = UiDevice.getInstance(instrumentation)
+    private val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val app = "com.cdlishengmetal.app.trial"
 
     private fun start() {
-        val context = instrumentation.context
-        context.startActivity(context.packageManager.getLaunchIntentForPackage(app)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        phone.executeShellCommand("am start -n $app/com.cdlishengmetal.app.MainActivity")
         assertTrue(phone.wait(Until.hasObject(By.pkg(app).depth(0)), 20_000))
     }
 

@@ -3,6 +3,7 @@ package com.cdlishengmetal.app.ui
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.cdlishengmetal.app.AppModel
 import com.cdlishengmetal.app.BuildConfig
+import com.cdlishengmetal.app.MAIL
 import com.cdlishengmetal.app.MainActivity
 import com.cdlishengmetal.app.R
 import com.cdlishengmetal.app.data.DeviceKey
@@ -121,20 +123,28 @@ fun MePage(activity: MainActivity, model: AppModel, session: AppModel.Session) {
                 }
             }
         }
+        Group("隐私") {
+            Line("隐私政策") { reading = Document.PRIVACY }
+            Line("用户协议") { reading = Document.TERMS }
+            Line("已收集个人信息清单") { reading = Document.COLLECTED }
+            Line("第三方共享清单") { reading = Document.SHARED }
+            Line("权限管理", "在系统设置里查看或关闭位置和通知权限") { activity.openSettings() }
+            Line("撤回隐私同意", "停止使用并退出应用") {
+                asking = Question("撤回隐私同意？", "会先退出登录，然后关闭应用。以后再打开时需要重新同意。", "撤回并退出") { model.signOut(); model.withdrawConsent(); activity.finishAndRemoveTask() }
+            }
+            Line("注销账号", "删除账号和个人信息") {
+                asking = Question("申请注销账号？", "会打开邮件，请直接发送。公司核实是您本人后，在 15 个工作日内注销账号，并删除与您有关的个人信息。法律规定需要保留的考勤和业务记录，到期后删除。注销后不能恢复。", "写邮件申请") {
+                    activity.write("申请注销立圣业务账号", "申请人：${person.name}\n账号编号：${person.id}\n\n请注销我的账号，并删除相关个人信息。")
+                }
+            }
+        }
         Group("关于") {
             Line("检查更新", "当前版本 ${BuildConfig.VERSION_NAME}" + if (Updates.FROM_STORE) "，由应用商店更新" else "") {
                 attempt { update = Updates.check(activity); if (update == null && !Updates.FROM_STORE) model.tell("已经是最新版本。") }
             }
-            Line("隐私政策", "含个人信息清单和权限用途") { reading = Document.PRIVACY }
-            Line("用户协议") { reading = Document.TERMS }
+            Line("意见反馈", MAIL) { attempt { activity.write("立圣业务使用反馈", "\n\n版本 ${BuildConfig.VERSION_NAME}，安卓 ${Build.VERSION.RELEASE}，${Build.MANUFACTURER} ${Build.MODEL}") } }
             if (BuildConfig.FILING.isNotEmpty()) Line("APP 备案号", BuildConfig.FILING) {
                 activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://beian.miit.gov.cn/")))
-            }
-            Line("撤回隐私同意", "停止使用并退出应用") {
-                asking = Question("撤回隐私同意？", "会先退出登录，然后关闭应用。以后再打开时需要重新同意。", "撤回并退出") { model.signOut(); model.withdrawConsent(); activity.finishAndRemoveTask() }
-            }
-            Line("注销账号", "由公司负责人办理") {
-                asking = Question("注销账号", "账号由公司开通。请联系负责人在「设置 → 账号与登录」里停用您的账号，停用后立即不能登录。考勤和业务记录按隐私政策保留。也可以发邮件到 info@cdlishengmetal.com，我们在 15 个工作日内处理。", "知道了") { }
             }
         }
         QuietButton("退出登录", Modifier.fillMaxWidth(), !busy) {

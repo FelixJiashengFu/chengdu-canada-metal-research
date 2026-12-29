@@ -25,6 +25,9 @@ class Store(context: Context) {
         get() = saved.getBoolean("locationConsent", false)
         set(value) = saved.edit { putBoolean("locationConsent", value) }
 
+    fun refusedAt(permission: String) = saved.getLong("refused-$permission", 0)
+    fun refused(permission: String) = saved.edit { putLong("refused-$permission", System.currentTimeMillis()) }
+
     var person: Person?
         get() = saved.getString("person", null)?.let { Person(JSONObject(it)) }
         set(value) = saved.edit {

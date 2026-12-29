@@ -3,7 +3,9 @@ package com.cdlishengmetal.app
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,11 +17,15 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
+import com.cdlishengmetal.app.data.Advice
 import com.cdlishengmetal.app.data.DeviceKey
 import com.cdlishengmetal.app.ui.Root
 import com.cdlishengmetal.app.work.Notices
+
+const val MAIL = "info@cdlishengmetal.com"
 
 /** Why a permission is asked for. The reason stays on screen while the system question is open. */
 enum class Purpose(val title: String, val text: String) {
@@ -96,12 +102,23 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun ask(why: Purpose, vararg permissions: String, then: () -> Unit) {
+        // The app stores allow one question in 48 hours after a refusal. Until then only the settings page helps.
+        if (System.currentTimeMillis() - model.store.refusedAt(why.name) < 48 * 3_600_000L) return then()
         purpose = why
-        answer = then
+        answer = {
+            if (permissions.any { ContextCompat.checkSelfPermission(this, it) != PERMISSION_GRANTED }) model.store.refused(why.name)
+            then()
+        }
         question.launch(arrayOf(*permissions))
     }
 
-    private fun openSettings() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    fun openSettings() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+
+    fun write(subject: String, text: String) = try {
+        startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$MAIL?subject=${Uri.encode(subject)}&body=${Uri.encode(text)}")))
+    } catch (_: ActivityNotFoundException) {
+        throw Advice("手机里没有邮件应用。请用其他设备发邮件到 $MAIL。")
+    }
 
     companion object { const val OPEN = "open" }
 }
