@@ -18,6 +18,7 @@ const types = {
   '.webp': 'image/webp',
   '.avif': 'image/avif',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.txt': 'text/plain',
   '.xml': 'application/xml'
 };
@@ -348,6 +349,7 @@ async function fallbacks(browser) {
       await page.close();
     }
     await fallbacks(browser);
+    await require('./company-profile.cjs')({ browser, fixture, check, origin });
     await require('./buyer-journey.cjs')({ browser, fixture, check, origin, engine });
     assert.deepEqual(errors, []);
     assert.deepEqual(findings, []);

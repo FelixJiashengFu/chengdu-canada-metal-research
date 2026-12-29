@@ -75,7 +75,7 @@ def check_links(package,is_private):
         assert set(docs)=={'index.html','market-brief.html','market-brief-en.html','company/index.html'}
         assert docs['index.html'].external=={'github.com','www.naturalearthdata.com','www.statcan.gc.ca',
                                              'www150.statcan.gc.ca','www23.statcan.gc.ca','open.canada.ca'}
-        assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com'}
+        assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com','beijing.tianditu.gov.cn'}
     print('Verified',len(docs),'pages and',sum(len(d.links) for d in docs.values()),'internal references')
 
 
@@ -138,7 +138,8 @@ def main():
     assert 'id="copy-final"' in public['company/index.html']
     assert 'id="wechat-route"' in public['company/index.html']
     assert not (set(public) & {'library','research','guide','assets/search-index.js'})
-    for key,payload in [('library/study-report.pdf',b'test'),('assets/search-index.js','test'),
+    for key,payload in [('company/assets/china-gs2016-2923.jpg',b'altered map'),
+                        ('library/study-report.pdf',b'test'),('assets/search-index.js','test'),
                         ('orders/admin/index.html','test'),('company/submit.js','SCT123TA-demo'),
                         ('company/index.html','#setup=demo'),('company/submit.js','/api/admin/status'),
                         ('company/submit.js','TURNSTILE_SECRET'),('orders/schema.sql','test'),

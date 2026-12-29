@@ -333,63 +333,93 @@ function installDetails({
     unitName
   });
   const { openCatalogue, openComparison } = catalogue;
-  const dayMs = 86400000;
+  const registeredName = $('about-h').dataset.zhEn || $('about-h').textContent;
   function openCredential(index) {
-    present(() => {
-      const note = credentialNotes[index],
-        row = all('#qualifications .credentials>div')[index];
-      heading(row.querySelector('strong').textContent, say(note.means));
-      const end = Date.parse(note.until + 'T23:59:59+08:00'),
-        now = Date.now(),
-        left = Math.ceil((end - now) / dayMs);
-      const clock = make('div', undefined, 'validity');
-      clock.append(
-        make(
-          'strong',
-          left > 0
-            ? left.toLocaleString(t('zh-CN', 'en-CA')) + t(' 天', ' days')
-            : t('证载日期已过', 'Listed date has passed')
-        ),
-        make('span', t('距证载到期日 ', 'until the listed expiry, ') + note.until.replaceAll('-', '.'))
-      );
-      if (note.from) {
-        const start = Date.parse(note.from + 'T00:00:00+08:00'),
-          bar = make('progress');
-        bar.max = end - start;
-        bar.value = Math.max(0, Math.min(end - start, now - start));
-        bar.setAttribute(
-          'aria-label',
-          t('证载有效期已过去的比例', 'Share of the listed validity already elapsed')
+    present(
+      () => {
+        sheet.dataset.view = 'credential';
+        sheet.scrollTop = 0;
+        const cert = credentialNotes[index];
+        const card = all('#qualifications .credentials > div')[index];
+        const management = cert.registry === 'cnca';
+        const holder = make('span', $('about-h').textContent);
+        if (holder.textContent !== registeredName) {
+          const registered = make('span', registeredName, 'credential-registered');
+          registered.lang = 'zh-Hans';
+          holder.append(registered);
+        }
+        const code = document.querySelector('.registry [data-copy]').dataset.copy;
+        const [registry, url] = references[cert.registry];
+        const title = card.querySelector('strong').textContent;
+        heading(title + (management ? t('认证', ' certification') : ''));
+        $('sheet-title').prepend(icon(cert.icon || 'i-award'));
+
+        const record = make('dl', undefined, 'credential-record');
+        function field(label, ...values) {
+          const row = make('div');
+          const value = make('dd');
+          value.append(...values);
+          row.append(make('dt', label), value);
+          record.append(row);
+        }
+        const date = iso => {
+          const time = make('time', iso.replaceAll('-', '.'));
+          time.dateTime = iso;
+          return time;
+        };
+        const copyCode = button(undefined, 'credential-copy', () =>
+          copyText(code, { success: t('统一社会信用代码已复制', 'Credit code copied') })
         );
-        clock.append(bar);
-      }
-      body.append(
-        clock,
-        block(t('证书覆盖', 'Covers'), list([say(note.covers)], 'ticks')),
-        block(t('证书不覆盖', 'Does not cover'), list([say(note.excludes)], 'crosses'))
-      );
-      body.append(
-        block(
-          t('自己核实', 'Check it yourself'),
-          make(
-            'p',
-            t(
-              '在下方平台输入企业全称或统一社会信用代码 91510106667566627H，看证书状态和范围是否一致。天数按您设备的日期计算，不代表证书当前有效。',
-              'Search the platform by company name or credit code 91510106667566627H and compare the status and scope. The day count uses your device’s date and does not confirm that the certificate is currently valid.'
+        copyCode.append(icon('copy-icon'), t('复制', 'Copy'));
+        copyCode.setAttribute('aria-label', t('复制信用代码', 'Copy credit code'));
+        const credit = make('div', undefined, 'credential-code');
+        credit.append(make('span', code), copyCode);
+        field(t('持证单位', 'Certificate holder'), holder);
+        field(t('统一社会信用代码', 'Unified social credit code'), credit);
+        if (management) field(t('认证标准', 'Standard'), card.querySelector('small').textContent);
+        const scope = management
+          ? t('认证范围', 'Certified scope')
+          : cert.id === 'labour'
+            ? t('资质类别及等级', 'Category and grade')
+            : t('许可范围', 'Licensed activity');
+        field(scope, say(cert.scope));
+        const period = make('span', undefined, 'validity');
+        if (cert.from) period.append(date(cert.from), t(' 至 ', ' to '));
+        period.append(date(cert.until));
+        field(cert.from ? t('证载有效期', 'Listed validity') : t('证载有效期至', 'Listed expiry'), period);
+        body.append(record, make('p', say(cert.note), 'credential-note'));
+
+        const lookup = make('section', undefined, 'credential-lookup');
+        const link = make('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.append(make('span', say(registry)), icon('ne'));
+        const instructions = management
+          ? t(
+              '可按企业全称查询认证信息。证书状态以认证机构公布的信息为准。',
+              'Search by registered company name. Confirm the current status with the certification body.'
             )
-          ),
-          cite(note.refs)
-        )
-      );
-      foot.append(button(t('复制信用代码', 'Copy credit code'), 'outline', () => copy('91510106667566627H')));
-      const next = (index + 1) % credentialNotes.length;
-      foot.append(
-        button(t('下一项证书', 'Next certificate'), 'primary', () => {
-          redraw = null;
-          openCredential(next);
-        })
-      );
-    });
+          : t(
+              '请使用企业全称或统一社会信用代码查询。证书状态以发证机关公布的信息为准。',
+              'Search by company name or credit code. Confirm the current status with the issuing authority.'
+            );
+        lookup.append(make('h3', t('核实', 'Verification')), link, make('p', instructions));
+        body.append(lookup);
+
+        const total = credentialNotes.length;
+        const move = step => () => openCredential((index + total + step) % total);
+        const previous = button(undefined, 'credential-nav', move(-1));
+        const next = button(undefined, 'credential-nav', move(1));
+        previous.append(icon('left'), make('span', t('上一项', 'Previous')));
+        next.append(make('span', t('下一项', 'Next')), icon('right'));
+        const counter = make('span', undefined, 'credential-index');
+        const number = n => String(n).padStart(2, '0');
+        counter.append(make('b', number(index + 1)), ' / ' + number(total));
+        foot.append(previous, counter, next);
+      },
+      { keep: true }
+    );
   }
   const prepared = processNotes.map(() => new Set());
   function openStep(index) {

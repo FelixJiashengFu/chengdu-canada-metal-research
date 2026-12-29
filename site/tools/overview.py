@@ -7,12 +7,12 @@ from .markets import assets, market_sections
 from .brief import brief
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
-from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, LEGACY_PHOTOS, without_references
+from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, CHINA_MAP, MAP_DIGEST, LEGACY_PHOTOS, without_references
 
 REPO = 'https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
 COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(name+'.js' for name in SCRIPTS),'submit.js','submit.css','assets/materials.webp',
                  *(f'assets/{key}.png' for key in CARDS),
-                 *PHOTOS.values(),*PREVIEWS,STOREFRONT,
+                 *PHOTOS.values(),*PREVIEWS,STOREFRONT,CHINA_MAP,
                  # Preserve old photo links already shared with customers.
                  *(f'assets/station/{name}.webp' for name in LEGACY_PHOTOS if name!='canopy'))
 PUBLIC_PATHS = frozenset({
@@ -58,6 +58,10 @@ def validate_public(out, *, production=False):
         r'身份证|银行卡|开户许可|个人身份|内部审阅|内部预览|原片对照|不合格|esa_er_token|invite\.dpapi|inspection-original|(?:\b(?:QC|ON|NB|NS|PE|NL)-\d{3}\b)|'
         r'(?<![0-9])\d{17}[\dXx](?!\d)|research\.json|search-index|[<>]script[^>]*\bsrc="https?://)',re.I)
     for name,body in out.items():
+        if name == 'company/'+CHINA_MAP:
+            if not isinstance(body,bytes) or sha256(body).hexdigest()!=MAP_DIGEST:
+                raise ValueError('Unapproved map image')
+            continue
         if name.endswith('.png'):
             if sha256(body).hexdigest()!=CARDS[Path(name).stem]:
                 raise ValueError('Unapproved contact card')
@@ -117,7 +121,7 @@ def public_site(out):
         out['assets/portal.'+ext] += assets(ext, public=True)
     for name in COMPANY_FILES:
         path=COMPANY/name
-        out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png')) else read(path)
+        out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png','.jpg')) else read(path)
     out['company/index.html']=online_company()
     validate_public(out)
     return out

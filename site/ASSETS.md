@@ -16,11 +16,15 @@
 
 ## 项目分布图
 
-首页的项目分布图是自绘的线路示意，没有使用地图底图，也不表示国界、省界或真实距离。城市与项目的对应关系在 `site/company/portfolio.js` 的 `cityList`，收录可确定城市的 14 项。城市取自项目名称，煎茶车辆段依据公开报道归入成都。
+公司首页采用[天地图·北京标准地图服务](https://beijing.tianditu.gov.cn/bzdt/)提供的[中国地图原图](https://beijing.tianditu.gov.cn/bzdt/img/homeimg/china.jpg)。自然资源部监制，底图审图号 GS（2016）2923 号。原图为 800 × 604 像素，完整保存在 `site/company/assets/china-gs2016-2923.jpg`，保留原有图例、南海诸岛附图和署名。联网版从本站加载，离线版内嵌同一份原图。`site/tools/company.py` 的 `MAP_DIGEST` 用于检查原图是否发生变化。
+
+地图旁的城市索引和图上的按钮由 `site/company/portfolio.js` 的 `cityList` 同步生成。`at` 对应原图上城市符号的像素位置，仅用于按城市查阅项目，不代表施工现场坐标。17 项工程中，14 项可以归到 7 座城市。成德线、成眉线车站项目计入成都，煎茶车辆段依据公开报道归入成都。其余 3 项保留在工程列表中。更换底图时请重新核对来源、使用要求、审图号、图幅、城市位置和校验值。
 
 ## 版式参考
 
 首页的版块顺序和比例按公司要求参考了一家钢构企业的官网（2026 年 12 月）。文字、照片、图标和标识均为立圣自有或本仓库绘制，未使用该网站的素材。
+
+资质与认证参考[东南网架](https://www.dongnanwangjia.com/ryzz.html)和[金螳螂](https://www.goldmantis.com/about/company-profile)按类别列示资质的方式。项目分布参考[中建六局城建公司](https://6bcj.cscec.com/gywm/ywfb/)的业务分布栏目，使用上列公共底图和立圣自己的项目资料。
 
 ## 地图
 

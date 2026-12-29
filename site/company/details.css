@@ -157,7 +157,6 @@
   color: var(--ink);
 }
 .ticks,
-.crosses,
 .plain {
   list-style: none;
   margin: 0;
@@ -168,14 +167,12 @@
 .ticks {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
 }
-.ticks li,
-.crosses li {
+.ticks li {
   position: relative;
   padding-left: 24px;
   line-height: 1.7;
 }
-.ticks li:before,
-.crosses li:before {
+.ticks li:before {
   content: '';
   position: absolute;
   left: 3px;
@@ -185,13 +182,6 @@
   border: solid var(--accent);
   border-width: 0 0 2px 2px;
   transform: rotate(-45deg);
-}
-.crosses li:before {
-  top: 0.8em;
-  height: 0;
-  border-width: 0 0 2px;
-  transform: none;
-  border-color: var(--soft);
 }
 .plain .link {
   text-align: left;
@@ -255,22 +245,212 @@
   font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
-.validity {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 4px 14px;
-  background: var(--tint);
-  padding: 16px 18px;
+/* Public qualifications use a document layout. The catalogue shares the dialog. */
+#sheet[data-view='credential'] {
+  width: 660px;
+  container: credential / inline-size;
+  border-top: 4px solid var(--navy);
 }
-.validity strong {
-  font-size: 30px;
-  line-height: 1.2;
+#sheet[data-view='credential'] .dialog-head {
+  padding-block: 22px 18px;
+  border-bottom: none;
+}
+#sheet[data-view='credential'] h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--night);
+  font-size: clamp(1.1875rem, 3vw, 1.5rem);
+  line-height: 1.35;
+}
+#sheet[data-view='credential'] h2 .ic {
+  width: 1.28em;
+  height: 1.28em;
+  flex-shrink: 0;
+  color: var(--link);
+}
+#sheet[data-view='credential'] #sheet-body {
+  padding-block: 0 22px;
+  overflow-wrap: anywhere;
+}
+.credential-record {
+  font-size: 0.9375rem;
+  border-top: 1px solid var(--line);
+}
+.credential-record > div {
+  display: grid;
+  grid-template-columns: minmax(9.75rem, 28%) minmax(0, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+.credential-record :is(dt, dd) {
+  padding: 12px 16px;
+  align-content: center;
+}
+.credential-record dt {
+  background: var(--tint);
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.credential-record dd {
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.validity span {
+.credential-registered {
+  display: block;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 0.875rem;
+}
+.credential-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+.credential-code span {
+  user-select: all;
+  letter-spacing: 0.025em;
+}
+.credential-copy,
+.credential-nav,
+.credential-lookup a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--link);
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.credential-record dd:has(.credential-code) {
+  padding-block: 2px;
+}
+.credential-copy .ic,
+.credential-lookup .ic {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.credential-copy:hover,
+.credential-nav:hover,
+.credential-lookup a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.validity time {
+  white-space: nowrap;
+}
+#sheet-body .credential-note,
+#sheet-body .credential-lookup p {
+  margin-top: 10px;
+  color: var(--soft);
+  font-size: 0.84375rem;
+  line-height: 1.7;
+}
+.credential-lookup {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.credential-lookup h3 {
+  font-size: 1rem;
+}
+#sheet-body .credential-lookup p {
+  flex-basis: 100%;
+  margin: 0;
+}
+#sheet[data-view='credential'] #sheet-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  background: var(--tint);
+}
+#sheet[data-view='credential'] .credential-nav {
+  padding: 0;
+  color: var(--ink);
+  justify-self: start;
+}
+#sheet[data-view='credential'] .credential-nav:last-child {
+  justify-self: end;
+}
+.credential-nav .ic {
+  width: 17px;
+  height: 17px;
+}
+.credential-index {
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.25em;
+  white-space: nowrap;
+}
+.credential-index b {
+  color: var(--navy);
+}
+@media (max-width: 36em) {
+  #sheet[data-view='credential'] {
+    max-width: calc(100% - 24px);
+    margin: auto;
+    max-height: 94vh;
+    max-height: 94dvh;
+  }
+  #sheet[data-view='credential'] .dialog-head {
+    padding-block: 10px;
+  }
+  #sheet[data-view='credential'] #sheet-body {
+    padding-bottom: 16px;
+  }
+}
+@container credential (max-width: 34rem) {
+  .credential-record > div {
+    grid-template-columns: 1fr;
+    padding-block: 9px;
+  }
+  .credential-record :is(dt, dd) {
+    padding: 0;
+    background: transparent;
+  }
+  .credential-record dt {
+    font-size: 0.8125rem;
+  }
+  .credential-record > div:has(.credential-code) {
+    padding-bottom: 0;
+  }
+  .credential-record dd:has(.credential-code) {
+    padding-top: 0;
+  }
+  .credential-code {
+    gap: 0 10px;
+  }
+  .credential-copy {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .credential-lookup {
+    gap: 0 12px;
+  }
+  #sheet[data-view='credential'] #sheet-actions {
+    gap: 4px;
+  }
+}
+@container credential (max-width: 18rem) {
+  #sheet-actions .credential-nav {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .credential-nav span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .credential-nav .ic {
+    width: 24px;
+    height: 24px;
+  }
 }
 progress {
   appearance: none;
@@ -290,10 +470,6 @@ progress::-webkit-progress-value {
 }
 progress::-moz-progress-bar {
   background: var(--accent);
-}
-.validity progress {
-  grid-column: 1/-1;
-  margin-top: 8px;
 }
 .prep {
   display: grid;
@@ -499,12 +675,6 @@ progress::-moz-progress-bar {
   }
   .sheet-photos:has(> :only-child) {
     grid-auto-columns: 100%;
-  }
-  .validity {
-    grid-template-columns: 1fr;
-  }
-  .validity strong {
-    font-size: 26px;
   }
   .gallery-tools {
     padding: 6px 12px;
