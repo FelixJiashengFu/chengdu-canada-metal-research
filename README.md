@@ -1,14 +1,14 @@
 <h1 align="center"><a href="https://www.cdlishengmetal.com/research.html"><img src="site/brand.svg" width="32" height="32" alt="打开研究站"></a> 中加金属研究</h1>
 
 <p align="center">
-  从成都立圣的一份幕墙门窗采购清单出发，查加拿大东部六省的市场、企业与工程条件。
+  从成都立圣的幕墙门窗采购清单出发，查加拿大东部六省的市场、企业与工程条件。
 </p>
 
 <p align="center">
   <a href="https://www.cdlishengmetal.com/research.html"><strong>研究站</strong></a> ·
   <a href="https://www.cdlishengmetal.com/"><strong>立圣官网</strong></a> ·
   <a href="https://github.com/FelixJiashengFu/chengdu-canada-metal-research/archive/refs/heads/main.zip"><strong>下载 ZIP</strong></a> ·
-  <a href="https://www.cdlishengmetal.com/en/research.html">English</a>
+  <a href="https://www.cdlishengmetal.com/en/research.html">EN</a>
 </p>
 
 [![中加金属研究首页，含六省市场、产品对照、企业分布与工程手册入口](docs/images/research-home.webp)](https://www.cdlishengmetal.com/research.html)
@@ -24,12 +24,12 @@
 
 ## 从这里开始
 
-| 做什么 | 入口与操作 |
+| 入&nbsp;口 | 你可以做什么 |
 | --- | --- |
-| **看市场** | [比较六省投资与进口](https://www.cdlishengmetal.com/research.html#market)，导出同比与原值。 |
-| **查企业** | [查 400 份分省档案](research/lisheng-eastern-canada-20261227/README.md#six)，可离线对比。 |
-| **选产品** | [从现场示意图认构件](https://www.cdlishengmetal.com/#closeup)，选规格、列清单。 |
-| **做项目** | [读 17 章工程手册](canada-construction-entry/README.md)，分配检查项、测算垫资。 |
+| **市场** | [比较六省投资与进口](https://www.cdlishengmetal.com/research.html#market)，导出同比与原值。 |
+| **企业** | [查 400 份分省档案](research/lisheng-eastern-canada-20261227/README.md#six)，可离线对比。 |
+| **产品** | [从现场示意图认构件](https://www.cdlishengmetal.com/#closeup)，选规格、列清单。 |
+| **工程** | [查 17 章操作指引](canada-construction-entry/README.md)，分配检查项、测算垫资。 |
 
 > [!TIP]
 > **离线版用法**　[下载 ZIP](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/archive/refs/heads/main.zip) 并完整解压，保留同级目录。用 Chrome 或 Edge 打开根目录的 `index.html`。GitHub 文件页只显示源码。

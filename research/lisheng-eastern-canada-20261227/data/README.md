@@ -2,9 +2,9 @@
 
 # 企业数据与字段
 
-**12 张 CSV 表　·　1 份 JSON　·　2026-12-27 UTC**
+**12 张 CSV · 1 份 JSON · 2026-12-27 UTC**
 
-[查看研究报告](../REPORT.md)　·　[下载工作簿](../research.xlsx)　·　[结构化数据](research.json)　·　[署名与许可](../ATTRIBUTION.md)
+[报告](../REPORT.md) · [工作簿](../research.xlsx) · [JSON](research.json) · [署名与许可](../ATTRIBUTION.md)
 
 在[离线资料包](../../../README.md#从这里开始)首页打开“资料下载”，选择“十项产品对照表”即可预览前 5 行。预览只显示部分列和截短的文字，请下载完整表格做筛选。
 
@@ -60,7 +60,7 @@ PY
 | [registry.csv](registry.csv) | **400 行** · 登记及牌照。139 条已匹配，10 条主体对应待核，251 条未匹配 |
 | [registry-aliases.csv](registry-aliases.csv) | **213 行** · 魁省其他在用商号，按 NEQ 和名称去重，保留候选主体 |
 | [company-notes.csv](company-notes.csv) | **635 行** · 沿革、规模、案例、标准与业务细节。跨省可能重复 |
-| [glass-directory.csv](glass-directory.csv) | **115 行** · SGCC 样本和 IGCC/IGMA、IGMAC 厂别，页码按 PDF 物理页计 |
+| [glass-directory.csv](glass-directory.csv) | **115 行** · SGCC 样本和 IGCC / IGMA、IGMAC 厂别，页码按 PDF 物理页计 |
 | [imports-2024.csv](imports-2024.csv) | **163 行** · 2024 年主要进口商，按省份档案与 HS6 列示 |
 | [public-records.csv](public-records.csv) | **85 行** · 按记录号去重的政府合同与资助协议，币种为加元 |
 | [sources.csv](sources.csv) | **1,306 行** · 来源及关联记录，含检索入口、失效地址和访问限制 |

@@ -73,11 +73,11 @@ python3 -B site/build.py --edition checkout --out ../repo-preview
 
 | 版本 | 输出和使用方式 |
 | --- | --- |
-| `production` | 正式域名站，从根路径访问。保留域名、验证和索引文件。 |
-| `public` | 研究首页与 `company/`，供旧路径预览、兼容测试和本机模拟收单。 |
-| `private` | 含完整索引和 18 个资料文件的离线包。解压后打开 `index.html`。名称沿用历史用语，不提供访问控制。 |
-| `company` | 样式、脚本、照片和双语名片内嵌于 `index.html`，可单独打开。访问外部公告及二维码目标需联网。 |
-| `checkout` | 生成 7 个使用相对路径的文件。复核后更新仓库根目录 `index.html` 和[生成目录](generated/)。依赖完整仓库的原始资料与图片。 |
+| production | 正式域名站，从根路径访问。保留域名、验证和索引文件。 |
+| public | 研究首页与 `company/`，供旧路径预览、兼容测试和本机模拟收单。 |
+| private | 含完整索引和 18 个资料文件的离线包。解压后打开 `index.html`。名称沿用历史用语，不提供访问控制。 |
+| company | 样式、脚本、照片和双语名片内嵌于 `index.html`，可单独打开。访问外部公告及二维码目标需联网。 |
+| checkout | 生成 7 个使用相对路径的文件。复核后更新仓库根目录 `index.html` 和[生成目录](generated/)。依赖完整仓库的原始资料与图片。 |
 
 发布目录中请保留 `.nojekyll`、`CNAME`、百度验证文件、`robots.txt` 和 `sitemap.xml`。
 

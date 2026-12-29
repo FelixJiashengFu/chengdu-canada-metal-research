@@ -4,7 +4,7 @@
 
 **询价 → 业务单 → 报价与确认 → 备料、加工、发货、安装 → 收款与结单**
 
-[正式后台 · 需登录](https://lisheng-rfq.molastria.workers.dev/admin/)　·　[中文询价](https://www.cdlishengmetal.com/#inquiry)　·　[English RFQ](https://www.cdlishengmetal.com/en/#inquiry)　·　[本地演示](#先在自己电脑上试)　·　[维护检查](#检查)
+[登录后台](https://lisheng-rfq.molastria.workers.dev/admin/) · [询价](https://www.cdlishengmetal.com/#inquiry) · [English RFQ](https://www.cdlishengmetal.com/en/#inquiry) · [演示](#先在自己电脑上试) · [测试](#检查)
 
 ![本地演示工作台，显示新询价、今天要跟进的项目、各阶段业务单和分币种待收款](../docs/images/orders-home.webp)
 

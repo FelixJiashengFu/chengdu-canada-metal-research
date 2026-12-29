@@ -2,14 +2,16 @@
 
 # 研究报告与企业核查册
 
-**2026-12-27 UTC　·　A4 纵向**　　[在线正文](../REPORT.md)　·　[来源索引](../SOURCES.md)　·　[数据表](../data/README.md)
+**2026-12-27 UTC · A4 纵向**
+
+[在线正文](../REPORT.md) · [来源索引](../SOURCES.md) · [数据表](../data/README.md)
 
 | 读者任务 | 文件 | 内容 |
 | --- | --- | --- |
 | 读研究结论 | [研究报告 · 43 页](report.pdf) | 成都采购证据、材料对照、六省分析、研究方法和正文引用。 |
 | 查企业、做记录 | [完整核查册 · 592 页](complete-checklist.pdf) | 包含报告正文，另附 400 份企业档案、4 份专项附表和 1,306 条来源。 |
 
-[下载研究报告](report.pdf?raw=true)　·　[下载完整核查册](complete-checklist.pdf?raw=true)　·　[核对 SHA-256](SHA256SUMS)
+[下载报告](report.pdf?raw=true) · [下载核查册](complete-checklist.pdf?raw=true) · [SHA-256](SHA256SUMS)
 
 ## 从目录跳到一家企业
 

@@ -1,10 +1,10 @@
 [中加金属研究](../../README.md)　/　市场跟踪
 
-# 加拿大东部六省市场跟踪
+# 加拿大六省市场
 
-**2026-12-29 · 46 个月 · 18 类进口商品**
+**2026-12-29 · 46 个月 · 18 类商品**
 
-[图表](https://www.cdlishengmetal.com/research.html#market) · [中文简报](https://www.cdlishengmetal.com/market-brief.html) / [PDF](pdf/eastern-canada-zh.pdf) · [English](https://www.cdlishengmetal.com/en/market-brief.html) / [PDF](pdf/eastern-canada-en.pdf) · [复算](#复算)
+[图表](https://www.cdlishengmetal.com/research.html#market) · [中文](https://www.cdlishengmetal.com/market-brief.html) / [PDF](pdf/eastern-canada-zh.pdf) · [EN](https://www.cdlishengmetal.com/en/market-brief.html) / [PDF](pdf/eastern-canada-en.pdf) · [复算](#复算)
 
 ## 本期判断
 
@@ -12,14 +12,14 @@
 
 [![进口贸易图表选择 HS 761010、中国原产和六省合计，2026 年前十个月进口额约 2,007.64 万加元，同比增长 25.93%](../../docs/images/market-imports.webp)](https://www.cdlishengmetal.com/research.html?mode=trade&item=761010&basis=CN#market)
 
-下表比较两年 **1 至 10 月**，非住宅投资采用现价及 2023 年不变价，进口额对应铝门窗及框架（HS 761010）。六省包括安大略、魁北克、新斯科舍、新不伦瑞克、纽芬兰与拉布拉多、爱德华王子岛。点击指标可打开原视图。
+下表比较两年 **1 至 10 月**，非住宅投资采用现价及 2023 年不变价，进口额对应铝门窗及框架（HS 761010）。加拿大东部六省包括安大略、魁北克、新斯科舍、新不伦瑞克、纽芬兰与拉布拉多、爱德华王子岛。点击指标可打开原视图。
 
-| 指标 | 2025 → 2026（加元） | 同比 |
-| --- | ---: | ---: |
-| [现价投资](https://www.cdlishengmetal.com/research.html?mode=invest&item=nonres&basis=nominal#market) | 44,841,515,956 → 45,669,027,340 | **+1.85%** |
-| [实际投资](https://www.cdlishengmetal.com/research.html?mode=invest&item=nonres&basis=real#market) | 41,973,927,095 → 41,179,749,623 | **−1.89%** |
-| [全球来源](https://www.cdlishengmetal.com/research.html?mode=trade&item=761010&basis=world#market) | 108,584,591 → 107,966,451 | **−0.57%** |
-| [中国原产](https://www.cdlishengmetal.com/research.html?mode=trade&item=761010&basis=CN#market) | 15,942,480 → 20,076,431 | **+25.93%** |
+| 指标与同比 | 2025 → 2026（加元） |
+| --- | ---: |
+| [现价投资](https://www.cdlishengmetal.com/research.html?mode=invest&item=nonres&basis=nominal#market)<br>**+1.85%** | 44,841,515,956 → 45,669,027,340 |
+| [实际投资](https://www.cdlishengmetal.com/research.html?mode=invest&item=nonres&basis=real#market)<br>**−1.89%** | 41,973,927,095 → 41,179,749,623 |
+| [全球来源](https://www.cdlishengmetal.com/research.html?mode=trade&item=761010&basis=world#market)<br>**−0.57%** | 108,584,591 → 107,966,451 |
+| [中国原产](https://www.cdlishengmetal.com/research.html?mode=trade&item=761010&basis=CN#market)<br>**+25.93%** | 15,942,480 → 20,076,431 |
 
 - **建筑投资**　按不变价，医疗设施与医院增长 20.82%，工业建筑下降 6.39%。比较项目时需要分别看类别、省份与基数。
 - **清关进口**　清关省与最终交货省可能不同。金额变化不能单独说明数量、单价或合同交货地。
