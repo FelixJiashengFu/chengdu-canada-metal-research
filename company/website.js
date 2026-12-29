@@ -53,7 +53,7 @@ const stationPhotos = {
       note: ['分区栏杆、楼梯护栏与无障碍扶手', 'Glass panels, stair rails and accessible handrails'],
       shots: [
         [10, '0 0 1500 1000', 'R1', '分区玻璃栏杆转角', 'Glass railing corner'],
-        [3, '0 0 2200 1467', 'R1', '不锈钢立柱与玻璃连接件', 'Stainless steel post and glass fittings'],
+        [3, '0 0 2200 1467', 'R1', '立柱与玻璃夹件', 'Post and glass clamps'],
         [11, '0 0 1500 1000', 'R1', '扶手与玻璃上沿', 'Handrail and glass edge'],
         [12, '0 0 1500 1000', 'R1', '玻璃栏板夹具与横杆', 'Glass clamps and horizontal rail'],
         [13, '0 0 2200 1467', 'R1', '站厅分区栏杆', 'Concourse partitions'],
@@ -134,9 +134,29 @@ const extraPhotos = {
   folding: [1706, 1280],
   pair: [1280, 1706],
   retail: [1706, 1280],
-  atrium: [1280, 1706]
+  atrium: [1280, 1706],
+  arch: [898, 1751],
+  column: [1280, 960],
+  partition: [1280, 960],
+  fins: [960, 1280],
+  lattice: [960, 1280]
 };
 Object.assign(stationPhotos.images, extraPhotos);
+const entrances = {
+  title: ['出入口与站厅', 'Entrances and concourses'],
+  shots: [
+    ['arch', '0 0 898 1751', 'R20', '地铁出入口弧形玻璃罩棚', 'Arched glass canopy at a metro entrance'],
+    ['column', '0 0 1280 960', 'R5', '入口立柱与柱脚底板', 'Entrance posts and base plates'],
+    ['partition', '0 0 1280 960', 'R21', '站厅玻璃分隔栏', 'Glass divider in a station concourse']
+  ]
+};
+const screens = {
+  title: ['金属装饰格栅', 'Decorative metal screens'],
+  shots: [
+    ['fins', '0 0 960 1280', 'C4', '铜色装饰格栅', 'Bronze-tone screen'],
+    ['lattice', '0 0 960 1280', 'C4', '镂空回纹细部', 'Pierced motif detail']
+  ]
+};
 const buildings = {
   title: ['建筑门窗与护栏', 'Architectural doors and railings'],
   shots: [
@@ -197,6 +217,11 @@ const heroSlides = [
 ];
 // Order of the photograph strip. Numbers with a # are station albums, the rest are single photographs.
 const stripOrder = [
+  'arch',
+  'fins',
+  'partition',
+  'column',
+  'lattice',
   47,
   46,
   49,
@@ -214,17 +239,33 @@ const stripOrder = [
   'folding'
 ];
 const stripNotes = {
+  arch: ['黑色弧形立柱，玻璃待安装', 'Curved black posts, awaiting glazing'],
+  column: ['立柱底部与地面交接处', 'Post bases at floor level'],
+  partition: ['方立柱、玻璃夹与通长扶手', 'Square posts, clamps and continuous rail'],
+  fins: ['竖向排列，底部折回', 'Vertical fins with curved ends'],
+  lattice: ['镂空饰件与格栅间的连接', 'Patterned inserts between fins'],
   47: ['封闭式客服亭，不锈钢台面与围板', 'Enclosed booth with stainless steel counter and panels'],
   46: ['紧急疏散用，不锈钢框双扇玻璃门', 'Emergency exit, double glazed leaves in stainless steel'],
   49: ['槽形与盒形截面，成批码放', 'Channel and box sections, stacked in batches'],
   48: ['方形钢板三边开长圆孔，整托码放', 'Square plates with slots on three sides, on a pallet']
 };
 // Portrait originals need a different centre when a wide card crops them.
-const focus = { 47: '50% 26%', pair: '50% 42%', atrium: '50% 40%', 48: '50% 62%', 49: '50% 48%' };
+const focus = {
+  47: '50% 26%',
+  pair: '50% 42%',
+  atrium: '50% 40%',
+  48: '50% 62%',
+  49: '50% 48%',
+  arch: '50% 23%',
+  column: '50% 78%',
+  partition: '50% 51%',
+  fins: '50% 56%',
+  lattice: '50% 44%'
+};
 function installGallery({ byId, all, make, t, add, notify, product, openProduct, show }) {
   const gallery = byId('gallery');
   const albums = stationPhotos.albums;
-  const shots = [buildings, fabrication, ...albums].flatMap(album =>
+  const shots = [buildings, fabrication, ...albums, entrances, screens].flatMap(album =>
     album.shots.map(([file, box, id, zh, en]) => ({
       file,
       box,
@@ -250,6 +291,34 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
           (p.file === 'canopy' ? 'canopy' : 'detail-' + String(p.file).padStart(2, '0')) +
           '.webp');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const illustrations = new Set(['fins', 'lattice', 11, 39]);
+  const detailSource = p =>
+    illustrations.has(p.file)
+      ? stationPhotos.views?.[p.file] || prefix + 'assets/views/' + p.file + '.webp'
+      : source(p);
+  // Initial gallery frames, in original pixels. Original files remain available.
+  const frames = {
+    partition: '100 28 1030 875',
+    column: '44 46 1188 888',
+    17: '145 80 1110 740',
+    22: '225 170 1020 680',
+    27: '244 173 1020 770',
+    28: '345 48 750 900',
+    30: '204 87 1050 830',
+    37: '220 128 1080 660',
+    36: '190 65 1150 850',
+    6: '255 44 1160 906'
+  };
+  function loadPreview(img) {
+    if (!img.dataset.preview) return;
+    if (img.dataset.responsive) {
+      img.sizes = 'auto, 360px';
+      img.srcset = img.dataset.responsive;
+      delete img.dataset.responsive;
+    }
+    img.src = img.dataset.preview;
+    delete img.dataset.preview;
+  }
   const firstFrame = byId('hero-frame').firstElementChild;
   const nearViewport =
     'IntersectionObserver' in window && !stationPhotos.files
@@ -258,16 +327,15 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
             for (const { target, isIntersecting } of entries) {
               if (!isIntersecting) continue;
               nearViewport.unobserve(target);
-              target.src = target.dataset.preview;
-              delete target.dataset.preview;
+              loadPreview(target);
             }
           },
           // Preload adjoining slides horizontally without adding 480px to the page's vertical margin.
           { rootMargin: '320px', scrollMargin: '0px 480px' }
         )
       : null;
-  // The offline single-file edition already contains the originals. On the
-  // web, gallery covers never need to download all full-size photographs.
+  // The portable edition embeds its images. On the web, defer covers and
+  // select a suitable source for the rendered width and device pixel ratio.
   function preview(p, { thumbnail = false, hero = false, cover = false, full = false } = {}) {
     const img = make('img');
     [img.width, img.height] = stationPhotos.images[p.file];
@@ -275,7 +343,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     if (focus[p.file]) img.style.objectPosition = focus[p.file];
     img.decoding = 'async';
     if (!hero) img.loading = 'lazy';
-    const original = source(p);
+    const original = detailSource(p);
     if (hero && !stationPhotos.files && !full && matchMedia('(max-width: 1120px)').matches) {
       img.src = prefix + 'assets/previews/' + p.file + '-guide.webp';
     } else if (stationPhotos.files || hero) {
@@ -283,24 +351,31 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     } else {
       img.onerror = () => {
         img.onerror = null;
-        img.src = original;
+        img.removeAttribute('srcset');
+        img.src = source(p);
       };
       const size = full
         ? original
         : prefix + 'assets/previews/' + p.file + (thumbnail ? '-small' : '') + '.webp';
-      if (cover && nearViewport) {
-        img.dataset.preview = size;
-        nearViewport.observe(img);
-      } else img.src = size;
+      img.dataset.preview = size;
+      if (!full && !thumbnail && p.file !== 'canopy') {
+        const pixels = illustrations.has(p.file) ? (typeof p.file === 'number' ? 1536 : 1086) : img.width;
+        img.dataset.responsive = size + ' 640w, ' + original + ' ' + pixels + 'w';
+      }
+      if (cover && nearViewport) nearViewport.observe(img);
+      else loadPreview(img);
     }
     return img;
   }
-  function picture(p, fit = false) {
+  function picture(p, original) {
     const ns = 'http://www.w3.org/2000/svg',
       svg = document.createElementNS(ns, 'svg');
     const [w, h] = stationPhotos.images[p.file];
     const img = document.createElementNS(ns, 'image');
-    img.setAttribute('href', source(p));
+    img.setAttribute('href', original ? source(p) : detailSource(p));
+    if (!original && illustrations.has(p.file)) {
+      img.addEventListener('error', () => img.setAttribute('href', source(p)), { once: true });
+    }
     img.setAttribute('width', w);
     img.setAttribute('height', h);
     svg.setAttribute('viewBox', p.box);
@@ -308,11 +383,9 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', p.title());
-    if (fit) {
-      const [, , width, height] = p.box.split(' ').map(Number);
-      svg.style.aspectRatio = width + '/' + height;
-      svg.style.width = 'min(100%, calc(var(--photo-height) * ' + width / height + '))';
-    }
+    const [, , width, height] = p.box.split(' ').map(Number);
+    svg.style.aspectRatio = width + '/' + height;
+    svg.style.width = 'min(100%, calc(var(--photo-height) * ' + width / height + '))';
     svg.append(img);
     return svg;
   }
@@ -409,16 +482,32 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     banner.querySelector('p').textContent = t(...slides[0].copy[1]);
   });
   window.addEventListener('afterprint', () => showHero());
-  function showPhoto(shift = 0) {
+  function showPhoto(shift = 0, original = false) {
     current = (current + shift + set.length) % set.length;
-    const p = set[current];
-    byId('gallery-title').textContent = t(...p.album.title);
+    const shot = set[current];
+    const p = original || !frames[shot.file] ? shot : { ...shot, box: frames[shot.file] };
+    const swap = byId('photo-version');
+    const enhanced = illustrations.has(p.file);
+    swap.hidden = !enhanced && !frames[p.file];
+    swap.textContent = original
+      ? enhanced
+        ? t('查看示意图', 'Detail view')
+        : t('查看局部', 'Closer view')
+      : t('查看原片', 'Original');
+    swap.onclick = () => showPhoto(0, !original);
+    byId('gallery-title').textContent =
+      t(...p.album.title) + (enhanced && !original ? t(' · 示意图', ' · Detail') : '');
     byId('number').textContent = current + 1 + ' / ' + set.length;
-    const svg = picture(p, true);
+    const svg = picture(p, original);
     byId('picture').replaceChildren(svg);
     magnify(svg, p);
     byId('shot-title').textContent = p.title();
-    byId('shot-note').textContent = t('询价建议注明　', 'Include ') + product(p.id).prompt();
+    byId('shot-note').textContent =
+      p.file === 'arch'
+        ? t('黑色弧形立柱已就位，玻璃待安装。', 'Black curved posts in place, awaiting glazing.')
+        : p.example
+          ? t('应用示意，规格以图纸为准。', 'Application example. See drawings for specifications.')
+          : t('询价参数　', 'Specify ') + product(p.id).prompt();
     all('#thumbs button').forEach((b, i) => {
       b.setAttribute('aria-pressed', String(i === current));
       b.tabIndex = i === current ? 0 : -1;
@@ -579,13 +668,15 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
         const p = shots.find(shot => shot.file === key),
           set = shots.filter(other => other.album === p.album);
         const kind =
-          p.album === fabrication
-            ? ['钣金加工', 'Sheet metal']
-            : p.album !== buildings
-              ? ['车站设施', 'Station']
-              : p.id === 'R1'
-                ? ['玻璃护栏', 'Railings']
-                : ['建筑门窗', 'Doors'];
+          p.album === entrances || p.album === screens
+            ? p.album.title
+            : p.album === fabrication
+              ? ['钣金加工', 'Sheet metal']
+              : p.album !== buildings
+                ? ['车站设施', 'Station']
+                : p.id === 'R1'
+                  ? ['玻璃护栏', 'Railings']
+                  : ['建筑门窗', 'Doors'];
         const note = stripNotes[key] ? t(...stripNotes[key]) : product(p.id).name();
         return card('single', p, t(...kind), p.title(), note, () => open(set, set.indexOf(p)));
       })
@@ -710,6 +801,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     openSet: open,
     // List pictures load only when scrolled into view.
     thumbFor: shot => preview(shot, { thumbnail: true }),
+    shotFor: file => shots.find(p => p.file === file),
     shotsFor: id => shots.filter(p => p.id === id)
   };
 }
@@ -719,366 +811,436 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
 const productData = [
   {
     "id": "R1",
+    "types": [["立柱夹持式","Post and clamp"],["侧装式","Side-mounted"],["底槽式","Base channel"]],
     "group": "rail",
     "unit": "m",
     "label": ["不锈钢玻璃栏杆","Glass and stainless steel railings"],
     "aliases": ["玻璃护栏","不锈钢玻璃护栏","玻璃栏板","玻璃围栏","glass railings","glass balustrade","glass guardrail"],
     "hint": ["总长、栏杆高度、玻璃规格与固定方式","Length, height, glazing specification and fixing method"],
-    "what": ["立柱承受人倚靠时的水平力，玻璃负责围挡，扶手把每一跨连成整体。","Posts take the sideways load when people lean, glass fills the opening and the handrail ties the bays together."],
+    "what": ["由不锈钢立柱、扶手及玻璃栏板组成。","Stainless steel posts and rails frame the glass panels."],
     "use": ["站厅分区、楼梯侧边、中庭临空处","Concourse partitions, stair edges and atrium openings"],
-    "tip": ["先数转角和端部，再量直线段。同样的总长，转角越多，立柱和异形玻璃也越多。","Count corners and ends before measuring straight runs. More corners mean more posts and more odd-shaped glass."],
+    "tip": ["分段标注栏高、转角、柱距及端部节点。","Indicate heights, corners, post spacing and terminations."],
     "std": ["guard","laminated"]
   },
   {
     "id": "R2",
+    "types": [["单层扶手","Single rail"],["双层扶手","Two levels"],["带盲文标识","Tactile markers"]],
     "group": "rail",
     "unit": "m",
     "label": ["无障碍与盲文扶手","Accessible and tactile handrails"],
     "aliases": ["盲文栏杆","无障碍扶手","braille handrail","accessible rail"],
     "hint": ["管径、长度、转角、盲文内容与图号","Diameter, length, bends, tactile text and drawing number"],
-    "what": ["供行人抓握借力的连续扶手，盲文标牌提示楼层与方向。","A continuous rail people can grip, with tactile signs giving the level and direction."],
+    "what": ["连续扶手可配盲文标识，提示楼层与方向。","Continuous handrails can carry tactile floor and direction markers."],
     "use": ["坡道、楼梯两侧、车站出入口通道","Ramps, both sides of stairs and station approaches"],
-    "tip": ["最影响使用的是断点。请标出起止点、转角和两端的水平延伸段。","Gaps matter most to users. Mark where the rail starts, turns, ends and extends level at each end."],
+    "tip": ["标明起止点、转角及端部水平延伸长度。","Mark bends, endpoints and horizontal extensions."],
     "std": ["handrail","ramp"]
   },
   {
     "id": "R3",
+    "types": [["开放式服务台","Open counter"],["封闭式客服亭","Enclosed booth"],["高低双台面","Split-level counter"]],
     "group": "desk",
     "unit": "set",
     "label": ["智慧客服中心","Station service counter"],
     "aliases": ["站务服务台","客服台","咨询台","票亭","客服亭","station kiosk","ticket counter","ticket booth"],
     "hint": ["平面图、台面尺寸、设备接口与安装范围","Layout, counter dimensions, interfaces and installation scope"],
-    "what": ["把台面、玻璃挡板和票务、问讯设备整合在一起的站务岛。","A service island that brings the worktop, glass screens and ticketing equipment together."],
+    "what": ["站务服务台集成票务、问讯及信息显示设备。","The counter integrates ticketing, enquiries and passenger displays."],
     "use": ["站厅客服、问讯处、游客中心","Concourse service desks, help points and visitor centres"],
-    "tip": ["先列设备，再定尺寸。屏幕、打印机和读卡器的线缆位置决定开孔和检修门。","List the equipment first. Cable positions for screens, printers and readers decide the cutouts and access panels."],
+    "tip": ["按设备清单复核开孔、布线及检修空间。","Check cut-outs, cable routes and service clearances against the equipment list."],
     "std": ["desk"]
   },
   {
     "id": "R4",
+    "types": [["单扇门","Single leaf"],["双扇门","Double leaf"],["门套包边","Door surround"]],
     "group": "door",
     "unit": "set",
     "label": ["不锈钢门窗及门套","Stainless steel doors, windows and surrounds"],
     "hint": ["洞口尺寸、饰面、开启方向与五金","Opening dimensions, finish, handing and hardware"],
-    "what": ["门窗连同包住洞口边缘的门套，一起解决开启、耐磨和墙面收口。","Doors and windows with surrounds that protect the opening edges and finish the wall junction."],
+    "what": ["不锈钢门窗及门套用于洞口围护与饰面收口。","Stainless frames and surrounds finish the edges of openings."],
     "use": ["公共卫生间、设备间、站厅通道","Public washrooms, plant rooms and concourse passages"],
-    "tip": ["洞口宽量上中下三处，高量左中右三处，按最小值报，再补一组对角线。","Measure width at three heights and height at three points. Give the smallest figures and both diagonals."],
+    "tip": ["分点实测洞口宽高，复核对角线及墙厚。","Measure the opening at several points. Check diagonals and wall thickness."],
     "std": ["door"]
   },
   {
     "id": "R5",
+    "types": [["出入口立柱","Entrance posts"],["雨棚框架","Canopy frame"],["门洞包边","Opening trim"]],
     "group": "door",
     "unit": "set",
     "label": ["出入口金属构件","Entrance metalwork"],
     "hint": ["节点图、截面、连接方式与饰面","Detail drawing, section, connections and finish"],
-    "what": ["出入口的钢架、包边和收口件，连接主体结构与玻璃、石材或铝板。","Framing, trims and closures that link the main structure with glass, stone or aluminium panels."],
+    "what": ["用于出入口框架、包边及饰面衔接。","Metal sections frame entrances and finish adjoining surfaces."],
     "use": ["雨棚、门斗、出入口顶棚与侧墙","Canopies, vestibules and entrance walls"],
-    "tip": ["请附节点图。连接位置和排水方向没有定，构件就很难一次做准。","Attach the connection details. Without fixing points and drainage falls, parts are hard to get right first time."]
+    "tip": ["复核构件截面、连接节点及排水方向。","Confirm profiles, connection details and drainage direction."]
   },
   {
     "id": "R6",
+    "types": [["固定式","Fixed"],["移动式","Portable"],["组合式","Modular"]],
     "group": "barrier",
     "unit": "set",
     "label": ["分流隔离栏","Queue barriers"],
     "hint": ["固定或移动、长度、高度与底座","Fixed or portable, length, height and base type"],
-    "what": ["成组摆放、可以搬动的分流栏杆，靠底座保持稳定。","Movable barriers set out in groups and kept steady by their bases."],
+    "what": ["固定式或移动式栏杆用于客流分隔与导向。","Fixed or portable barriers separate and direct passenger flows."],
     "use": ["进出站排队、活动现场、临时封闭","Station queues, events and temporary closures"],
-    "tip": ["说明多久搬一次、存放在哪里。经常搬动时，单件重量和叠放方式比外观更要紧。","Say how often they move and where they are stored. For frequent moves, weight and stacking matter more than looks."]
+    "tip": ["标明分段长度、开口位置及底座形式。","Specify run lengths, openings and base type."]
   },
   {
     "id": "R7",
+    "types": [["单带式","Single belt"],["双带式","Double belt"],["壁挂式","Wall-mounted"]],
     "group": "barrier",
     "unit": "set",
     "label": ["伸缩带栏杆","Retractable belt barriers"],
     "hint": ["立柱数量、带长、颜色与文字","Post count, belt length, colour and lettering"],
-    "what": ["立柱内藏可收回的织带，抽出来扣到下一根就能改变排队路线。","Posts with a retracting belt. Pull it out and clip it to the next post to change the queue route."],
+    "what": ["可伸缩织带连接立柱，便于调整排队动线。","Retractable belts link posts to form adjustable queues."],
     "use": ["安检、售票、服务台前的排队区","Security, ticketing and service desk queues"],
-    "tip": ["画出排队路线再数立柱。折返越多，立柱越多，带子则不一定更长。","Sketch the queue before counting posts. Each switchback adds posts, though not always more belt."]
+    "tip": ["按排队平面图核定立柱数量与带长。","Use the queue plan to determine post count and belt lengths."]
   },
   {
     "id": "R8",
+    "types": [["单座","Single seat"],["连排座椅","Linked seats"],["长凳","Bench"]],
     "group": "amenity",
     "unit": "set",
     "label": ["站台座椅","Platform benches"],
     "hint": ["长度、座面材质、支座与固定方式","Length, seat material, supports and fixings"],
-    "what": ["供乘客短时休息的公共座椅，重点是耐用、好清洁、固定牢靠。","Public seating for short waits. Durability, easy cleaning and firm fixing come first."],
+    "what": ["公共候车座椅由座面、支座及固定件组成。","Waiting-area seating comprises seats, supports and fixings."],
     "use": ["站台、站厅、候诊与等候区","Platforms, concourses and waiting areas"],
-    "tip": ["请说明地面做法。锚栓固定在结构层还是只到石材面层，做法完全不同。","Describe the floor build-up. Anchoring into structure is very different from fixing into a stone finish."]
+    "tip": ["核对座椅总长、支座间距及安装基层。","Check overall length, support spacing and mounting surface."]
   },
   {
     "id": "R9",
+    "types": [["独立箱体","Freestanding"],["嵌入式","Recessed"]],
     "group": "amenity",
     "unit": "pc",
     "label": ["单程票回收箱","Ticket return boxes"],
     "hint": ["尺寸、开口、锁具与标识","Size, opening, lock and signage"],
-    "what": ["回收单程票卡的箱体，投入口小，内部带收集容器和锁。","A box for returned single-journey tickets, with a narrow slot, an inner container and a lock."],
+    "what": ["箱体设投票口及可取出的票卡收集容器。","A return slot feeds a removable ticket receptacle."],
     "use": ["闸机出口附近、站厅服务区","Near exit gates and concourse service points"],
-    "tip": ["票卡的长宽和厚度决定投入口。寄一张样卡比描述更省事。","Ticket size and thickness set the slot. A sample ticket beats a long description."]
+    "tip": ["按票卡实样复核投入口及取票空间。","Check the slot and collection access against a sample ticket."]
   },
   {
     "id": "R10",
+    "types": [["双分类","Two streams"],["多分类","Multiple streams"]],
     "group": "amenity",
     "unit": "set",
     "label": ["分类回收箱","Recycling bins"],
     "hint": ["容量、分类数量、饰面和使用环境","Capacity, compartments, finish and environment"],
-    "what": ["按类别分格的垃圾回收箱，外箱固定，内桶取出清运。","A recycling station with separate compartments and liners that lift out for emptying."],
+    "what": ["分格箱体配独立内桶及分类标识。","Separate liners and labels identify each waste stream."],
     "use": ["站厅、站台、园区与商业公共区","Concourses, platforms, campuses and retail areas"],
-    "tip": ["分类名称和颜色各地不同，请提供当地的标识要求。","Category names and colours vary by city. Send the local signage requirements."]
+    "tip": ["确认分类数量、单桶容量及标识要求。","Confirm the number, capacity and labels of each compartment."]
   },
   {
     "id": "R11",
+    "types": [["平开门柜","Hinged doors"],["推拉门柜","Sliding doors"]],
     "group": "floor",
     "unit": "set",
     "label": ["防汛备品柜","Flood equipment cabinets"],
     "hint": ["柜体尺寸、存放内容、开启方式与标识","Dimensions, stored items, opening style and signage"],
-    "what": ["集中存放沙袋、挡水板和工具的柜体，汛期要能快速打开。","A cabinet for sandbags, flood panels and tools that must open quickly in an emergency."],
+    "what": ["集中存放防洪挡板、沙袋及配套工具。","Stores flood panels, sandbags and tools together."],
     "use": ["车站出入口、地下通道口","Station entrances and underpass openings"],
-    "tip": ["先列要放什么、各多重，再定隔板间距和柜底承重。","List what goes inside and what it weighs, then set shelf spacing and base strength."]
+    "tip": ["按备品尺寸及重量核定柜体和隔板布置。","Size the cabinet and shelves for the stored equipment."]
   },
   {
     "id": "R12",
+    "types": [["预埋槽","Recessed channel"],["整块盖板","One-piece cover"],["分块盖板","Segmented cover"]],
     "group": "floor",
     "unit": "set",
     "label": ["地面嵌槽与检修盖板","Floor channels and access covers"],
     "hint": ["预留尺寸、盖板构造与地面交接图","Recess dimensions, cover build-up and floor detail"],
-    "what": ["地面预留槽、井口的边框与盖板，合上后与地面齐平。","Frames and covers for floor recesses and access pits that finish flush with the floor."],
+    "what": ["嵌槽、边框与可拆盖板衔接地面铺装。","Recessed frames and removable covers integrate with the floor finish."],
     "use": ["检修口、管线井、可拆立柱的地面底座","Access pits, service shafts and sockets for removable posts"],
-    "tip": ["请同时给出完成面标高和石材厚度，差几毫米就会绊脚。","Give the finished floor level and stone thickness. A few millimetres is enough to trip someone."]
+    "tip": ["复核预留洞口、饰面厚度及完成面标高。","Check recess size, finish thickness and finished floor level."]
   },
   {
     "id": "R13",
+    "types": [["竖杆式","Vertical bars"],["横杆式","Horizontal rails"],["网板式","Mesh infill"]],
     "group": "rail",
     "unit": "m",
     "label": ["不锈钢护栏","Stainless steel guardrails"],
     "hint": ["总长、高度、立柱间距、材质与固定方式","Length, height, post spacing, grade and fixings"],
-    "what": ["以金属立柱和横杆或竖杆构成的护栏，用在有高差的边缘。","Metal guardrail with posts and horizontal or vertical infill, used wherever there is a drop."],
+    "what": ["立柱与金属杆件组成防护栏体。","Posts and metal infill form the guard assembly."],
     "use": ["阳台、连廊、厂区通道、屋面","Balconies, walkways, plant access routes and roofs"],
-    "tip": ["室外请说明是否靠海、是否撒融雪盐。氯离子多的环境常把 316 与 304 一并比较。","For outdoor work, mention sea air or de-icing salt. Grade 316 is often compared with 304 where chlorides are present."],
+    "tip": ["复核栏高、柱距、转角及安装环境。","Check height, post spacing, corners and exposure conditions."],
     "std": ["guard"]
   },
   {
     "id": "R14",
+    "types": [["靠墙式","Wall-mounted"],["立柱式","Post-mounted"],["转角连续式","Continuous return"]],
     "group": "rail",
     "unit": "m",
     "label": ["不锈钢楼梯扶手","Stainless steel stair handrails"],
     "hint": ["总长、截面、转角与墙面连接方式","Length, section, returns and wall connections"],
-    "what": ["沿楼梯坡度走的扶手，固定在墙面或栏杆上。","A handrail that follows the stair, fixed to the wall or to a balustrade."],
+    "what": ["沿楼梯坡度设置，可固定于墙面或栏杆。","The handrail follows the stair pitch and mounts to a wall or guard."],
     "use": ["疏散楼梯、办公楼梯、住宅公共楼梯","Exit stairs, office stairs and shared residential stairs"],
-    "tip": ["量斜长，不要只量水平投影。墙体是砖、混凝土还是轻钢龙骨，也请写明。","Measure along the slope, not the plan. Note whether the wall is brick, concrete or stud framing."],
+    "tip": ["实测梯段斜长，注明安装基层及转角做法。","Measure sloping lengths and specify the fixing surface and returns."],
     "std": ["handrail","stairwall"]
   },
   {
     "id": "D1",
+    "types": [["单扇","Single leaf"],["双扇","Double leaf"],["子母门","Unequal leaves"]],
     "group": "door",
     "unit": "set",
     "label": ["平开门","Hinged doors"],
     "hint": ["洞口宽高、单扇或双扇、开启方向与五金","Opening size, leaf count, door swing and hardware"],
-    "what": ["门扇绕侧边铰链转动，构造简单，密封容易做好。","The leaf swings on side hinges. Simple construction that seals well."],
+    "what": ["门扇沿侧边铰链轴线转动。","The leaf pivots on side-mounted hinges."],
     "use": ["办公室、设备间、楼梯间","Offices, plant rooms and stairwells"],
-    "tip": ["面向门站立，写清铰链在左还是在右、门推开还是拉开。","Face the door and state whether hinges are on the left or right, and whether it pushes or pulls."],
+    "tip": ["在平面图中标明铰链侧及开启方向。","Mark hinge position and swing direction on plan."],
     "std": ["door"]
   },
   {
     "id": "D2",
+    "types": [["单扇玻璃门","Single glass door"],["双扇玻璃门","Double glass doors"],["带侧亮","With sidelights"]],
     "group": "door",
     "unit": "set",
     "label": ["地弹门","Floor-spring doors"],
     "hint": ["洞口宽高、门扇材质与重量、地弹簧要求","Opening size, door material, leaf weight and floor spring"],
-    "what": ["门扇下方的地弹簧埋在地面里，负责承重和自动回位，可以双向开启。","A floor spring set into the slab carries the leaf and returns it to centre, so it can swing both ways."],
+    "what": ["地弹簧控制门扇转动与回位。","A floor spring controls door movement and closing."],
     "use": ["商业入口、写字楼大堂","Shopfronts and office lobbies"],
-    "tip": ["埋地盒需要深度。请先确认楼板厚度和下方有没有管线、地暖。","The floor box needs depth. Check slab thickness and any pipes or floor heating below."],
+    "tip": ["核对地弹簧预留深度及地下管线位置。","Check floor spring recess depth and concealed services."],
     "std": ["door"]
   },
   {
     "id": "D3",
+    "types": [["单向平移","Single slide"],["双向对开","Bi-parting"],["套叠平移","Telescopic"]],
     "group": "door",
     "unit": "set",
     "label": ["感应门","Automatic sensor doors"],
     "aliases": ["自动门","自动感应门","automatic door","sliding doors"],
     "hint": ["通行净宽、开启方式、感应范围与电源接口","Clear width, operation, sensor range and power connection"],
-    "what": ["感应到有人靠近后自动平移或平开的门。","A door that slides or swings open when it senses someone approaching."],
+    "what": ["感应装置触发门机，控制门扇自动启闭。","Sensors activate the operator to open and close the door."],
     "use": ["写字楼、医院、商场主入口","Main entrances of offices, hospitals and malls"],
-    "tip": ["通行净宽不等于洞口宽。平移门开启后，活动扇仍占用一部分位置。","Clear width is less than the opening. On a sliding door, the open leaf still takes up space."],
+    "tip": ["分别标注洞口宽度、通行净宽及门扇行程。","Specify opening width, clear passage and leaf travel separately."],
     "std": ["autodoor"]
   },
   {
     "id": "R15",
+    "types": [["平移式","Sliding"],["平开式","Swing"]],
     "group": "door",
     "unit": "set",
     "label": ["无障碍卫生间电动门","Powered accessible toilet doors"],
     "hint": ["门洞、通行净宽、控制方式与现场接口","Opening, clear width, controls and site connections"],
-    "what": ["按钮或感应开启的卫生间门，方便轮椅使用者进出并能从内部上锁。","A push-button or sensor door that lets wheelchair users enter and lock it from inside."],
+    "what": ["电动门机配合无障碍控制装置和门锁。","A powered door with accessible controls and locking hardware."],
     "use": ["车站、商场和办公楼的无障碍卫生间","Accessible washrooms in stations, malls and offices"],
-    "tip": ["除洞口外，还要给出电源位置、按钮高度和断电时的开启要求。","Besides the opening, give the power point, button height and how it should open in a power cut."],
+    "tip": ["核对按钮高度、电源位置及应急开启要求。","Check control heights, power location and emergency opening requirements."],
     "std": ["door"]
   },
   {
     "id": "R16",
+    "types": [["单扇平开","Single swing"],["单扇平移","Single sliding"]],
     "group": "door",
     "unit": "set",
     "label": ["蜂窝铝板无障碍卫生间门","Accessible toilet doors with honeycomb panels"],
     "hint": ["洞口、板厚、饰面与启闭要求","Opening, panel thickness, finish and operation"],
-    "what": ["面板中间夹铝蜂窝芯，门扇大而平整，重量比实心板轻。","Two skins over an aluminium honeycomb core, giving a large flat leaf that is lighter than solid plate."],
+    "what": ["铝蜂窝芯复合门板，适用于大尺寸门扇。","An aluminium honeycomb core forms a lightweight door panel."],
     "use": ["无障碍卫生间、宽幅隔断门","Accessible washrooms and wide partition doors"],
-    "tip": ["五金装在哪里请先定好，蜂窝芯需要在对应位置预埋加强件。","Fix the hardware positions early. The core needs reinforcement wherever fittings are mounted."],
+    "tip": ["按五金定位图确认门扇内部加强位置。","Locate reinforcement using the hardware layout."],
     "std": ["door"]
   },
   {
     "id": "R17",
+    "types": [["单扇","Single leaf"],["双扇","Double leaf"]],
     "group": "door",
     "unit": "set",
     "label": ["不锈钢逃生门","Stainless steel emergency exit doors"],
     "aliases": ["紧急疏散门","安全出口门","应急门","evacuation door"],
     "hint": ["洞口净尺寸、开启方向、五金配置与设计图号","Opening, door swing, hardware and drawing number"],
-    "what": ["紧急情况下从内侧推开就能通行的门，平时保持关闭。","A door that opens with a push from inside in an emergency and stays shut the rest of the time."],
+    "what": ["用于疏散通道，配套五金按消防设计选定。","Egress doors use hardware specified in the fire safety design."],
     "use": ["车站出入口、公共建筑疏散口","Station entrances and public building exits"],
-    "tip": ["请附疏散设计图号。开启方向、净宽和五金由消防设计决定，不能只看洞口。","Attach the egress drawing number. Swing, clear width and hardware follow the fire design, not just the opening."]
+    "tip": ["按疏散图核对净宽、开启方向和五金配置。","Verify clear width, swing and hardware against the egress drawings."]
   },
   {
     "id": "R18",
+    "types": [["单块插板","Single panel"],["分段组合","Segmented panels"]],
     "group": "floor",
     "unit": "set",
     "label": ["防洪挡板","Flood barriers"],
     "hint": ["净宽、设计挡水高度、安装基面与存放位置","Clear width, design height, substrate and storage location"],
-    "what": ["汛期插入两侧立槽的挡板，平时收在柜内。","Panels that drop into side channels during high water and are stored in a cabinet otherwise."],
+    "what": ["可拆挡板与侧槽、密封件组成挡水系统。","Removable panels fit into side channels with perimeter seals."],
     "use": ["地铁出入口、地下车库坡道口","Metro entrances and car park ramps"],
-    "tip": ["挡水高度由设计单位给出。请同时说明地面是否平整，底部密封全靠它。","The design height comes from the engineer. Describe how level the floor is, because the bottom seal depends on it."]
+    "tip": ["核对设计挡水高度、洞口净宽和地面标高。","Check design flood height, clear opening and floor levels."]
   },
   {
     "id": "R19",
+    "types": [["直线段","Straight run"],["转角段","Corner"],["带盖板","With grating"]],
     "group": "floor",
     "unit": "m",
     "label": ["不锈钢截水沟","Stainless steel drainage channels"],
     "hint": ["总长、断面尺寸、开口宽度与地面衔接","Length, section size, slot width and floor junction"],
-    "what": ["嵌在地面的线形排水沟，把水截在门槛或坡脚之前。","A linear floor channel that catches water before it reaches a threshold or the foot of a ramp."],
+    "what": ["线性沟体收集地表水并接入排水系统。","A linear channel intercepts surface water and directs it to an outlet."],
     "use": ["出入口门槛外、清洗区、坡道下端","Outside thresholds, wash-down areas and ramp ends"],
-    "tip": ["请标出排水口位置和坡向。沟体可以很漂亮，水没有去处就只是个水槽。","Mark the outlet and the falls. Without somewhere to drain, a fine channel is only a trough."]
+    "tip": ["标明沟宽、沟深、坡向及排水口位置。","Specify channel width, depth, fall and outlet location."]
+  },
+  {
+    "id": "R20",
+    "types": [["弧形立柱配玻璃","Curved posts with glazing"],["顶棚及侧面玻璃","Roof and side glazing"],["仅金属骨架","Frame only"]],
+    "group": "canopy",
+    "unit": "set",
+    "label": ["地铁出入口弧形玻璃罩棚","Arched glass canopy for metro entrances"],
+    "aliases": ["黑立柱加玻璃","黑色立柱","弧形立柱","弧形雨棚","玻璃雨篷","地铁站口","进站口","站口玻璃棚","弯立柱","黑立柱玻璃","curved posts","station entrance canopy","arched frame","canopy glazing"],
+    "hint": ["洞口尺寸、立柱弧线、玻璃分格与饰面","Opening dimensions, post profile, glazing layout and finish"],
+    "what": ["黑色弧形立柱已就位，罩棚玻璃待安装。","The curved black posts are in place. Canopy glazing is pending."],
+    "use": ["地铁站口、地下通道出入口","Metro entrances and underpasses"],
+    "tip": ["复核立柱弧线、轴距及玻璃分格。","Confirm post curvature, centres and glazing divisions."]
+  },
+  {
+    "id": "R21",
+    "types": [["直线分隔","Straight run"],["转角分隔","Corner return"],["靠墙端部","Wall termination"]],
+    "group": "barrier",
+    "unit": "m",
+    "label": ["站厅玻璃分隔栏","Station concourse glass dividers"],
+    "aliases": ["玻璃分隔栏杆","站厅隔离栏","站内玻璃隔断","站厅玻璃栏杆","玻璃分流栏杆","concourse divider","station glass barrier"],
+    "hint": ["分段长度、栏高、分格与端部做法","Run lengths, height, panel divisions and end details"],
+    "what": ["透明栏板分隔站厅通道，保持视线通透。","Glazed panels separate concourse routes while preserving sightlines."],
+    "use": ["站厅通道、进出站分区、安检区","Station concourses and screening areas"],
+    "tip": ["分段标注栏高、转角和通行净宽。","Mark heights, corners and clear passage widths by section."]
   },
   {
     "id": "C1",
+    "types": [["连接件","Connectors"],["支架","Brackets"],["异形构件","Custom profiles"]],
     "group": "custom",
     "unit": "pc",
     "label": ["定制不锈钢构件","Custom stainless steel components"],
     "hint": ["构件用途、图号、材质、尺寸与表面处理","Use, drawing, material, dimensions and finish"],
-    "what": ["图纸上没有现成名称的不锈钢件，按用途、受力和安装方式单独做。","Stainless steel parts with no standard name, made to suit their use, load and fixing."],
+    "what": ["按深化图加工非标不锈钢构件。","Custom stainless steel components are fabricated to shop drawings."],
     "use": ["设备支架、包边、异形收口","Equipment brackets, trims and special closures"],
-    "tip": ["拍一张安装位置的照片，再放一把尺子进画面，沟通会快很多。","Photograph the location with a ruler in frame. It saves several rounds of questions."]
+    "tip": ["注明图号、基准尺寸、公差及安装接口。","Specify drawing number, reference dimensions, tolerances and interfaces."]
   },
   {
     "id": "D4",
+    "types": [["单侧收拢","One-sided stack"],["双侧收拢","Two-sided stack"]],
     "group": "door",
     "unit": "set",
     "label": ["折叠玻璃门","Folding glass doors"],
     "hint": ["净开口、折叠方向、门扇数量与轨道位置","Clear opening, folding direction, panel count and track position"],
-    "what": ["多扇玻璃门沿轨道折叠收到一侧，打开后几乎没有遮挡。","Glass panels that fold along a track to one side and leave the opening almost clear."],
+    "what": ["多扇玻璃门沿轨道折叠收拢。","Glazed leaves fold into a stack along a track."],
     "use": ["餐饮外摆、展厅、会议室隔断","Cafe fronts, showrooms and meeting room partitions"],
-    "tip": ["请留出收拢后门扇堆叠的位置，并说明轨道装在上方还是地面。","Allow room for the folded stack and say whether the track hangs above or sits in the floor."]
+    "tip": ["核对收拢尺寸、轨道位置及开启净宽。","Check stack size, track location and clear opening."]
   },
   {
     "id": "D5",
+    "types": [["格栅分格","Divided lights"],["整片玻璃","Single pane"],["带固定侧窗","With side panels"]],
     "group": "door",
     "unit": "set",
     "label": ["金属框玻璃门组","Metal-framed glass doors"],
     "hint": ["门扇分格、开启形式、玻璃与框料规格","Door divisions, opening type, glazing and frame material"],
-    "what": ["金属框分格的玻璃门组，常与固定玻璃和上亮组合。","Glazed doors in a metal frame, often combined with fixed panels and a transom."],
+    "what": ["金属框玻璃门可与固定侧窗、上亮组合。","Framed glass doors can incorporate sidelights and transoms."],
     "use": ["商铺、办公入口、室内隔断","Shops, office entrances and interior partitions"],
-    "tip": ["一张带分格线的立面草图，比长宽两个数字更有用。手画的也行。","An elevation sketch with the division lines is worth more than two dimensions. Hand-drawn is fine."],
+    "tip": ["按立面图区分固定扇、活动扇及开启方向。","Identify fixed panels, operable leaves and swing directions."],
     "std": ["door","laminated"]
   },
   {
     "id": "C2",
+    "types": [["折弯件","Bent profiles"],["开孔板","Punched plates"],["盒形件","Box sections"]],
     "group": "custom",
     "unit": "pc",
     "label": ["钣金加工件","Formed sheet metal"],
     "hint": ["展开图、材质、板厚、孔位与折弯尺寸","Flat pattern, grade, thickness, holes and bends"],
-    "what": ["钢板或铝板经切割、冲孔、折弯后的零件。","Steel or aluminium sheet that is cut, punched and bent into parts."],
+    "what": ["板材经切割、冲孔、折弯形成定制构件。","Cutting, punching and bending shape the sheet metal parts."],
     "use": ["机箱、支架、装饰盖板","Enclosures, brackets and decorative covers"],
-    "tip": ["折弯会占用尺寸。请写清标注的是内尺寸还是外尺寸。","Bends use up material. State whether dimensions are inside or outside."]
+    "tip": ["标明板厚、折弯半径及内外尺寸基准。","Specify thickness, bend radii and inside or outside dimensions."]
   },
   {
     "id": "C3",
+    "types": [["独立展柜","Freestanding"],["靠墙展柜","Wall display"],["岛式展柜","Island display"]],
     "group": "custom",
     "unit": "set",
     "label": ["定制展柜","Custom display cabinets"],
     "hint": ["陈列物品、外形尺寸、材质、灯光与安装条件","Display items, overall size, materials, lighting and installation"],
-    "what": ["按陈列物品和现场尺寸做的展示柜，可带灯光、锁具和玻璃罩。","Display cabinets built around the items and the space, with lighting, locks and glass covers as needed."],
+    "what": ["按展品及场地尺寸定制柜体与陈列结构。","Display cases are sized for the exhibits and available space."],
     "use": ["商场专柜、展厅、企业陈列","Retail counters, showrooms and company displays"],
-    "tip": ["先说展品多大、多重、看几面，柜子的尺寸自然就出来了。","Start with the size, weight and viewing sides of the exhibits. The cabinet size follows."]
+    "tip": ["核对展品尺寸、重量、展示面及设备接口。","Check exhibit size, weight, viewing sides and equipment connections."]
+  },
+  {
+    "id": "C4",
+    "types": [["竖向格栅","Vertical fins"],["镂空纹样","Pierced inserts"],["弧形收边","Curved returns"]],
+    "group": "decor",
+    "unit": "m²",
+    "label": ["镂空金属装饰格栅","Decorative metal screens with pierced motifs"],
+    "aliases": ["装饰格栅","铜色格栅","镂空装饰","金属屏风","花格","回纹","弧形收边","竖向格栅","decorative grille","bronze tone","patterned screen","ornamental metal fins"],
+    "hint": ["立面尺寸、格栅间距、纹样与色板","Elevation, fin spacing, pattern and finish sample"],
+    "what": ["铜色竖向格栅搭配镂空回纹饰件。","Bronze-tone fins frame pierced geometric inserts."],
+    "use": ["入口立面、大堂背景墙、室内隔屏","Entrances, lobby walls and interior screens"],
+    "tip": ["复核格栅间距、回弯半径及收口尺寸。","Check fin spacing, return radii and edge dimensions."]
   },
   {
     "id": "M1",
+    "types": [["埋件板","Embed plates"],["连接板","Connection plates"],["支座板","Bearing plates"]],
     "group": "steel",
     "unit": "t",
     "label": ["热镀锌钢板加工件","Hot-dip galvanized plates"],
     "hint": ["板厚、孔位、折弯和热浸锌要求","Plate thickness, holes, bends and galvanizing requirements"],
-    "what": ["切割、开孔、折弯后再整体浸入熔融锌液，切口和孔壁也能镀上锌。","Plate that is cut, drilled and bent first, then dipped in molten zinc so edges and holes are coated too."],
+    "what": ["钢板成形后热浸镀锌，形成防护层。","Formed steel plates receive a hot-dip zinc coating."],
     "use": ["幕墙埋件、连接板、支座","Embedded plates, connection plates and brackets for façades"],
-    "tip": ["孔位请在镀锌前定准。镀后再开孔，切口就没有锌层保护。","Fix hole positions before galvanizing. Drilling afterwards leaves bare steel."],
+    "tip": ["镀锌前复核孔位、板厚及折弯尺寸。","Check holes, plate thickness and bends before galvanizing."],
     "std": ["tender"]
   },
   {
     "id": "M2",
+    "types": [["方形截面","Square section"],["矩形截面","Rectangular section"]],
     "group": "steel",
     "unit": "t",
     "label": ["钢矩管","Rectangular steel tubes"],
     "hint": ["截面尺寸、壁厚、钢级和表面处理","Section size, wall thickness, steel grade and finish"],
-    "what": ["截面为矩形或方形的空心钢管，抗弯抗扭都比较省料。","Hollow steel tube with a rectangular or square section that resists bending and twisting efficiently."],
+    "what": ["方形或矩形截面的空心钢管。","Hollow steel sections with square or rectangular profiles."],
     "use": ["幕墙龙骨、雨棚骨架、支撑框","Façade framing, canopy frames and supports"],
-    "tip": ["按截面、壁厚和总长先估一下总重，运输和吊装方案可以早些定。","Work out the weight from section, wall and length early, so freight and lifting can be planned."],
+    "tip": ["按截面、壁厚、定尺长度及数量分项统计。","List each section, wall thickness, cut length and quantity."],
     "std": ["tender"]
   },
   {
     "id": "M3",
+    "types": [["门窗框料","Window frames"],["幕墙立柱","Mullions"],["幕墙横梁","Transoms"]],
     "group": "aluminium",
     "unit": "t",
     "label": ["建筑铝型材","Architectural aluminium extrusions"],
     "hint": ["断面图号、合金牌号、T5 或 T6 状态和表面处理","Section drawing, alloy, T5 or T6 temper and finish"],
-    "what": ["铝棒加热后从模具挤出的长条，断面可以带槽口、空腔和卡扣。","Long lengths pushed through a die from heated billet, with grooves, chambers and clips in one section."],
+    "what": ["铝合金挤压型材用于门窗框及幕墙龙骨。","Extruded aluminium profiles form window frames and curtain wall members."],
     "use": ["门窗框、幕墙立柱与横梁","Window frames, mullions and transoms"],
-    "tip": ["T5 为热加工冷却后人工时效，T6 为固溶处理后人工时效。两者力学性能不同，询价时不要省略。","T5 is cooled from extrusion then aged. T6 is solution treated then aged. Their strengths differ, so always state the temper."],
+    "tip": ["注明断面图号、合金牌号、热处理状态及饰面。","Specify the section drawing, alloy, temper and finish."],
     "std": ["tender"]
   },
   {
     "id": "M5",
+    "types": [["平板","Flat panels"],["折边板","Folded panels"],["弧形板","Curved panels"]],
     "group": "aluminium",
     "unit": "m²",
     "label": ["铝单板","Solid aluminium panels"],
     "hint": ["板厚、折边尺寸、饰面颜色和连接方式","Thickness, returns, colour, finish and fixing method"],
-    "what": ["实心铝板折边、焊角、加筋后喷涂的面板，和两层铝皮夹芯的复合板不是一种材料。","Solid aluminium sheet, folded, reinforced and coated. It is not the same as composite panel with a core."],
+    "what": ["单层铝板经折边、加筋及表面处理成形。","Folded aluminium panels incorporate stiffeners and a specified finish."],
     "use": ["幕墙层间、雨棚、包柱","Spandrels, canopies and column cladding"],
-    "tip": ["颜色请给色卡编号，同时写明面板大小和背后加强筋的要求。","Give a colour reference, the panel sizes and the stiffener requirements."],
+    "tip": ["核定板块尺寸、折边深度、加筋及色号。","Confirm panel size, returns, stiffeners and colour reference."],
     "std": ["tender"]
   },
   {
     "id": "M4",
+    "types": [["单片钢化","Monolithic tempered"],["双片钢化夹胶","Two-ply laminated"],["多片钢化夹胶","Multi-ply laminated"]],
     "group": "glass",
     "unit": "m²",
     "label": ["钢化玻璃与钢化夹胶玻璃","Tempered and laminated glass"],
     "hint": ["各片厚度、夹层构造、尺寸、磨边和开孔","Lite thickness, interlayer, dimensions, edgework and holes"],
-    "what": ["钢化玻璃强度较高，碎后成小颗粒。夹胶玻璃碎后由胶片粘住，不易整片坠落。","Tempered glass is stronger and breaks into small pieces. Laminated glass holds its fragments on the interlayer."],
+    "what": ["钢化夹胶玻璃由两片或多片钢化玻璃与中间膜复合而成。","Laminated tempered glass combines two or more tempered panes with an interlayer."],
     "use": ["幕墙、栏板、采光顶、玻璃门","Curtain walls, balustrades, skylights and glass doors"],
-    "tip": ["钢化以后不能再切割和钻孔，尺寸、孔位、缺口须一次定准。","Tempered glass cannot be cut or drilled afterwards. Settle sizes, holes and notches first."],
+    "tip": ["钢化前确认成品尺寸、孔位及缺口。","Confirm finished dimensions, holes and notches before tempering."],
     "std": ["laminated","tender"]
   },
   {
     "id": "M6",
+    "types": [["单扇","Single leaf"],["双扇","Double leaf"],["带固定侧窗","With side panels"]],
     "group": "openings",
     "unit": "m²",
     "label": ["铝合金地弹门","Aluminium floor-spring doors"],
     "hint": ["洞口尺寸、门扇重量、地弹簧和五金配置","Opening size, leaf weight, floor spring and hardware"],
-    "what": ["铝合金框玻璃门配地弹簧，常作为幕墙底层的主入口。","An aluminium-framed glass door on floor springs, often the main entrance in a curtain wall."],
+    "what": ["铝合金框玻璃门配地弹簧启闭系统。","Aluminium-framed glass doors operate on floor springs."],
     "use": ["办公楼与商业建筑首层入口","Ground-floor entrances of offices and shops"],
-    "tip": ["门扇重量决定地弹簧型号，请把门扇尺寸和玻璃厚度一起报。","Leaf weight decides the floor spring, so give leaf size and glass thickness together."],
+    "tip": ["按门扇尺寸、重量和开启角度核对五金。","Match hardware to leaf size, weight and opening angle."],
     "std": ["door","tender"]
   },
   {
     "id": "M7",
+    "types": [["固定窗","Fixed window"],["开启扇","Opening sash"],["高位气窗","High-level vent"]],
     "group": "openings",
     "unit": "m²",
     "label": ["成品铝合金气窗与门窗","Aluminium vents, windows and doors"],
     "hint": ["窗型、净尺寸、开启方式、框料和安装范围","Type, clear dimensions, operation, framing and installation scope"],
-    "what": ["在工厂装好框、扇、玻璃和五金的整樘窗或门，气窗是其中可开启的小扇。","Complete units with frame, sash, glass and hardware fitted in the factory. Vents are the small opening sashes."],
+    "what": ["由框、扇、玻璃和五金预装成套的门窗。","Frames, leaves, glazing and hardware form a preassembled unit."],
     "use": ["幕墙开启扇、独立门窗洞口","Opening lights in façades and separate wall openings"],
-    "tip": ["按窗型编号列数量，注明内开、外开、上悬还是下悬。","List quantities by window type and state inward, outward, top-hung or bottom-hung."],
+    "tip": ["按编号列明洞口尺寸、开启形式及数量。","Schedule opening sizes, operation and quantities by mark."],
     "std": ["tender"]
   }
 ];
@@ -2220,7 +2382,7 @@ const settingsList = [
       '按出入口、楼梯和站厅分区整理清单。栏杆注明总长和安装位置，客服中心可另附平面尺寸与设备接口。',
       'Group items by entrance, staircase or concourse. Include railing lengths, locations, counter layouts and equipment connections.'
     ],
-    ids: ['R1', 'R2', 'R3', 'R15', 'R8', 'R18']
+    ids: ['R1', 'R2', 'R3', 'R15', 'R8', 'R18', 'R20', 'R21']
   },
   {
     key: 'office',
@@ -2242,7 +2404,7 @@ const settingsList = [
       '主入口可按通行净宽、门扇数量和开启方式询价。中庭玻璃护栏请注明直线段、转角及与地面的固定方式。',
       'For entrance doors, specify the clear opening, leaf count and operation. For atrium balustrades, include straight runs, corners and floor fixings.'
     ],
-    ids: ['D3', 'D2', 'R1', 'D5', 'C3', 'R7']
+    ids: ['D3', 'D2', 'R1', 'D5', 'C3', 'R7', 'C4']
   },
   {
     key: 'plant',
@@ -2699,44 +2861,78 @@ const credentialNotes = [
   }
 ];
 const processNotes=[
-  {give:[['平面图、立面图或手绘草图','Plans, elevations or a hand sketch'],['各楼层、洞口或车站的数量','Quantities by floor, opening or station'],['现场照片，画面里放一把尺子','Site photos with a ruler in frame'],['图纸版本号和日期','Drawing revision and date']],
-   settle:['供货范围画到哪条线为止','Where the scope of supply stops'],watch:['图纸尺寸和现场尺寸不一致时，先问清以哪个为准。','When drawings and site dimensions disagree, agree which one governs.']},
+  {give:[['平面图、立面图或手绘草图','Plans, elevations or a hand sketch'],['各楼层、洞口或车站的数量','Quantities by floor, opening or station'],['带尺寸参照的现场照片','Site photos with a ruler in frame'],['图纸版本号和日期','Drawing revision and date']],
+   settle:['供货范围及专业界面','Scope of supply and trade interfaces'],watch:['图纸与现场尺寸有差异时，先确认尺寸依据。','Resolve discrepancies between drawings and site measurements.']},
   {give:[['材质牌号，例如 304 或 316','Material grade, such as 304 or 316'],['饰面，例如拉丝、镜面或喷涂','Finish, such as brushed, mirror or coated'],['节点做法或参考照片','Connection details or reference photos'],['是否需要材质证明','Whether material certificates are needed']],
-   settle:['样品或色板由谁确认','Who signs off samples and colours'],watch:['颜色和拉丝方向最好看实物。屏幕上的不锈钢都很上镜。','Check colour and grain on a real sample. Stainless steel is flattering on screen.']},
+   settle:['样品或色板由谁确认','Who signs off samples and colours'],watch:['饰面颜色和拉丝方向以实样为准。','Check colour and grain against an approved sample.']},
   {give:[['卸货位置和可进场时间','Unloading point and access hours'],['电梯或吊装口的净尺寸','Clear size of lifts and hoist openings'],['地面、墙面是否已完成','Whether floors and walls are finished'],['现场联系人','Site contact']],
-   settle:['成品保护由谁负责到哪一天','Who protects the finished work, and until when'],watch:['先量电梯，再定最长一段。有些构件运回去，不是做错了，是进不去。','Measure the lift before fixing the longest section. Some parts go back only because they would not fit in.']},
+   settle:['成品保护责任及期限','Who protects the finished work, and until when'],watch:['按运输通道及电梯净尺寸确定构件分段。','Confirm access and lift clearances before defining section lengths.']},
   {give:[['验收依据和参加人员','Acceptance criteria and attendees'],['需要的资料清单','Documents required'],['易损件的备用数量','Spare quantities for wear parts'],['日常清洁方式','Cleaning routine']],
-   settle:['缺陷记录的格式和处理时限','How defects are logged and by when they are closed'],watch:['清洁不锈钢不要用含氯漂白剂和钢丝球，前者会腐蚀，后者会留锈点。','Keep chlorine bleach and steel wool away from stainless steel. One corrodes it and the other leaves rust spots.']}
+   settle:['缺陷记录的格式和处理时限','How defects are logged and by when they are closed'],watch:['不锈钢清洁应避免含氯漂白剂和钢丝球。','Avoid chlorine bleach and steel wool on stainless steel.']}
 ];
 // Positions are percentages of the photograph and mark visible parts only.
 const closeUps=[
-  {file:3,title:['玻璃栏杆立柱','Glass railing post'],points:[
-    [28,37,'R1',['扶手','Handrail'],['手真正接触的部分。询价时写管径、壁厚和从地面到扶手上沿的高度。','The part hands touch. Give tube diameter, wall thickness and height from floor to top of rail.']],
-    [63.5,14,'R1',['分段接缝','Section joint'],['深色细线是两段扶手的接口。注明最长分段，运输和进电梯都受它限制。','The dark line marks where two lengths meet. State the longest section, since transport and lifts limit it.']],
-    [51,48,'R1',['盖形螺母','Dome nuts'],['圆头把螺纹包住，不挂衣物。日后松动也能从外侧复紧。','Domed caps cover the threads so clothing does not catch. They can still be tightened from outside.']],
-    [43,84,'R1',['玻璃夹','Glass clamp'],['夹住玻璃边部的圆形夹件。金属与玻璃之间需要软垫隔开，硬碰硬容易崩边。','A round clamp at the glass edge. A soft pad must separate metal and glass, or the edge can chip.']],
-    [36,60,'M4',['玻璃上沿','Glass edge'],['跟着楼梯坡度走的斜边。钢化后不能再切，角度要在加工前复尺。','The edge follows the stair slope. It cannot be cut after tempering, so check the angle first.']]]},
-  {file:20,title:['楼梯玻璃护栏','Stair balustrade'],points:[
-    [20.4,60,'R14',['扶手回弯','Returned end'],['端部弯回立柱，袖口和背包带不容易被钩住。','The end bends back to the post, so sleeves and bag straps are less likely to catch.']],
-    [36,66,'M4',['斜边玻璃','Raked glass'],['平行四边形的玻璃，每块角度都要跟坡度一致。请提供踏步的高和宽。','Each pane is a parallelogram that matches the slope. Give the riser and tread sizes.']],
-    [44.4,46,'R1',['双夹点立柱','Post with two fixings'],['上下两个夹点固定玻璃。立柱间距越大，玻璃和夹具受力越大。','Two fixings hold each pane. Wider post spacing puts more load on glass and clamps.']],
-    [9,73,'R14',['踏步前缘','Step edge'],['深浅两色让人看清台阶边缘。量扶手高度时，从踏步前缘垂直往上量。','Contrasting bands make the step edge visible. Measure handrail height straight up from here.']]]},
-  {file:33,title:['站务客服中心','Service counter'],points:[
-    [25,56,'R3',['低位台面','Lower counter'],['坐轮椅的乘客也能靠近办理。规划时留出台面下方的容膝空间。','Wheelchair users can reach this part. Plan for knee space underneath.']],
-    [37.2,54,'R3',['内嵌屏幕','Built-in screen'],['开孔要按设备实物定，背后留散热和检修空间。','Cut the opening to the real device and allow for cooling and access behind it.']],
-    [70,53,'R3',['玻璃挡板','Glass screen'],['隔开工作区又不挡视线。说明高度、厚度和是否需要传递口。','Separates the work area without blocking the view. Give height, thickness and any pass-through.']],
-    [66.8,33,'R3',['标识立牌','Upright sign'],['中英文竖排，远处也能看到。字体、颜色要按线路的标识手册来。','Vertical bilingual sign, visible from a distance. Follow the line’s signage manual for type and colour.']],
-    [58,62,'R3',['台面收口','Counter edge'],['转角做成弧形，减少磕碰。异形台面最好附 1:1 放样图。','Rounded corners reduce knocks. For shaped counters, a full-size template helps.']]]},
-  {file:'grid',title:['黑框格栅门','Black-framed doors'],points:[
-    [20,42,'D5',['分格条','Glazing bars'],['把大玻璃在视觉上分成小格。说明是贯通的框料还是贴在玻璃上的装饰条。','Divide the pane visually. Say whether they are structural bars or strips fixed to the glass.']],
-    [32.5,58,'D5',['拉手与锁','Handle and lock'],['拉手和锁体装在边框上。双扇门要注明哪一扇常开。','Handle and lock sit in the frame. For double doors, say which leaf opens first.']],
-    [22,87,'D5',['下部实板','Solid base panel'],['耐踢，也挡住地面杂物。高度可以和室内踢脚线对齐。','Takes kicks and hides clutter. Its height can line up with the skirting.']],
-    [92,30,'D5',['门框与墙面交接','Frame to wall'],['缝隙在这里收口。请给出墙面完成厚度，避免框料埋进抹灰。','The gap is closed here. Give the finished wall thickness so plaster does not bury the frame.']]]},
-  {file:42,title:['坡道三道扶手','Ramp rails'],points:[
-    [33,27.5,'R2',['上层扶手','Upper rail'],['转角处弯成连续圆弧，手可以一直滑过去。','Bent in one smooth curve, so a hand can slide all the way round.']],
-    [31,57,'R2',['中层扶手','Middle rail'],['照顾身高较低和坐轮椅的使用者。上下两层的高度要分别写清。','Serves shorter people and wheelchair users. Give the height of each rail separately.']],
-    [25,14,'R13',['弯顶立柱','Looped posts'],['扁钢弯成环形，顶部没有尖角，两根并排也更稳。','Flat bar bent into a loop leaves no sharp top, and the paired uprights are steadier.']],
-    [55,80.5,'R13',['落地底板','Base plate'],['底板用锚栓固定。室外要说明基础做法和排水，底板边不能长期积水。','Anchored to the ground. For outdoor work, describe the footing and drainage so water does not sit at the plate.']]]}
+  {"file":"arch","kind":"entry","title":["弧形罩棚","Arched canopy"],"crop":[6,50],"points":[
+    [32,30,"R20",["弧形立柱","Curved post"],["黑色弧形立柱构成罩棚骨架，玻璃待安装。","Black curved posts form the canopy frame. Glazing is pending."]],
+    [81,42,"R5",["竖向边框","Vertical jamb"],["边框限定洞口净宽，与弧形骨架衔接。","The jamb defines the clear opening alongside the curved frame."]],
+    [65,46,"R20",["玻璃安装位","Glazing opening"],["玻璃分格及边部固定方式以深化图为准。","Shop drawings define panel sizes and edge fixings."]]
+  ]},
+  {"file":"partition","kind":"rail","title":["站厅分隔栏","Glass divider"],"points":[
+    [48,35,"R21",["通长扶手","Continuous rail"],["扶手沿分隔栏通长布置，转角处单独分段。","The top rail follows the divider, with separate corner sections."]],
+    [29,63,"R21",["方形立柱","Square post"],["立柱间距决定相邻栏板的分格。","Post spacing sets the panel layout."]],
+    [72,47,"R1",["玻璃夹件","Glass clamp"],["夹件将玻璃边部固定在立柱上。","Clamps secure the panel edges to the posts."]],
+    [58,74,"M4",["透明栏板","Clear panel"],["透明栏板分隔通道，保持视线通透。","Clear panels separate walkways while preserving sightlines."]]
+  ]},
+  {"file":"fins","kind":"decor","title":["装饰格栅","Metal fins"],"crop":[20,76],"points":[
+    [48,43,"C4",["竖向格栅","Vertical fins"],["竖片按模数排布，间距控制立面通透度。","Fin spacing controls visibility through the screen."]],
+    [73,35,"C4",["镂空饰件","Pierced inserts"],["镂空饰件分层布置，形成连续纹样。","Staggered inserts form a repeating pattern."]],
+    [77,86,"C2",["底部回弯","Curved return"],["竖片下端弧形回折，形成圆弧收边。","The fins curve back at the base to form a rounded edge."]],
+    [86,54,"C4",["石材收口","Stone interface"],["格栅边缘与石材完成面之间预留接缝。","The screen meets the stone finish at a recessed joint."]]
+  ]},
+  {"file":"column","kind":"entry","title":["入口柱脚","Post bases"],"points":[
+    [40,37,"R5",["金属立柱","Metal post"],["立柱沿洞口布置，柱位以轴线定位。","The post centreline locates the frame in the opening."]],
+    [47,82,"R5",["柱脚底板","Base plate"],["底板连接立柱与基层，尺寸按节点图核定。","The plate joins the post to the base. Verify dimensions against the detail."]],
+    [83,88,"C2",["固定孔位","Fixing holes"],["孔位按中心距和板边距标注。","Locate holes by their centres and edge distances."]],
+    [67,72,"R5",["地面交接","Floor interface"],["柱脚收口以地面完成标高为基准。","Finished floor level sets the post trim height."]]
+  ]},
+  {"file":"lattice","kind":"decor","title":["镂空纹样","Pierced motif"],"crop":[6,75],"points":[
+    [30,23,"C4",["镂空回纹","Geometric cut-outs"],["回纹按单元重复，开孔方向与立面图一致。","The geometric motif repeats in the direction shown on the elevation."]],
+    [59,24,"C4",["连接杆","Connecting rod"],["连接杆横向贯穿相邻格栅单元。","The rod spans adjacent fins."]],
+    [59,65,"C4",["圆角底边","Rounded edge"],["饰件底部采用圆角过渡。","The insert has a rounded lower edge."]],
+    [44,58,"C2",["竖片折边","Folded edge"],["折边形成竖向轮廓，宽度见截面图。","The fold defines the fin profile. See the section for its width."]]
+  ]},
+  {"file":3,"kind":"rail","title":["玻璃栏杆立柱","Glass railing post"],"points":[
+    [25,39,"R1",["扶手","Handrail"],["圆管扶手沿楼梯坡度连续布置。","The tubular rail follows the stair pitch."]],
+    [44,27,"R1",["分段接缝","Rail joint"],["接缝连接相邻扶手管段。","The joint connects adjacent rail sections."]],
+    [51,47,"R1",["盖形螺母","Cap nut"],["圆头封闭外露螺纹，减少勾挂。","The domed cap covers exposed threads."]],
+    [44,83,"R1",["玻璃夹","Glass clamp"],["夹件位于栏板边缘，与立柱连接。","Clamps connect the glass edge to the post."]],
+    [31,62,"M4",["玻璃上沿","Top edge"],["栏板上沿与扶手平行，按实测坡度放样。","The glass edge follows the measured handrail slope."]]
+  ]},
+  {"file":20,"kind":"rail","title":["楼梯玻璃护栏","Stair balustrade"],"points":[
+    [21,60,"R14",["扶手回弯","Returned end"],["扶手端部向立柱回弯收口。","The handrail returns to the end post."]],
+    [36,66,"M4",["斜边玻璃","Raked glass"],["玻璃斜边按楼梯坡度分段放样。","The pane profile follows the stair pitch."]],
+    [45,46,"R1",["双夹点立柱","Twin-clamp post"],["立柱上下两处夹件固定栏板。","Upper and lower clamps secure the glass panel."]],
+    [9,74,"R14",["踏步前缘","Stair nosing"],["踏步前缘为扶手高度的测量基准。","The stair nosing is the reference for handrail height."]]
+  ]},
+  {"file":33,"kind":"station","title":["站务客服中心","Service counter"],"points":[
+    [23,55,"R3",["低位台面","Lower counter"],["低位服务台预留轮椅靠近空间。","The lower counter accommodates a seated approach."]],
+    [39,44,"R3",["内嵌屏幕","Display"],["屏幕开孔按设备外形和安装尺寸定位。","The display cut-out follows the equipment dimensions."]],
+    [81,45,"R3",["玻璃挡板","Glass screen"],["透明挡板分隔服务区与操作区。","A transparent screen separates the public and staff areas."]],
+    [67,30,"R3",["导向标识","Wayfinding sign"],["竖向标识用于识别站务服务点。","The upright sign identifies the service point."]],
+    [59,63,"R3",["台面收口","Counter edge"],["台面转角采用弧形过渡。","A rounded return finishes the counter corner."]]
+  ]},
+  {"file":"grid","kind":"entry","title":["黑框格栅门","Black-framed doors"],"points":[
+    [22,39,"D5",["门扇分格","Glazing bars"],["金属框条将玻璃立面划分为小格。","Metal bars divide the glazed door into smaller sections."]],
+    [62,56,"D5",["门扇拉手","Door pull"],["拉手沿活动扇竖框布置。","The handle runs along the door stile."]],
+    [28,86,"D5",["下部实板","Lower panel"],["门扇下部实板与上部玻璃分区。","A solid lower panel sits beneath the glazing."]],
+    [91,39,"D5",["门框收口","Frame junction"],["门框边缘与墙面饰层交接。","The outer frame meets the wall finish."]]
+  ]},
+  {"file":42,"kind":"rail","title":["坡道三道扶手","Ramp rails"],"points":[
+    [55,27,"R2",["上层扶手","Upper rail"],["上层扶手沿坡道连续设置。","The upper handrail follows the ramp."]],
+    [31,57,"R2",["中层扶手","Middle rail"],["中层扶手提供较低的握持位置。","The middle rail offers a lower grip."]],
+    [30,14,"R13",["弯顶立柱","Looped post"],["立柱顶部弯折成连续圆弧。","The post forms a continuous loop at the top."]],
+    [55,81,"R13",["柱脚底板","Post base"],["底板连接立柱与坡道基层。","The base plate connects the post to the ramp."]]
+  ]}
 ];
 
 ;
@@ -2756,7 +2952,9 @@ function createProductSearch(materials, families) {
     item,
     key: item.id.toLowerCase(),
     names: [...item.label, ...(item.aliases || [])].map(compact),
-    fields: [...item.hint, ...item.what, ...item.use, ...names.get(item.group)].map(compact)
+    fields: [...item.hint, ...item.what, ...item.use, ...item.types.flat(), ...names.get(item.group)].map(
+      compact
+    )
   }));
   return function search(query, group, eligible) {
     const words = [...new Set(terms(query))];
@@ -2817,12 +3015,15 @@ function installCatalogue({
     ['', '全部分类', 'All categories'],
     ['rail', '栏杆扶手', 'Railings'],
     ['door', '门系统', 'Doors'],
-    ['desk barrier amenity floor', '车站设施', 'Station fittings'],
+    ['desk barrier amenity floor canopy', '车站设施', 'Station fittings'],
+    ['canopy', '出入口罩棚', 'Entrance canopies'],
     ['desk', '服务台', 'Counters'],
     ['barrier', '分流设施', 'Barriers'],
     ['amenity', '乘客设施', 'Amenities'],
     ['floor', '防汛地面', 'Flood and floor'],
-    ['custom', '定制加工', 'Custom'],
+    ['custom decor', '定制加工', 'Custom metalwork'],
+    ['custom', '定制构件', 'Custom parts'],
+    ['decor', '装饰格栅', 'Decorative screens'],
     ['steel aluminium glass openings', '工程材料', 'Materials'],
     ['steel', '钢材', 'Steel'],
     ['aluminium', '铝材', 'Aluminium'],
@@ -2927,7 +3128,14 @@ function installCatalogue({
       canCompare() ? openComparison() : openCatalogue('')
     );
     compare.id = 'compare-start';
-    info.append(code, make('span', channel(item.id), 'channel'), toggleFor(item.id), compare);
+    const family = families.find(([key]) => key === item.group);
+    info.append(
+      code,
+      make('span', t(family[1], family[2]), 'product-group'),
+      make('span', channel(item.id), 'channel'),
+      toggleFor(item.id),
+      compare
+    );
     return info;
   }
   function catalogueItem(item) {
@@ -3132,9 +3340,9 @@ function installCatalogue({
   const systems = {
     railings: 'rail',
     doors: 'door',
-    transit: 'desk barrier amenity floor',
+    transit: 'desk barrier amenity floor canopy',
     materials: 'steel aluminium glass openings',
-    custom: 'custom'
+    custom: 'custom decor'
   };
   for (const card of all('[data-system]:not([data-guide])'))
     card.onclick = e => {
@@ -3200,6 +3408,7 @@ function installDetails({
   copyText,
   materials,
   projects,
+  shotFor,
   shotsFor,
   pictureFor,
   thumbFor,
@@ -3257,6 +3466,7 @@ function installDetails({
     }
     if (!sheet.open) trail = [];
     sheet.dataset.view = 'detail';
+    delete sheet.dataset.product;
     redraw = draw;
     body.replaceChildren();
     foot.replaceChildren();
@@ -3287,9 +3497,9 @@ function installDetails({
     if (note) body.append(make('p', note, 'sheet-lead'));
   };
   const viewList = () => button(t('查看询价清单', 'View RFQ list'), 'outline', openList);
-  function addButton(id, spec, label) {
-    const b = button(label || t('加入询价清单', 'Add to list'), 'primary', () => {
-      if (!add(id, spec)) return;
+  function addButton(id, spec) {
+    const b = button(t('加入询价清单', 'Add to list'), 'primary', () => {
+      if (!add(id, spec())) return;
       b.textContent = t('已加入，再加一行', 'Added. Add another');
       weldSparks(b);
       notify(product(id).name() + t('已加入清单', ' added to list'));
@@ -3306,44 +3516,87 @@ function installDetails({
     shots.slice(0, 8).forEach((shot, i) => {
       const b = button(undefined, 'sheet-photo', () => openSet(shots, i));
       b.setAttribute('aria-label', t('放大查看', 'View photo · ') + shot.title());
-      b.append(pictureFor(shot.file));
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.dataset.photo = shot.file;
+      const caption = make('span', shot.title());
+      caption.append(icon('zoom'));
+      b.append(pictureFor(shot.file), caption);
       strip.append(b);
     });
     return strip;
   }
-  function openProduct(id) {
+  function openProduct(id, fromPhoto) {
+    let choice = -1;
     present(() => {
       const item = product(id),
-        note = item,
-        shots = shotsFor(id);
-      heading(item.name(), say(note.what));
-      body.append(catalogue.productInfo(item));
-      if (shots.length) body.append(photoStrip(shots));
-      body.append(block(t('常见位置', 'Typical places'), make('p', say(note.use))));
+        note = item;
+      sheet.dataset.product = id;
+      heading(item.name());
+      const intro = make('div', undefined, 'product-intro');
+      intro.append(catalogue.productInfo(item), make('p', say(note.what), 'sheet-lead'));
+      body.append(intro);
+      const examples = closeUps.filter(c => c.points.some(p => p[2] === id)).map(c => shotFor(c.file));
+      const shots = [...new Set([...examples, ...shotsFor(id)])]
+        .sort((a, b) => Number(b.file === fromPhoto) - Number(a.file === fromPhoto))
+        .map(shot => (shot.id === id ? shot : { ...shot, id, example: true }));
+      if (shots.length) {
+        const photos = photoStrip(shots);
+        const noteText = shots.some(s => s.example)
+          ? t('应用示意，规格以图纸为准。', 'Illustrative applications. See drawings for specifications.')
+          : '';
+        const media = make('div', undefined, 'product-media');
+        media.append(photos);
+        if (noteText) media.append(make('p', noteText, 'sheet-fine'));
+        body.append(media);
+      }
+      const types = make('div', undefined, 'type-picker');
+      types.setAttribute('role', 'group');
+      types.setAttribute('aria-label', t('选型参考', 'Configuration examples'));
+      const status = make('p', undefined, 'sheet-fine');
+      status.setAttribute('role', 'status');
+      const addLine = addButton(id, () => (choice < 0 ? '' : say(item.types[choice])));
+      function selectType(n) {
+        choice = n;
+        [...types.children].forEach((el, k) => el.setAttribute('aria-pressed', String(k === n)));
+        status.textContent =
+          n < 0
+            ? t('选中后随产品加入清单。', 'Optional. Included when you add the product.')
+            : t('将写入清单　', 'For your list · ') + say(item.types[n]);
+        addLine.textContent = t('加入询价清单', 'Add to list');
+      }
+      item.types.forEach((pair, n) => {
+        const option = button(say(pair), 'type-option', () => selectType(choice === n ? -1 : n));
+        option.prepend(icon('tick'));
+        types.append(option);
+      });
+      selectType(choice);
+      const picker = block(t('选型参考', 'Options'), types, status);
+      picker.querySelector('h3').append(make('small', t('默认单位 · ', 'Unit · ') + unitName(item.unit)));
+      body.append(picker);
+      body.append(block(t('常见位置', 'Typical locations'), make('p', say(note.use))));
       const wanted = item.prompts();
-      body.append(block(t('询价时请写', 'Include in your request'), list(wanted, 'ticks')));
+      body.append(block(t('询价参数', 'Enquiry details'), list(wanted, 'ticks')));
       const tip = make('p', say(note.tip), 'sheet-tip');
-      body.append(block(t('量尺提示', 'Before you measure'), tip));
+      body.append(block(t('尺寸复核', 'Dimensions'), tip));
       if (note.std) {
         const rules = note.std.map(key => {
           const div = make('div');
           div.append(make('p', say(codeNotes[key].text)), cite(codeNotes[key].refs));
           return div;
         });
-        body.append(
-          block(
-            t('标准与依据', 'Codes and sources'),
-            ...rules,
-            make(
-              'p',
-              t(
-                '摘自公开页面，供核对图纸时参考。实际要求以项目设计和当地主管部门为准。',
-                'Read from public pages to help compare drawings. The project design and local authority govern.'
-              ),
-              'sheet-fine'
-            )
+        const sources = make('details', undefined, 'sheet-block product-sources');
+        const summary = make('summary', t('标准与依据', 'Codes and sources'));
+        summary.append(icon('down'));
+        sources.append(
+          summary,
+          ...rules,
+          make(
+            'p',
+            t('以项目设计及当地适用规范为准。', 'Project documents and applicable local codes govern.'),
+            'sheet-fine'
           )
         );
+        body.append(sources);
       }
       const used = projects.filter(row => row[7].split(' ').includes(id));
       if (used.length)
@@ -3356,19 +3609,27 @@ function installDetails({
             )
           )
         );
-      const near = materials.filter(m => m.group === item.group && m.id !== id).slice(0, 4);
+      const related = {
+        M4: ['R1', 'R21', 'R20', 'D5'],
+        R20: ['R5', 'M4', 'R21'],
+        C4: ['C2', 'C1', 'M5'],
+        R21: ['R1', 'R6', 'M4']
+      };
+      const near =
+        related[id]?.map(product) || materials.filter(m => m.group === item.group && m.id !== id).slice(0, 4);
       if (near.length) {
         const row = make('div', undefined, 'chips');
         row.append(...near.map(m => productLink(m.id)));
-        body.append(block(t('同类产品', 'Related products'), row));
+        body.append(block(t('关联产品', 'Related products'), row));
       }
       const share = button(t('复制产品链接', 'Copy link'), 'link', () => {
         copyText(catalogue.displayLink('product-' + id), {
           success: t('产品链接已复制', 'Product link copied')
         });
       });
+      share.prepend(icon('copy-icon'));
       if (location.protocol === 'https:') foot.append(share);
-      foot.append(viewList(), addButton(id, ''));
+      foot.append(viewList(), addLine);
     });
   }
   function openProject(id) {
@@ -3646,72 +3907,138 @@ function installDetails({
     b.onclick = () => openProduct(b.dataset.product);
   });
 
-  // Close-up photographs: every numbered point is also a row in the list beside it.
-  let view = 0,
-    point = 0;
+  // Coordinates refer to the original field photo. A portrait can show a
+  // closer crop on the page, while the viewer always retains the full photo.
+  const stage = $('closeup-photo'),
+    tabs = $('closeup-tabs'),
+    chooser = $('closeup-kind');
   const seen = new Set();
+  const total = closeUps.reduce((n, c) => n + c.points.length, 0);
+  const meter = $('closeup-meter');
+  meter.max = total;
+  const params = new URLSearchParams(location.search);
+  const requested = closeUps.find(c => String(c.file) === params.get('diagram'));
+  const mark = Number(params.get('point'));
+  let view = requested || closeUps[0],
+    selectedPoint =
+      requested && Number.isInteger(mark) && mark >= 1 && mark <= requested.points.length ? mark - 1 : 0,
+    visible = closeUps;
+  const position = n => String(n).padStart(2, '0');
+  const nameOf = c => (c.file === 'arch' ? product('R20').name() : say(c.title));
   function showPoint(i, focus = false) {
-    point = i;
-    const [, , id, title, text] = closeUps[view].points[i];
-    all('#closeup-photo .dot').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    all('#closeup-list button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    $('closeup-text').replaceChildren(make('h3', say(title)), make('p', say(text)));
-    const more = button(t('了解', 'About ') + product(id).name(), 'text-link', () => openProduct(id));
+    selectedPoint = i;
+    const [, , id, title, text] = view.points[i];
+    const dots = all('.dot', stage);
+    for (const buttons of [dots, all('#closeup-list button')]) {
+      buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(i === n)));
+    }
+    const more = button(product(id).name(), 'field-product', () => openProduct(id, view.file));
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.prepend(make('small', t('查看产品', 'Details')));
     more.append(icon('arrow'));
-    $('closeup-text').append(more);
-    seen.add(view + '-' + i);
-    const total = closeUps.reduce((n, c) => n + c.points.length, 0);
-    $('closeup-progress').textContent =
-      seen.size === total
-        ? t('全部看点都看过了，好眼力。', 'You found every detail. Sharp eyes.')
-        : t('已看 ' + seen.size + ' / ' + total + ' 处', seen.size + ' of ' + total + ' details viewed');
-    if (focus) all('#closeup-photo .dot')[i].focus({ preventScroll: true });
+    const head = make('h4', say(title));
+    head.prepend(make('span', position(i + 1)));
+    $('closeup-text').replaceChildren(head, make('p', say(text)), more);
+    seen.add(view.file + '-' + i);
+    meter.value = seen.size;
+    $('closeup-progress').textContent = t(
+      '已看 ' + seen.size + ' / ' + total + ' 处',
+      seen.size + ' / ' + total + ' viewed'
+    );
+    if (focus) dots[i].focus({ preventScroll: true });
     if (seen.size === total && !showPoint.done) {
       showPoint.done = true;
-      weldSparks($('closeup-progress'));
+      weldSparks(meter);
     }
   }
-  function showCloseUp(i) {
-    view = i;
-    const c = closeUps[i],
-      stage = $('closeup-photo');
-    all('#closeup-tabs button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    const image = pictureFor(c.file, { cover: true, full: !matchMedia('(max-width: 760px)').matches });
-    stage.replaceChildren(image);
+  const tiles = closeUps.map(c => {
+    const b = button(undefined, 'field-thumb', () => showCloseUp(c));
+    b.append(pictureFor(c.file, { cover: true, thumbnail: true }), make('span'));
+    tabs.append(b);
+    return b;
+  });
+  function showCloseUp(c, initial = 0, focus = false) {
+    view = c;
+    const active = tiles[closeUps.indexOf(c)];
+    tiles.forEach(b => b.setAttribute('aria-pressed', String(b === active)));
+    if (focus) active.focus({ preventScroll: true });
+    if (
+      active.offsetLeft < tabs.scrollLeft ||
+      active.offsetLeft + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth
+    ) {
+      tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+    }
+    $('closeup-index').textContent = position(visible.indexOf(c) + 1);
+    $('closeup-count').textContent = ' / ' + position(visible.length);
+    $('closeup-title').textContent = nameOf(c);
     const [w, h] = stationPhotos.images[c.file];
-    stage.style.aspectRatio = w + '/' + h;
-    c.points.forEach(([x, y, , title], n) => {
-      const dot = button(String(n + 1), 'dot', () => {
-        showPoint(n);
-      });
-      dot.style.left = x + '%';
-      dot.style.top = y + '%';
-      dot.setAttribute('aria-label', n + 1 + ' · ' + say(title));
-      stage.append(dot);
-    });
+    const [top, height] = c.crop || [0, 100];
+    stage.style.aspectRatio = w + ' / ' + (h * height) / 100;
+    const old = stage.querySelector('img');
+    if (old?.dataset.file !== String(c.file)) {
+      const image = pictureFor(c.file, { cover: true, full: true });
+      image.dataset.file = c.file;
+      image.style.height = 10000 / height + '%';
+      image.style.top = (-100 * top) / height + '%';
+      stage.replaceChildren(image);
+    } else stage.replaceChildren(old);
+    stage.firstChild.alt = nameOf(c);
     $('closeup-list').replaceChildren(
-      ...c.points.map(([, , , title], n) => {
-        const b = button(undefined, '', () => showPoint(n));
+      ...c.points.map(([x, y, , title], n) => {
+        const dot = button(String(n + 1), 'dot', () => showPoint(n));
+        dot.style.left = x + '%';
+        dot.style.top = (100 * (y - top)) / height + '%';
+        dot.setAttribute('aria-label', n + 1 + ' · ' + say(title));
+        dot.setAttribute('aria-controls', 'closeup-text');
+        stage.append(dot);
+        const b = button(undefined, 'field-part', () => showPoint(n));
         b.append(make('i', String(n + 1)), make('span', say(title)));
+        b.setAttribute('aria-controls', 'closeup-text');
         return b;
       })
     );
-    showPoint(0);
+    showPoint(initial);
   }
   function drawCloseUps() {
-    const keep = point;
-    $('closeup-tabs').replaceChildren(
-      ...closeUps.map((c, i) => button(say(c.title), 'filter-chip', () => showCloseUp(i)))
-    );
-    showCloseUp(view);
-    showPoint(keep);
+    visible = closeUps.filter(c => !chooser.value || c.kind === chooser.value);
+    tiles.forEach((b, i) => {
+      b.hidden = !visible.includes(closeUps[i]);
+      b.lastChild.textContent = say(closeUps[i].title);
+    });
+    for (const id of ['closeup-prev', 'closeup-next']) $(id).disabled = visible.length < 2;
+    if (visible.includes(view)) showCloseUp(view, selectedPoint);
+    else showCloseUp(visible[0]);
   }
-  $('closeup-photo').addEventListener('keydown', e => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    const n = closeUps[view].points.length;
-    e.preventDefault();
-    showPoint((point + (e.key === 'ArrowRight' ? 1 : -1) + n) % n, true);
-  });
+  const permalink = $('closeup-copy-link');
+  permalink.hidden = location.protocol !== 'https:' || !document.body.hasAttribute('data-home');
+  permalink.onclick = () => {
+    const url = new URL(document.querySelector('link[rel=canonical]').href);
+    url.searchParams.set('diagram', view.file);
+    url.searchParams.set('point', selectedPoint + 1);
+    url.hash = 'closeup';
+    copyText(url.href, { success: t('已复制当前标注的链接。', 'Link to this detail copied.') });
+  };
+  chooser.onchange = drawCloseUps;
+  const step = n => showCloseUp(visible[(visible.indexOf(view) + n + visible.length) % visible.length]);
+  $('closeup-prev').onclick = () => step(-1);
+  $('closeup-next').onclick = () => step(1);
+  $('closeup-zoom').onclick = () => openPhoto(view.file);
+  for (const target of [tabs, stage, $('closeup-list')])
+    target.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key))
+        return;
+      const pictures = target === tabs;
+      const n = pictures ? visible.length : view.points.length;
+      const at = pictures ? visible.indexOf(view) : selectedPoint;
+      const next =
+        e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + n) % n;
+      e.preventDefault();
+      if (pictures) showCloseUp(visible[next], 0, true);
+      else {
+        showPoint(next, target === stage);
+        if (target !== stage) target.children[next].focus({ preventScroll: true });
+      }
+    });
 
   return {
     openProduct,
@@ -4525,7 +4852,8 @@ function installRequests({
     inquiry.download('Lisheng-Fu.vcf', 'text/vcard;charset=utf-8', entries.join('\r\n'));
   };
   function openFromLink() {
-    if (document.querySelector('dialog[open]')) return;
+    // Reuse a sheet's back stack without displacing an active checkout or image viewer.
+    if (document.querySelector('dialog[open]:not(#sheet)')) return;
     const hash = location.hash.slice(1);
     if (hash === 'inquiry') {
       inquiry.openList();

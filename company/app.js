@@ -219,7 +219,8 @@
     inquiry.download('Lisheng-Fu.vcf', 'text/vcard;charset=utf-8', entries.join('\r\n'));
   };
   function openFromLink() {
-    if (document.querySelector('dialog[open]')) return;
+    // Reuse a sheet's back stack without displacing an active checkout or image viewer.
+    if (document.querySelector('dialog[open]:not(#sheet)')) return;
     const hash = location.hash.slice(1);
     if (hash === 'inquiry') {
       inquiry.openList();

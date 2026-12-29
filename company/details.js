@@ -50,6 +50,7 @@ function installDetails({
   copyText,
   materials,
   projects,
+  shotFor,
   shotsFor,
   pictureFor,
   thumbFor,
@@ -107,6 +108,7 @@ function installDetails({
     }
     if (!sheet.open) trail = [];
     sheet.dataset.view = 'detail';
+    delete sheet.dataset.product;
     redraw = draw;
     body.replaceChildren();
     foot.replaceChildren();
@@ -137,9 +139,9 @@ function installDetails({
     if (note) body.append(make('p', note, 'sheet-lead'));
   };
   const viewList = () => button(t('查看询价清单', 'View RFQ list'), 'outline', openList);
-  function addButton(id, spec, label) {
-    const b = button(label || t('加入询价清单', 'Add to list'), 'primary', () => {
-      if (!add(id, spec)) return;
+  function addButton(id, spec) {
+    const b = button(t('加入询价清单', 'Add to list'), 'primary', () => {
+      if (!add(id, spec())) return;
       b.textContent = t('已加入，再加一行', 'Added. Add another');
       weldSparks(b);
       notify(product(id).name() + t('已加入清单', ' added to list'));
@@ -156,44 +158,87 @@ function installDetails({
     shots.slice(0, 8).forEach((shot, i) => {
       const b = button(undefined, 'sheet-photo', () => openSet(shots, i));
       b.setAttribute('aria-label', t('放大查看', 'View photo · ') + shot.title());
-      b.append(pictureFor(shot.file));
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.dataset.photo = shot.file;
+      const caption = make('span', shot.title());
+      caption.append(icon('zoom'));
+      b.append(pictureFor(shot.file), caption);
       strip.append(b);
     });
     return strip;
   }
-  function openProduct(id) {
+  function openProduct(id, fromPhoto) {
+    let choice = -1;
     present(() => {
       const item = product(id),
-        note = item,
-        shots = shotsFor(id);
-      heading(item.name(), say(note.what));
-      body.append(catalogue.productInfo(item));
-      if (shots.length) body.append(photoStrip(shots));
-      body.append(block(t('常见位置', 'Typical places'), make('p', say(note.use))));
+        note = item;
+      sheet.dataset.product = id;
+      heading(item.name());
+      const intro = make('div', undefined, 'product-intro');
+      intro.append(catalogue.productInfo(item), make('p', say(note.what), 'sheet-lead'));
+      body.append(intro);
+      const examples = closeUps.filter(c => c.points.some(p => p[2] === id)).map(c => shotFor(c.file));
+      const shots = [...new Set([...examples, ...shotsFor(id)])]
+        .sort((a, b) => Number(b.file === fromPhoto) - Number(a.file === fromPhoto))
+        .map(shot => (shot.id === id ? shot : { ...shot, id, example: true }));
+      if (shots.length) {
+        const photos = photoStrip(shots);
+        const noteText = shots.some(s => s.example)
+          ? t('应用示意，规格以图纸为准。', 'Illustrative applications. See drawings for specifications.')
+          : '';
+        const media = make('div', undefined, 'product-media');
+        media.append(photos);
+        if (noteText) media.append(make('p', noteText, 'sheet-fine'));
+        body.append(media);
+      }
+      const types = make('div', undefined, 'type-picker');
+      types.setAttribute('role', 'group');
+      types.setAttribute('aria-label', t('选型参考', 'Configuration examples'));
+      const status = make('p', undefined, 'sheet-fine');
+      status.setAttribute('role', 'status');
+      const addLine = addButton(id, () => (choice < 0 ? '' : say(item.types[choice])));
+      function selectType(n) {
+        choice = n;
+        [...types.children].forEach((el, k) => el.setAttribute('aria-pressed', String(k === n)));
+        status.textContent =
+          n < 0
+            ? t('选中后随产品加入清单。', 'Optional. Included when you add the product.')
+            : t('将写入清单　', 'For your list · ') + say(item.types[n]);
+        addLine.textContent = t('加入询价清单', 'Add to list');
+      }
+      item.types.forEach((pair, n) => {
+        const option = button(say(pair), 'type-option', () => selectType(choice === n ? -1 : n));
+        option.prepend(icon('tick'));
+        types.append(option);
+      });
+      selectType(choice);
+      const picker = block(t('选型参考', 'Options'), types, status);
+      picker.querySelector('h3').append(make('small', t('默认单位 · ', 'Unit · ') + unitName(item.unit)));
+      body.append(picker);
+      body.append(block(t('常见位置', 'Typical locations'), make('p', say(note.use))));
       const wanted = item.prompts();
-      body.append(block(t('询价时请写', 'Include in your request'), list(wanted, 'ticks')));
+      body.append(block(t('询价参数', 'Enquiry details'), list(wanted, 'ticks')));
       const tip = make('p', say(note.tip), 'sheet-tip');
-      body.append(block(t('量尺提示', 'Before you measure'), tip));
+      body.append(block(t('尺寸复核', 'Dimensions'), tip));
       if (note.std) {
         const rules = note.std.map(key => {
           const div = make('div');
           div.append(make('p', say(codeNotes[key].text)), cite(codeNotes[key].refs));
           return div;
         });
-        body.append(
-          block(
-            t('标准与依据', 'Codes and sources'),
-            ...rules,
-            make(
-              'p',
-              t(
-                '摘自公开页面，供核对图纸时参考。实际要求以项目设计和当地主管部门为准。',
-                'Read from public pages to help compare drawings. The project design and local authority govern.'
-              ),
-              'sheet-fine'
-            )
+        const sources = make('details', undefined, 'sheet-block product-sources');
+        const summary = make('summary', t('标准与依据', 'Codes and sources'));
+        summary.append(icon('down'));
+        sources.append(
+          summary,
+          ...rules,
+          make(
+            'p',
+            t('以项目设计及当地适用规范为准。', 'Project documents and applicable local codes govern.'),
+            'sheet-fine'
           )
         );
+        body.append(sources);
       }
       const used = projects.filter(row => row[7].split(' ').includes(id));
       if (used.length)
@@ -206,19 +251,27 @@ function installDetails({
             )
           )
         );
-      const near = materials.filter(m => m.group === item.group && m.id !== id).slice(0, 4);
+      const related = {
+        M4: ['R1', 'R21', 'R20', 'D5'],
+        R20: ['R5', 'M4', 'R21'],
+        C4: ['C2', 'C1', 'M5'],
+        R21: ['R1', 'R6', 'M4']
+      };
+      const near =
+        related[id]?.map(product) || materials.filter(m => m.group === item.group && m.id !== id).slice(0, 4);
       if (near.length) {
         const row = make('div', undefined, 'chips');
         row.append(...near.map(m => productLink(m.id)));
-        body.append(block(t('同类产品', 'Related products'), row));
+        body.append(block(t('关联产品', 'Related products'), row));
       }
       const share = button(t('复制产品链接', 'Copy link'), 'link', () => {
         copyText(catalogue.displayLink('product-' + id), {
           success: t('产品链接已复制', 'Product link copied')
         });
       });
+      share.prepend(icon('copy-icon'));
       if (location.protocol === 'https:') foot.append(share);
-      foot.append(viewList(), addButton(id, ''));
+      foot.append(viewList(), addLine);
     });
   }
   function openProject(id) {
@@ -496,72 +549,138 @@ function installDetails({
     b.onclick = () => openProduct(b.dataset.product);
   });
 
-  // Close-up photographs: every numbered point is also a row in the list beside it.
-  let view = 0,
-    point = 0;
+  // Coordinates refer to the original field photo. A portrait can show a
+  // closer crop on the page, while the viewer always retains the full photo.
+  const stage = $('closeup-photo'),
+    tabs = $('closeup-tabs'),
+    chooser = $('closeup-kind');
   const seen = new Set();
+  const total = closeUps.reduce((n, c) => n + c.points.length, 0);
+  const meter = $('closeup-meter');
+  meter.max = total;
+  const params = new URLSearchParams(location.search);
+  const requested = closeUps.find(c => String(c.file) === params.get('diagram'));
+  const mark = Number(params.get('point'));
+  let view = requested || closeUps[0],
+    selectedPoint =
+      requested && Number.isInteger(mark) && mark >= 1 && mark <= requested.points.length ? mark - 1 : 0,
+    visible = closeUps;
+  const position = n => String(n).padStart(2, '0');
+  const nameOf = c => (c.file === 'arch' ? product('R20').name() : say(c.title));
   function showPoint(i, focus = false) {
-    point = i;
-    const [, , id, title, text] = closeUps[view].points[i];
-    all('#closeup-photo .dot').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    all('#closeup-list button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    $('closeup-text').replaceChildren(make('h3', say(title)), make('p', say(text)));
-    const more = button(t('了解', 'About ') + product(id).name(), 'text-link', () => openProduct(id));
+    selectedPoint = i;
+    const [, , id, title, text] = view.points[i];
+    const dots = all('.dot', stage);
+    for (const buttons of [dots, all('#closeup-list button')]) {
+      buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(i === n)));
+    }
+    const more = button(product(id).name(), 'field-product', () => openProduct(id, view.file));
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.prepend(make('small', t('查看产品', 'Details')));
     more.append(icon('arrow'));
-    $('closeup-text').append(more);
-    seen.add(view + '-' + i);
-    const total = closeUps.reduce((n, c) => n + c.points.length, 0);
-    $('closeup-progress').textContent =
-      seen.size === total
-        ? t('全部看点都看过了，好眼力。', 'You found every detail. Sharp eyes.')
-        : t('已看 ' + seen.size + ' / ' + total + ' 处', seen.size + ' of ' + total + ' details viewed');
-    if (focus) all('#closeup-photo .dot')[i].focus({ preventScroll: true });
+    const head = make('h4', say(title));
+    head.prepend(make('span', position(i + 1)));
+    $('closeup-text').replaceChildren(head, make('p', say(text)), more);
+    seen.add(view.file + '-' + i);
+    meter.value = seen.size;
+    $('closeup-progress').textContent = t(
+      '已看 ' + seen.size + ' / ' + total + ' 处',
+      seen.size + ' / ' + total + ' viewed'
+    );
+    if (focus) dots[i].focus({ preventScroll: true });
     if (seen.size === total && !showPoint.done) {
       showPoint.done = true;
-      weldSparks($('closeup-progress'));
+      weldSparks(meter);
     }
   }
-  function showCloseUp(i) {
-    view = i;
-    const c = closeUps[i],
-      stage = $('closeup-photo');
-    all('#closeup-tabs button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    const image = pictureFor(c.file, { cover: true, full: !matchMedia('(max-width: 760px)').matches });
-    stage.replaceChildren(image);
+  const tiles = closeUps.map(c => {
+    const b = button(undefined, 'field-thumb', () => showCloseUp(c));
+    b.append(pictureFor(c.file, { cover: true, thumbnail: true }), make('span'));
+    tabs.append(b);
+    return b;
+  });
+  function showCloseUp(c, initial = 0, focus = false) {
+    view = c;
+    const active = tiles[closeUps.indexOf(c)];
+    tiles.forEach(b => b.setAttribute('aria-pressed', String(b === active)));
+    if (focus) active.focus({ preventScroll: true });
+    if (
+      active.offsetLeft < tabs.scrollLeft ||
+      active.offsetLeft + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth
+    ) {
+      tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+    }
+    $('closeup-index').textContent = position(visible.indexOf(c) + 1);
+    $('closeup-count').textContent = ' / ' + position(visible.length);
+    $('closeup-title').textContent = nameOf(c);
     const [w, h] = stationPhotos.images[c.file];
-    stage.style.aspectRatio = w + '/' + h;
-    c.points.forEach(([x, y, , title], n) => {
-      const dot = button(String(n + 1), 'dot', () => {
-        showPoint(n);
-      });
-      dot.style.left = x + '%';
-      dot.style.top = y + '%';
-      dot.setAttribute('aria-label', n + 1 + ' · ' + say(title));
-      stage.append(dot);
-    });
+    const [top, height] = c.crop || [0, 100];
+    stage.style.aspectRatio = w + ' / ' + (h * height) / 100;
+    const old = stage.querySelector('img');
+    if (old?.dataset.file !== String(c.file)) {
+      const image = pictureFor(c.file, { cover: true, full: true });
+      image.dataset.file = c.file;
+      image.style.height = 10000 / height + '%';
+      image.style.top = (-100 * top) / height + '%';
+      stage.replaceChildren(image);
+    } else stage.replaceChildren(old);
+    stage.firstChild.alt = nameOf(c);
     $('closeup-list').replaceChildren(
-      ...c.points.map(([, , , title], n) => {
-        const b = button(undefined, '', () => showPoint(n));
+      ...c.points.map(([x, y, , title], n) => {
+        const dot = button(String(n + 1), 'dot', () => showPoint(n));
+        dot.style.left = x + '%';
+        dot.style.top = (100 * (y - top)) / height + '%';
+        dot.setAttribute('aria-label', n + 1 + ' · ' + say(title));
+        dot.setAttribute('aria-controls', 'closeup-text');
+        stage.append(dot);
+        const b = button(undefined, 'field-part', () => showPoint(n));
         b.append(make('i', String(n + 1)), make('span', say(title)));
+        b.setAttribute('aria-controls', 'closeup-text');
         return b;
       })
     );
-    showPoint(0);
+    showPoint(initial);
   }
   function drawCloseUps() {
-    const keep = point;
-    $('closeup-tabs').replaceChildren(
-      ...closeUps.map((c, i) => button(say(c.title), 'filter-chip', () => showCloseUp(i)))
-    );
-    showCloseUp(view);
-    showPoint(keep);
+    visible = closeUps.filter(c => !chooser.value || c.kind === chooser.value);
+    tiles.forEach((b, i) => {
+      b.hidden = !visible.includes(closeUps[i]);
+      b.lastChild.textContent = say(closeUps[i].title);
+    });
+    for (const id of ['closeup-prev', 'closeup-next']) $(id).disabled = visible.length < 2;
+    if (visible.includes(view)) showCloseUp(view, selectedPoint);
+    else showCloseUp(visible[0]);
   }
-  $('closeup-photo').addEventListener('keydown', e => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    const n = closeUps[view].points.length;
-    e.preventDefault();
-    showPoint((point + (e.key === 'ArrowRight' ? 1 : -1) + n) % n, true);
-  });
+  const permalink = $('closeup-copy-link');
+  permalink.hidden = location.protocol !== 'https:' || !document.body.hasAttribute('data-home');
+  permalink.onclick = () => {
+    const url = new URL(document.querySelector('link[rel=canonical]').href);
+    url.searchParams.set('diagram', view.file);
+    url.searchParams.set('point', selectedPoint + 1);
+    url.hash = 'closeup';
+    copyText(url.href, { success: t('已复制当前标注的链接。', 'Link to this detail copied.') });
+  };
+  chooser.onchange = drawCloseUps;
+  const step = n => showCloseUp(visible[(visible.indexOf(view) + n + visible.length) % visible.length]);
+  $('closeup-prev').onclick = () => step(-1);
+  $('closeup-next').onclick = () => step(1);
+  $('closeup-zoom').onclick = () => openPhoto(view.file);
+  for (const target of [tabs, stage, $('closeup-list')])
+    target.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key))
+        return;
+      const pictures = target === tabs;
+      const n = pictures ? visible.length : view.points.length;
+      const at = pictures ? visible.indexOf(view) : selectedPoint;
+      const next =
+        e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + n) % n;
+      e.preventDefault();
+      if (pictures) showCloseUp(visible[next], 0, true);
+      else {
+        showPoint(next, target === stage);
+        if (target !== stage) target.children[next].focus({ preventScroll: true });
+      }
+    });
 
   return {
     openProduct,
