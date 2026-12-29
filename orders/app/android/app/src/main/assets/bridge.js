@@ -10,7 +10,9 @@
     main { margin-left: 0 !important; padding-top: 16px !important; padding-bottom: 28px !important; }
     body > #notice { bottom: 20px !important; }
     #p-access button[data-locked="1"], #p-access .two > .box:first-child > .note { display: none; }
-  }`);
+  }
+  /* Browsers leave page colours out when printing. A WebView prints them. */
+  @media print { html, body { background: #fff !important; } }`);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
   // Exports and attachments are blobs, which a WebView cannot download by itself.

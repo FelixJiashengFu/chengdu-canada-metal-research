@@ -173,9 +173,13 @@ class PhoneTest {
     private fun enrolFinger() {
         val pin = given.getString("pin")!!
         phone.executeShellCommand("locksettings set-pin $pin")
-        phone.executeShellCommand("am start -a android.settings.FINGERPRINT_ENROLL")
-        Thread.sleep(3000)
-        repeat(30) { step ->
+        repeat(40) { step ->
+            // The settings page of the emulator sometimes stays blank. Opening it again helps.
+            if (step % 13 == 0) {
+                phone.executeShellCommand("am force-stop com.android.settings")
+                phone.executeShellCommand("am start -a android.settings.FINGERPRINT_ENROLL")
+                Thread.sleep(3000)
+            }
             val done = phone.findObject(By.text(Pattern.compile("(?i)done")))
             val button = phone.findObject(By.text(Pattern.compile("(?i)more|i agree|agree|next|start|continue|got it|ok")))
             when {
@@ -185,7 +189,7 @@ class PhoneTest {
                 else -> { tool("finger"); Thread.sleep(300); tool("lift") }
             }
             Thread.sleep(1200)
-            if (step % 6 == 5) shot("enrol-$step")
+            if (step % 13 == 12) shot("enrol-$step")
         }
     }
 }
