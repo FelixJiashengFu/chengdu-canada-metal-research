@@ -1,0 +1,130 @@
+"""Indexable, script-free product guides, backed by the same data as the RFQ."""
+from html import escape
+import json
+from .company import ROOT, PHOTOS
+
+# Slugs are public URLs. Keep published paths stable when a category label changes.
+GUIDES = {
+    'railings': (
+        ('rail',), '20',
+        ('玻璃护栏与不锈钢扶手', 'Glass railings and steel handrails'),
+        ('楼梯与扶梯之间的玻璃护栏', 'Glass railing between stairs and escalator'),
+        ('按楼梯、坡道、站厅或中庭分段列出长度。请标出转角、端部和固定位置，并注明玻璃、立柱及扶手的材质要求。',
+         'List lengths by stair, ramp, concourse or atrium. Mark corners, ends and fixing points. Specify the glass, posts and handrail finish.')),
+    'doors': (
+        ('door',), 'grid',
+        ('不锈钢门窗与玻璃门系统', 'Stainless steel doors, windows and glass entrances'),
+        ('室内格栅玻璃门实拍', 'Black-framed interior glass doors'),
+        ('将洞口宽高、门扇数量和开启方式按楼层列出。自动门请补充电源与控制接口，玻璃门请注明五金和玻璃规格。',
+         'Group openings by floor. Include width, height, leaf count and opening direction. For automatic doors, add power and control interfaces. For glazed doors, include hardware and glass specifications.')),
+    'transit': (
+        ('desk', 'barrier', 'amenity', 'floor'), '33',
+        ('轨道交通车站设施与构件', 'Transit station fittings and equipment'),
+        ('站务客服中心实拍', 'Station service counter'),
+        ('把站厅、站台和出入口分开统计。固定设施请说明安装基面与设备接口，移动设施请注明数量和收纳条件。',
+         'List concourse, platform and entrance items separately. For fixed equipment, describe the mounting surface and interfaces. For movable items, include counts and storage needs.')),
+    'custom': (
+        ('custom',), '3',
+        ('钣金加工与不锈钢定制', 'Sheet metal and custom stainless steelwork'),
+        ('不锈钢立柱连接件实拍', 'Stainless steel post and glass fittings'),
+        ('按零件图号列出材质、板厚、折弯、开孔与表面处理。展柜还需说明陈列物尺寸、照明和运输通道。',
+         'Use a drawing reference for each part. Specify grade, thickness, bends, holes and finish. For cabinets, include display dimensions, lighting and delivery access.')),
+    'materials': (
+        ('steel', 'aluminium', 'glass', 'openings'), '10',
+        ('建筑钢材、铝型材与玻璃', 'Architectural steel, aluminium and glass'),
+        ('站厅玻璃栏杆的转角与收口', 'Glass railing corner in a station concourse'),
+        ('可按钢材、铝材、玻璃和成品门窗分项询价。请区分原料、加工件和安装服务，注明数量单位、交货地点和图纸版本。',
+         'Separate raw materials, fabricated pieces and installation services. Include quantity units, delivery location and drawing revision for each line.')),
+}
+
+
+def products():
+    source = (ROOT / 'products.js').read_text('utf-8')
+    data = json.loads(source.split('const productData = ', 1)[1].rstrip(' ;\n'))
+    ids = [p['id'] for p in data]
+    if not ids or len(ids) != len(set(ids)):
+        raise ValueError('Empty or duplicate catalogue IDs')
+    for p in data:
+        if sum(p['group'] in groups for groups, *_ in GUIDES.values()) != 1:
+            raise ValueError('Assign each product to exactly one guide: ' + p['id'])
+        for key in ('label', 'hint', 'what', 'use', 'tip'):
+            if len(p[key]) != 2 or not all(p[key]):
+                raise ValueError(f'Missing bilingual {key} for {p["id"]}')
+    return data
+
+
+def guide_path(slug, en):
+    return ('/en/' if en else '/') + 'products/' + slug + '/'
+
+
+def guide_links(en, active=None):
+    links = []
+    for slug, (_, _, titles, *_) in GUIDES.items():
+        if slug == active:
+            continue
+        links.append(f'<a href="{guide_path(slug, en)}" data-guide="{slug}">'
+                     f'<span data-en="{escape(titles[1])}">{escape(titles[en])}</span>'
+                     '<span aria-hidden="true">↗</span></a>')
+    return '\n'.join(links)
+
+
+def guide_nav():
+    return ('<section class="wrap guide-links" aria-labelledby="guides-title">'
+            '<h2 id="guides-title" data-en="Product guides">产品选型指南</h2>'
+            '<div>' + guide_links(False) + '</div></section>')
+
+
+def guide_body(slug, en, data):
+    groups, photo, title, alt, intro = GUIDES[slug]
+    home = '/en/' if en else '/'
+    other = guide_path(slug, not en)
+    def t(zh, english):
+        return english if en else zh
+
+    items = [p for p in data if p['group'] in groups]
+    if not items:
+        raise ValueError('No products in ' + slug)
+    jumps, rows = [], []
+    for item in items:
+        code = item['id']
+        label, what, use, hint, tip = [escape(item[key][en]) for key in ('label','what','use','hint','tip')]
+        jumps.append(f'<a href="#{code}">{label}</a>')
+        rows.append(f'''<article id="{code}" aria-labelledby="name-{code}">
+  <div><h2 id="name-{code}">{label}</h2><p>{what}</p>
+    <a class="request-link" href="{home}#product-{code}">{t('查看详情并询价','Details and quote')}<span class="sr"> · {label}</span><span aria-hidden="true"> →</span></a>
+  </div>
+  <dl>
+    <div><dt>{t('适用位置','Typical uses')}</dt><dd>{use}</dd></div>
+    <div><dt>{t('询价信息','What to include')}</dt><dd>{hint}</dd></div>
+    <div><dt>{t('量尺提示','Measuring tip')}</dt><dd>{tip}</dd></div>
+  </dl>
+</article>''')
+    title_text = escape(title[en])
+    return f'''<body id="top">
+<a class="skip" href="#main">{t('跳到正文','Skip to content')}</a>
+<header><div class="wrap">
+  <a class="brand" href="{home}"><img src="/company/mark.svg" width="44" height="40" alt="">{t('立圣金属','Lisheng Metal')}</a>
+  <a href="{other}" hreflang="{t('en','zh-Hans')}" lang="{t('en','zh-Hans')}">{t('English','中文')}</a>
+  <a class="quote" href="{home}#inquiry">{t('询价清单','RFQ list')}</a>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    <nav class="crumb" aria-label="{t('当前位置','Breadcrumb')}"><a href="{home}">{t('首页','Home')}</a><span aria-hidden="true">/</span>
+      <a href="{home}#guides-title">{t('产品选型指南','Product guides')}</a></nav>
+    <div class="lead">
+      <div><h1>{title_text}</h1><p>{escape(intro[en])}</p></div>
+      <img src="/company/{PHOTOS[photo]}" alt="{escape(alt[en])}" fetchpriority="high">
+    </div>
+    <nav class="jump" aria-label="{t('本页产品','On this page')}">{''.join(jumps)}</nav>
+    {''.join(rows)}
+    <p class="scope">{t('以上内容供准备询价使用。具体规格、供货与安装范围以项目图纸和双方确认为准。','Use this guide to prepare an enquiry. Confirm the specification, supply and installation scope against your project drawings.')}</p>
+    <section class="more"><h2>{t('其他产品指南','More product guides')}</h2><div>{guide_links(en, slug)}</div></section>
+  </div>
+</main>
+<footer><div class="wrap">
+  <div><b>{t('联系付先生','Contact Mr. Fu')}</b><p>{t('微信','WeChat')} 18200475850</p></div>
+  <div><a href="tel:+8618200475850">{t('中国','China')} +86 182 0047 5850</a>
+  <a href="tel:+14164573476">{t('北美','North America')} +1 416 457 3476</a></div>
+  <a href="#top">{t('返回顶部','Back to top')} ↑</a>
+</div></footer>
+</body></html>'''

@@ -1,10 +1,10 @@
 # 立圣金属询价收单台
 
-[中文询价](https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/#inquiry) · [English RFQ](https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/?lang=en#inquiry) · [业务收单台](https://lisheng-rfq.molastria.workers.dev/admin/) · [微信设置](https://lisheng-rfq.molastria.workers.dev/admin/#wechat)
+[中文询价](https://www.cdlishengmetal.com/#inquiry) · [English RFQ](https://www.cdlishengmetal.com/en/#inquiry) · [业务收单台](https://lisheng-rfq.molastria.workers.dev/admin/) · [微信设置](https://lisheng-rfq.molastria.workers.dev/admin/#wechat)
 
 ## 收单与跟进
 
-1. 客户在产品照片或材料目录中添加条目，确认规格、数量、交货地点和联系方式。客户确认用途并通过验证后，网页才会发送询价。没有上传图纸或付款的步骤。
+1. 含微信专属产品的清单由客户核对后自行发送。在线收单只接受 R1 至 R12 和 M1 至 M7。客户在产品照片或材料目录中添加条目，确认规格、数量、交货地点和联系方式。客户确认用途并通过验证后，网页才会发送询价。没有上传图纸或付款的步骤。
 2. 收单台登记成功后，客户获得可复制的 `LS-` 单号。提交遇到断网，保留页面、用原清单重试。同一次请求使用相同编号，同内容十分钟内也会合并。打印、导出和保存草稿都不会触发提交。
 3. 登录收单台，点击「刷新订单」，通过待跟进、单号或状态筛选。打开单号看联系人、送货要求和明细，跟进后保存状态。需要存档时，在详情内导出单笔 CSV，妥善保管客户数据。
 4. 询价按登记时间保留 90 天，随后由后台定期清理。业务人可随时查看「通知待处理」，避免因服务号折叠、推送额度、微信接口失败而漏单。
@@ -34,7 +34,7 @@
 
 ## 维护
 
-`site/` 的公开构建仅发布静态客户页面。此目录部署为独立的 Cloudflare Worker。D1 中的联系资料、清单、AppKey 和临时回执采用分别绑定记录用途的 AES-GCM 加密。管理员登录码及会话只在库中保存摘要。公开表单没有读取接口。仅在提交时做服务端字段校验、限流和 [Turnstile 验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)，绑定来源主机及动作名。日志不得打印请求正文、Cookie、密钥或推送网址。
+`site/` 的正式构建仅发布静态客户页面。线上 `SHOP_ORIGIN` 为 `https://www.cdlishengmetal.com`，不含路径或末尾斜线。Turnstile 必须允许 `www.cdlishengmetal.com`，服务端继续按请求来源、验证主机和动作名校验。此目录部署为独立的 Cloudflare Worker。D1 中的联系资料、清单、AppKey 和临时回执采用分别绑定记录用途的 AES-GCM 加密。管理员登录码及会话只在库中保存摘要。公开表单没有读取接口。仅在提交时做服务端字段校验、限流和 [Turnstile 验证](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)，绑定来源主机及动作名。日志不得打印请求正文、Cookie、密钥或推送网址。
 
 - `schema.sql` 定义数据表与索引。只在目标库初始化或进行审查过的增量更新。生产数据库与本机模拟库必须分离。
 - `cloudflare.config.ts` 声明绑定、站点来源和五分钟维护周期。收单后即尝试投递。维护过程只补发待通知及可重试消息，查询已有回执并清除过期内容。
@@ -49,10 +49,11 @@
 ```sh
 python -B site/build.py --edition public --out ../pages-preview
 python -B site/tests/verify.py
+npm ci --prefix site/tests
 cd orders
 npm ci
 npm run check
-node tests/browser.cjs ../../pages-preview
+NODE_PATH=../site/tests/node_modules node tests/browser.cjs ../../pages-preview
 ```
 
 检查通过后还需在已登录并获授权的 Cloudflare 环境按正式配置部署。构建预演不改变线上流量。正式站检查使用未登录浏览器验证询价入口、验证组件与后台登录保护。与真实收件人确认微信消息前，请勿把本地模拟结果当作正式送达。

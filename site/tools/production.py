@@ -1,0 +1,180 @@
+"""Build the company-home branch. Only reviewed public inputs may reach this tree."""
+from hashlib import sha256
+from html import escape, unescape
+import json
+import re
+
+from .catalog import SITE, read
+from .company import ROOT, PHOTOS, SHEETS, SCRIPTS
+from .guides import GUIDES, products, guide_nav, guide_path, guide_body
+from .overview import PUBLIC_PATHS, public_site, validate_public
+
+DOMAIN = SITE / 'domain'
+HOST = read(DOMAIN / 'CNAME').strip()
+ORIGIN = 'https://' + HOST
+BAIDU_ID = 'codeva-HpXCIIpHGM'
+BAIDU_FILE = f'baidu_verify_{BAIDU_ID}.html'
+NAMES = ('成都立圣金属结构有限公司', 'Chengdu Lisheng Metal Structure Co., Ltd.')
+TITLES = ('成都立圣金属结构有限公司 | 不锈钢工程、玻璃护栏与门窗系统',
+          'Lisheng Metal | Stainless Steelwork, Railings, Doors and Windows')
+DESCRIPTIONS = (
+    '成都立圣金属结构有限公司成立于 2007 年，提供不锈钢构件、玻璃护栏、门窗系统与轨道交通设施的供货及安装。查看工程实拍、产品规格和询价方式。',
+    'Chengdu Lisheng supplies and installs stainless steel components, glass railings, doors, windows and transit fittings. Browse site photos, product guides and request a quote.')
+HOMES = ('/', '/en/')
+PATHS = (*HOMES, *(guide_path(slug, en) for slug in GUIDES for en in (False, True)))
+EXTRAS = {'CNAME', BAIDU_FILE, 'research.html', '404.html', 'robots.txt', 'sitemap.xml',
+          'company/guide.css', 'company/website.css', 'company/website.js',
+          'company/assets/previews/hero.webp'}
+PRODUCTION_PATHS = PUBLIC_PATHS | EXTRAS | {url[1:]+'index.html' for url in PATHS}
+
+
+def version(name, body):
+    return f'/{name}?v={sha256(body.encode()).hexdigest()[:12]}'
+
+
+def schema(en, path, title, image):
+    company = {
+        '@type':'Organization', '@id':ORIGIN+'/#organization',
+        'name':NAMES[en], 'alternateName':NAMES[not en], 'url':ORIGIN + '/',
+        'logo':ORIGIN + '/company/mark.svg', 'foundingDate':'2007-10-22',
+        'address':{
+            '@type':'PostalAddress', 'addressCountry':'CN', 'addressRegion':'Sichuan' if en else '四川省',
+            'addressLocality':'Chengdu' if en else '成都市',
+            'streetAddress':'Room 501, Building 3, 133 West Section 3, Second Ring Road, Jinniu District'
+                            if en else '金牛区二环路西三段 133 号 3 幢 501 室'
+        },
+        'contactPoint':[{'@type':'ContactPoint','contactType':'sales','telephone':number}
+                        for number in ('+8618200475850','+14164573476')]
+    }
+    page = {'@type':'WebPage', '@id':ORIGIN+path+'#page', 'url':ORIGIN+path, 'name':title,
+            'image':ORIGIN+image, 'inLanguage':'en' if en else 'zh-Hans',
+            'about':{'@id':company['@id']}}
+    return json.dumps({'@context':'https://schema.org','@graph':[company,page]},
+                      ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+
+
+def meta(en, paths, title, description, photo):
+    path = paths[en]
+    image = '/company/' + PHOTOS[photo]
+    title_attr = escape(title)
+    text = escape(description)
+    return f'''<title>{title_attr}</title>
+  <meta name="description" content="{text}">
+  <meta name="baidu-site-verification" content="{BAIDU_ID}">
+  <link rel="canonical" href="{ORIGIN}{path}">
+  <link rel="alternate" hreflang="zh-Hans" href="{ORIGIN}{paths[0]}">
+  <link rel="alternate" hreflang="en" href="{ORIGIN}{paths[1]}">
+  <link rel="alternate" hreflang="x-default" href="{ORIGIN}{paths[0]}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="{'en_CA' if en else 'zh_CN'}">
+  <meta property="og:site_name" content="{NAMES[en]}">
+  <meta property="og:title" content="{title_attr}">
+  <meta property="og:description" content="{text}">
+  <meta property="og:url" content="{ORIGIN}{path}">
+  <meta property="og:image" content="{ORIGIN}{image}">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{schema(en,path,title,image)}</script>'''
+
+
+def english_html(html):
+    """Render translated leaves for crawlers; retain Chinese for in-place toggling."""
+    def leaf(m):
+        zh = escape(unescape(m['zh']))
+        return f'{m["open"]} data-zh-en="{zh}">{m["en"]}'
+    translated, count = re.subn(
+        r'(?P<open><[\w-]+\b[^<>]*? data-en="(?P<en>[^"]*)"[^<>]*)>(?P<zh>[^<]*)(?=</)', leaf, html)
+    if count != html.count(' data-en='):
+        raise ValueError('Only translate leaf text. Keep markup outside data-en elements.')
+    for field, attr in [('ph','placeholder'),('label','aria-label'),('alt','alt')]:
+        pattern = rf' {attr}="([^"]*)" data-{field}="([^"]*)"'
+        translated, count = re.subn(pattern, rf' {attr}="\2" data-{field}="\2" data-zh-{field}="\1"', translated)
+        if count != html.count(' data-'+field+'='):
+            raise ValueError(f'Place {attr} immediately before data-{field}')
+    translated = translated.replace('<html lang="zh-Hans">','<html lang="en">')
+    translated = translated.replace('lang="en" aria-label="中 · 切换为中文"', 'lang="zh-Hans" aria-label="中 · 切换为中文"')
+    return translated.replace('href="/products/', 'href="/en/products/')
+
+
+def join_assets(out):
+    # Preserve the individual URLs for older cached pages; new visits request one
+    # stylesheet and one deferred script. Only the production edition bundles them.
+    js = ['station', *SCRIPTS[:-1], 'submit', SCRIPTS[-1]]
+    css = [*SHEETS, 'submit']
+    for names, ext, separator in [(css, 'css', '\n'), (js, 'js', '\n;\n')]:
+        out['company/website.'+ext] = separator.join(out[f'company/{key}.{ext}'] for key in names)
+    out['company/guide.css'] = read(ROOT/'guide.css')
+
+
+def home(template, out, en):
+    html = template.replace('<!-- PRODUCT_PATHS -->', guide_nav())
+    # These two asset URLs must also work on /en/ and the historical /company/ URL.
+    html = html.replace('src="assets/', 'src="/company/assets/').replace('"mark.svg"', '"/company/mark.svg"')
+    # Announce the correct candidate before the blocking stylesheet and the app.
+    desktop = '/company/' + PHOTOS['3']
+    mobile = '/company/assets/previews/hero.webp'
+    preload = (f'<link rel="preload" as="image" fetchpriority="high" href="{mobile}" media="(max-width: 850px)">\n'
+               f'  <link rel="preload" as="image" fetchpriority="high" href="{desktop}" media="(min-width: 851px)">')
+    html = html.replace('<meta name="theme-color"',preload+'\n  <meta name="theme-color"')
+    original = f'<img width="2200" height="1467" src="{desktop}" alt="" fetchpriority="high">'
+    if html.count(original) != 1:
+        raise ValueError('Check the lead image and preload links')
+    html = html.replace(original, f'<picture><source media="(max-width: 850px)" srcset="{mobile}">{original}</picture>')
+    html = html.replace('<body id="top">','<body id="top" data-home data-assets="/company/">')
+    html = re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n', '', html)
+    html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,HOMES,TITLES[en],DESCRIPTIONS[en],'3'), html)
+    html, nstyles = re.subn(r'  <link rel="stylesheet" href="[^"]+">\n','',html)
+    html, nscripts = re.subn(r'<script src="[^"]+"></script>\n','',html)
+    if nstyles != len(SHEETS)+1 or nscripts != len(SCRIPTS)+2:
+        raise ValueError('Keep the asset inventory and company template in sync')
+    sheet = version('company/website.css',out['company/website.css'])
+    script = version('company/website.js',out['company/website.js'])
+    html = html.replace('</head>', f'  <link rel="stylesheet" href="{sheet}">\n  <script src="{script}" defer></script>\n</head>')
+    if en:
+        html = english_html(html)
+    other = '<a href="/" lang="zh-Hans">中文</a>' if en else '<a href="/en/" lang="en">English</a>'
+    return html.replace('<!-- LOCALE_LINK -->', '<noscript>'+other+'</noscript>')
+
+
+def guide(out, slug, en, data):
+    _, photo, names, _, descriptions = GUIDES[slug]
+    paths = tuple(guide_path(slug, lang) for lang in (False, True))
+    title = names[en] + (' | Lisheng Metal' if en else ' | 成都立圣金属结构有限公司')
+    sheet = version('company/guide.css',out['company/guide.css'])
+    return f'''<!doctype html>
+<html lang="{'en' if en else 'zh-Hans'}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  {meta(en, paths, title, descriptions[en], photo)}
+  <link rel="icon" href="/company/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{sheet}">
+</head>
+{guide_body(slug, en, data)}'''
+
+
+def production_site(shared):
+    if HOST != 'www.cdlishengmetal.com' or ORIGIN not in read(ROOT/'submit.js'):
+        raise ValueError('Confirm the production host and RFQ integration')
+    out = public_site(shared)
+    out['company/assets/previews/hero.webp'] = (ROOT/'assets/previews/hero.webp').read_bytes()
+    join_assets(out)
+    out['research.html'] = out.pop('index.html')
+    out['CNAME'] = (DOMAIN/'CNAME').read_bytes()
+    out[BAIDU_FILE] = (DOMAIN/BAIDU_FILE).read_bytes()
+    template = out['company/index.html']
+    data = products()
+    for en in (False, True):
+        out[HOMES[en][1:]+'index.html'] = home(template, out, en)
+        for slug in GUIDES:
+            out[guide_path(slug, en)[1:]+'index.html'] = guide(out, slug, en, data)
+    out['company/index.html'] = out['index.html']
+    out['robots.txt'] = f'User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n'
+    urls = '\n'.join(f'  <url><loc>{ORIGIN}{path}</loc></url>' for path in PATHS)
+    out['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                          + urls + '\n</urlset>\n')
+    out['404.html'] = read(DOMAIN/'404.html')
+    validate_public(out, production=True)
+    return out

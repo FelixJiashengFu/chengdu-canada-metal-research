@@ -1,0 +1,18 @@
+#!/bin/sh
+# Regenerate web delivery sizes after changing a gallery original. Requires libwebp.
+# No network, no EXIF, no changes to the source photographs.
+set -eu
+cd "$(dirname "$0")/../company/assets"
+mkdir -p previews
+for path in station/detail-*.webp station/canopy.webp works/*.webp; do
+    name=$(basename "$path" .webp)
+    [ "$name" = storefront ] && continue
+    name=${name#detail-}
+    name=${name#0}
+    # The old canopy source is a contact sheet. Match the gallery's approved view.
+    set --
+    if [ "$name" = canopy ]; then set -- -crop 16 48 721 281; fi
+    cwebp -quiet -metadata none "$@" -resize 640 0 -q 78 "$path" -o "previews/$name.webp"
+    cwebp -quiet -metadata none "$@" -resize 160 0 -q 68 "$path" -o "previews/$name-small.webp"
+done
+cwebp -quiet -metadata none -resize 1120 0 -q 81 station/detail-03.webp -o previews/hero.webp

@@ -5,12 +5,12 @@ import json
 import re
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
-from .company import ROOT as COMPANY, PHOTOS, CARDS, SHEETS, SCRIPTS, STOREFRONT, LEGACY_PHOTOS, without_references
+from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, LEGACY_PHOTOS, without_references
 
 REPO = 'https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
 COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(name+'.js' for name in SCRIPTS),'submit.js','submit.css','assets/materials.webp',
                  *(f'assets/{key}.png' for key in CARDS),
-                 *PHOTOS.values(),STOREFRONT,
+                 *PHOTOS.values(),*PREVIEWS,STOREFRONT,
                  # Preserve old photo links already shared with customers.
                  *(f'assets/station/{name}.webp' for name in LEGACY_PHOTOS if name!='canopy'))
 PUBLIC_PATHS = frozenset({
@@ -43,9 +43,13 @@ def public_bars(stats, data):
         for p,n in sorted(counts.items(),key=lambda e:-e[1]))
 
 
-def validate_public(out):
-    if set(out)!=PUBLIC_PATHS:
-        raise ValueError('Pages file list mismatch: '+str(set(out)^PUBLIC_PATHS))
+def validate_public(out, *, production=False):
+    expected = PUBLIC_PATHS
+    if production:
+        from .production import PRODUCTION_PATHS
+        expected = PRODUCTION_PATHS
+    if set(out)!=expected:
+        raise ValueError('Pages file list mismatch: '+str(set(out)^expected))
     forbidden=re.compile(
         r'(?:[A-Z]:[\\/]Users[\\/]|wxid_|xwechat_files|codex-clipboard|\.rar\b|\.xlsx?\b|\.pdf\b|\.csv\b|'
         r'SCT\d{1,16}TA-|TURNSTILE_SECRET|DATA_KEY|SETUP_HASH|RATE_KEY|#setup=|/api/admin/|'
@@ -62,13 +66,14 @@ def validate_public(out):
             continue
         if isinstance(body,bytes): body=body.decode('utf-8')
         # Only the two exact public procurement links (C14 and C15) use 18-digit notice IDs.
-        if name=='company/index.html':
+        if name=='company/index.html' or (production and name in ('index.html','en/index.html')):
             for url in ('https://www.crccep.cn/findNotices?columnId=InquiryAnnouncement&amp;noticeId=548240645081313280',
                         'https://www.crccep.cn/findNotices?columnId=LetterOfAcceptance&amp;noticeId=552203783128485888'):
                 body=body.replace(url,'public-notice')
         # CSV is a locally generated customer request, never an uploaded research file.
-        if name=='company/app.js':body=body.replace("name()+'.csv'","name()+'.export'")
-        if name=='company/notes.js':body=without_references(body)
+        if name in ('company/inquiry.js','company/website.js'):
+            body=re.sub(r"name\(\)\s*\+\s*'\.csv'", "name()+'.export'", body)
+        if name in ('company/notes.js','company/website.js'):body=without_references(body)
         if forbidden.search(body):
             raise ValueError('Unexpected reference in public page: '+name)
     return True
@@ -110,9 +115,9 @@ def online_company():
     replacements={
         '<meta name="robots" content="noindex,nofollow">':'<meta property="og:title" content="成都立圣金属结构有限公司">',
         "script-src 'self' 'unsafe-inline';":"script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com;",
-        "connect-src 'none'":"connect-src https://lisheng-rfq.molastria.workers.dev https://challenges.cloudflare.com",
+        "connect-src 'none'":"connect-src 'self' https://lisheng-rfq.molastria.workers.dev https://challenges.cloudflare.com",
         '<link rel="stylesheet" href="works.css">':'<link rel="stylesheet" href="works.css">\n  <link rel="stylesheet" href="submit.css">',
-        '<!-- ONLINE_INTRO -->':'<p class="live-intro" data-en="Submit online or copy your list to Mr. Fu on WeChat (18200475850). Lists containing WeChat items are sent together via WeChat.">可在线提交，也可复制清单发给付先生（微信 18200475850）。含“微信询价”产品时，请通过微信发送整单。</p>',
+        '<!-- ONLINE_INTRO -->':'<p class="live-intro" data-en="Review your list, then add contact details. Nothing is sent until you confirm. You can also copy your list to WeChat.">核对清单后再填写联系方式，确认提交前不会发送。也可复制清单发微信。</p>',
         '<!-- ONLINE_BUTTON -->':'<button id="continue-submit" type="button" class="primary" aria-haspopup="dialog" disabled><span data-en="Next · Contact details">下一步 · 提交询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>',
         '<!-- ONLINE_CONFIRM -->':read(COMPANY/'submit.html'),
         '<!-- ONLINE_SCRIPT -->':'<script src="submit.js"></script>',

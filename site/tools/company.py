@@ -23,7 +23,9 @@ PHOTOS['canopy'] = 'assets/station/canopy.webp'
 PHOTOS.update({key:f'assets/works/{key}.webp' for key in ('grid','folding','pair','retail','atrium')})
 STOREFRONT = 'assets/works/storefront.webp'
 SHEETS = ('style','station','profile','works','details')
-SCRIPTS = ('portfolio','notes','details','app')
+SCRIPTS = ('products','interface','inquiry','portfolio','notes','details','app')
+PREVIEWS = tuple(f'assets/previews/{name}{suffix}.webp'
+                 for name in PHOTOS for suffix in ('', '-small'))
 
 
 # Public pages cited by the detail sheets. Anything else that looks like a document link is rejected.
@@ -80,8 +82,9 @@ def standalone():
     html = html.replace('"mark.svg"', '"' + data_uri(ROOT / 'mark.svg') + '"')
     html = html.replace('"'+STOREFRONT+'"', '"'+data_uri(ROOT / STOREFRONT)+'"')
     files = {name:data_uri(ROOT / path) for name,path in PHOTOS.items()}
+    html = html.replace('src="'+PHOTOS['3']+'"', 'src="'+files['3']+'"')
     station = (ROOT / 'station.js').read_text('utf-8')
-    shots=re.findall(r"""^\s*\[['"]?(\w+)['"]?,['"][0-9 ]+['"],['"][RD]\d+['"]""", station,re.M)
+    shots=re.findall(r"""\[\s*['"]?(\w+)['"]?,\s*['"][0-9 ]+['"],\s*['"][RD]\d+['"]""", station)
     if sorted(shots)!=sorted(files):
         raise ValueError('Photo inventory does not match station gallery')
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'

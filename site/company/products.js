@@ -1,0 +1,366 @@
+// Keep the array valid JSON. The offline app and search-friendly pages share this catalogue.
+const productData = [
+  {
+    "id": "R1",
+    "group": "rail",
+    "unit": "m",
+    "label": ["不锈钢玻璃栏杆","Glass and stainless steel railings"],
+    "aliases": ["玻璃护栏","玻璃栏板","玻璃围栏","glass railings","glass balustrade","glass guardrail"],
+    "hint": ["总长、栏杆高度、玻璃规格与固定方式","Length, height, glazing specification and fixing method"],
+    "what": ["立柱承受人倚靠时的水平力，玻璃负责围挡，扶手把每一跨连成整体。","Posts take the sideways load when people lean, glass fills the opening and the handrail ties the bays together."],
+    "use": ["站厅分区、楼梯侧边、中庭临空处","Concourse partitions, stair edges and atrium openings"],
+    "tip": ["先数转角和端部，再量直线段。同样的总长，转角越多，立柱和异形玻璃也越多。","Count corners and ends before measuring straight runs. More corners mean more posts and more odd-shaped glass."],
+    "std": ["guard","laminated"]
+  },
+  {
+    "id": "R2",
+    "group": "rail",
+    "unit": "m",
+    "label": ["无障碍与盲文扶手","Accessible and tactile handrails"],
+    "aliases": ["盲文栏杆","无障碍扶手","braille handrail","accessible rail"],
+    "hint": ["管径、长度、转角、盲文内容与图号","Diameter, length, bends, tactile text and drawing number"],
+    "what": ["供行人抓握借力的连续扶手，盲文标牌提示楼层与方向。","A continuous rail people can grip, with tactile signs giving the level and direction."],
+    "use": ["坡道、楼梯两侧、车站出入口通道","Ramps, both sides of stairs and station approaches"],
+    "tip": ["最影响使用的是断点。请标出起止点、转角和两端的水平延伸段。","Gaps matter most to users. Mark where the rail starts, turns, ends and extends level at each end."],
+    "std": ["handrail","ramp"]
+  },
+  {
+    "id": "R3",
+    "group": "desk",
+    "unit": "set",
+    "label": ["智慧客服中心","Station service counter"],
+    "aliases": ["站务服务台","客服台","咨询台","station kiosk","ticket counter"],
+    "hint": ["平面图、台面尺寸、设备接口与安装范围","Layout, counter dimensions, interfaces and installation scope"],
+    "what": ["把台面、玻璃挡板和票务、问讯设备整合在一起的站务岛。","A service island that brings the worktop, glass screens and ticketing equipment together."],
+    "use": ["站厅客服、问讯处、游客中心","Concourse service desks, help points and visitor centres"],
+    "tip": ["先列设备，再定尺寸。屏幕、打印机和读卡器的线缆位置决定开孔和检修门。","List the equipment first. Cable positions for screens, printers and readers decide the cutouts and access panels."],
+    "std": ["desk"]
+  },
+  {
+    "id": "R4",
+    "group": "door",
+    "unit": "set",
+    "label": ["不锈钢门窗及门套","Stainless steel doors, windows and surrounds"],
+    "hint": ["洞口尺寸、饰面、开启方向与五金","Opening dimensions, finish, handing and hardware"],
+    "what": ["门窗连同包住洞口边缘的门套，一起解决开启、耐磨和墙面收口。","Doors and windows with surrounds that protect the opening edges and finish the wall junction."],
+    "use": ["公共卫生间、设备间、站厅通道","Public washrooms, plant rooms and concourse passages"],
+    "tip": ["洞口宽量上中下三处，高量左中右三处，按最小值报，再补一组对角线。","Measure width at three heights and height at three points. Give the smallest figures and both diagonals."],
+    "std": ["door"]
+  },
+  {
+    "id": "R5",
+    "group": "door",
+    "unit": "set",
+    "label": ["出入口金属构件","Entrance metalwork"],
+    "hint": ["节点图、截面、连接方式与饰面","Detail drawing, section, connections and finish"],
+    "what": ["出入口的钢架、包边和收口件，连接主体结构与玻璃、石材或铝板。","Framing, trims and closures that link the main structure with glass, stone or aluminium panels."],
+    "use": ["雨棚、门斗、出入口顶棚与侧墙","Canopies, vestibules and entrance walls"],
+    "tip": ["请附节点图。连接位置和排水方向没有定，构件就很难一次做准。","Attach the connection details. Without fixing points and drainage falls, parts are hard to get right first time."]
+  },
+  {
+    "id": "R6",
+    "group": "barrier",
+    "unit": "set",
+    "label": ["分流隔离栏","Queue barriers"],
+    "hint": ["固定或移动、长度、高度与底座","Fixed or portable, length, height and base type"],
+    "what": ["成组摆放、可以搬动的分流栏杆，靠底座保持稳定。","Movable barriers set out in groups and kept steady by their bases."],
+    "use": ["进出站排队、活动现场、临时封闭","Station queues, events and temporary closures"],
+    "tip": ["说明多久搬一次、存放在哪里。经常搬动时，单件重量和叠放方式比外观更要紧。","Say how often they move and where they are stored. For frequent moves, weight and stacking matter more than looks."]
+  },
+  {
+    "id": "R7",
+    "group": "barrier",
+    "unit": "set",
+    "label": ["伸缩带栏杆","Retractable belt barriers"],
+    "hint": ["立柱数量、带长、颜色与文字","Post count, belt length, colour and lettering"],
+    "what": ["立柱内藏可收回的织带，抽出来扣到下一根就能改变排队路线。","Posts with a retracting belt. Pull it out and clip it to the next post to change the queue route."],
+    "use": ["安检、售票、服务台前的排队区","Security, ticketing and service desk queues"],
+    "tip": ["画出排队路线再数立柱。折返越多，立柱越多，带子则不一定更长。","Sketch the queue before counting posts. Each switchback adds posts, though not always more belt."]
+  },
+  {
+    "id": "R8",
+    "group": "amenity",
+    "unit": "set",
+    "label": ["站台座椅","Platform benches"],
+    "hint": ["长度、座面材质、支座与固定方式","Length, seat material, supports and fixings"],
+    "what": ["供乘客短时休息的公共座椅，重点是耐用、好清洁、固定牢靠。","Public seating for short waits. Durability, easy cleaning and firm fixing come first."],
+    "use": ["站台、站厅、候诊与等候区","Platforms, concourses and waiting areas"],
+    "tip": ["请说明地面做法。锚栓固定在结构层还是只到石材面层，做法完全不同。","Describe the floor build-up. Anchoring into structure is very different from fixing into a stone finish."]
+  },
+  {
+    "id": "R9",
+    "group": "amenity",
+    "unit": "pc",
+    "label": ["单程票回收箱","Ticket return boxes"],
+    "hint": ["尺寸、开口、锁具与标识","Size, opening, lock and signage"],
+    "what": ["回收单程票卡的箱体，投入口小，内部带收集容器和锁。","A box for returned single-journey tickets, with a narrow slot, an inner container and a lock."],
+    "use": ["闸机出口附近、站厅服务区","Near exit gates and concourse service points"],
+    "tip": ["票卡的长宽和厚度决定投入口。寄一张样卡比描述更省事。","Ticket size and thickness set the slot. A sample ticket beats a long description."]
+  },
+  {
+    "id": "R10",
+    "group": "amenity",
+    "unit": "set",
+    "label": ["分类回收箱","Recycling bins"],
+    "hint": ["容量、分类数量、饰面和使用环境","Capacity, compartments, finish and environment"],
+    "what": ["按类别分格的垃圾回收箱，外箱固定，内桶取出清运。","A recycling station with separate compartments and liners that lift out for emptying."],
+    "use": ["站厅、站台、园区与商业公共区","Concourses, platforms, campuses and retail areas"],
+    "tip": ["分类名称和颜色各地不同，请提供当地的标识要求。","Category names and colours vary by city. Send the local signage requirements."]
+  },
+  {
+    "id": "R11",
+    "group": "floor",
+    "unit": "set",
+    "label": ["防汛备品柜","Flood equipment cabinets"],
+    "hint": ["柜体尺寸、存放内容、开启方式与标识","Dimensions, stored items, opening style and signage"],
+    "what": ["集中存放沙袋、挡水板和工具的柜体，汛期要能快速打开。","A cabinet for sandbags, flood panels and tools that must open quickly in an emergency."],
+    "use": ["车站出入口、地下通道口","Station entrances and underpass openings"],
+    "tip": ["先列要放什么、各多重，再定隔板间距和柜底承重。","List what goes inside and what it weighs, then set shelf spacing and base strength."]
+  },
+  {
+    "id": "R12",
+    "group": "floor",
+    "unit": "set",
+    "label": ["地面嵌槽与检修盖板","Floor channels and access covers"],
+    "hint": ["预留尺寸、盖板构造与地面交接图","Recess dimensions, cover build-up and floor detail"],
+    "what": ["地面预留槽、井口的边框与盖板，合上后与地面齐平。","Frames and covers for floor recesses and access pits that finish flush with the floor."],
+    "use": ["检修口、管线井、可拆立柱的地面底座","Access pits, service shafts and sockets for removable posts"],
+    "tip": ["请同时给出完成面标高和石材厚度，差几毫米就会绊脚。","Give the finished floor level and stone thickness. A few millimetres is enough to trip someone."]
+  },
+  {
+    "id": "R13",
+    "group": "rail",
+    "unit": "m",
+    "label": ["不锈钢护栏","Stainless steel guardrails"],
+    "hint": ["总长、高度、立柱间距、材质与固定方式","Length, height, post spacing, grade and fixings"],
+    "what": ["以金属立柱和横杆或竖杆构成的护栏，用在有高差的边缘。","Metal guardrail with posts and horizontal or vertical infill, used wherever there is a drop."],
+    "use": ["阳台、连廊、厂区通道、屋面","Balconies, walkways, plant access routes and roofs"],
+    "tip": ["室外请说明是否靠海、是否撒融雪盐。氯离子多的环境常把 316 与 304 一并比较。","For outdoor work, mention sea air or de-icing salt. Grade 316 is often compared with 304 where chlorides are present."],
+    "std": ["guard"]
+  },
+  {
+    "id": "R14",
+    "group": "rail",
+    "unit": "m",
+    "label": ["不锈钢楼梯扶手","Stainless steel stair handrails"],
+    "hint": ["总长、截面、转角与墙面连接方式","Length, section, returns and wall connections"],
+    "what": ["沿楼梯坡度走的扶手，固定在墙面或栏杆上。","A handrail that follows the stair, fixed to the wall or to a balustrade."],
+    "use": ["疏散楼梯、办公楼梯、住宅公共楼梯","Exit stairs, office stairs and shared residential stairs"],
+    "tip": ["量斜长，不要只量水平投影。墙体是砖、混凝土还是轻钢龙骨，也请写明。","Measure along the slope, not the plan. Note whether the wall is brick, concrete or stud framing."],
+    "std": ["handrail","stairwall"]
+  },
+  {
+    "id": "D1",
+    "group": "door",
+    "unit": "set",
+    "label": ["平开门","Hinged doors"],
+    "hint": ["洞口宽高、单扇或双扇、开启方向与五金","Opening size, leaf count, door swing and hardware"],
+    "what": ["门扇绕侧边铰链转动，构造简单，密封容易做好。","The leaf swings on side hinges. Simple construction that seals well."],
+    "use": ["办公室、设备间、楼梯间","Offices, plant rooms and stairwells"],
+    "tip": ["面向门站立，写清铰链在左还是在右、门推开还是拉开。","Face the door and state whether hinges are on the left or right, and whether it pushes or pulls."],
+    "std": ["door"]
+  },
+  {
+    "id": "D2",
+    "group": "door",
+    "unit": "set",
+    "label": ["地弹门","Floor-spring doors"],
+    "hint": ["洞口宽高、门扇材质与重量、地弹簧要求","Opening size, door material, leaf weight and floor spring"],
+    "what": ["门扇下方的地弹簧埋在地面里，负责承重和自动回位，可以双向开启。","A floor spring set into the slab carries the leaf and returns it to centre, so it can swing both ways."],
+    "use": ["商业入口、写字楼大堂","Shopfronts and office lobbies"],
+    "tip": ["埋地盒需要深度。请先确认楼板厚度和下方有没有管线、地暖。","The floor box needs depth. Check slab thickness and any pipes or floor heating below."],
+    "std": ["door"]
+  },
+  {
+    "id": "D3",
+    "group": "door",
+    "unit": "set",
+    "label": ["感应门","Automatic sensor doors"],
+    "aliases": ["自动门","自动感应门","automatic door","sliding doors"],
+    "hint": ["通行净宽、开启方式、感应范围与电源接口","Clear width, operation, sensor range and power connection"],
+    "what": ["感应到有人靠近后自动平移或平开的门。","A door that slides or swings open when it senses someone approaching."],
+    "use": ["写字楼、医院、商场主入口","Main entrances of offices, hospitals and malls"],
+    "tip": ["通行净宽不等于洞口宽。平移门开启后，活动扇仍占用一部分位置。","Clear width is less than the opening. On a sliding door, the open leaf still takes up space."],
+    "std": ["autodoor"]
+  },
+  {
+    "id": "R15",
+    "group": "door",
+    "unit": "set",
+    "label": ["无障碍卫生间电动门","Powered accessible toilet doors"],
+    "hint": ["门洞、通行净宽、控制方式与现场接口","Opening, clear width, controls and site connections"],
+    "what": ["按钮或感应开启的卫生间门，方便轮椅使用者进出并能从内部上锁。","A push-button or sensor door that lets wheelchair users enter and lock it from inside."],
+    "use": ["车站、商场和办公楼的无障碍卫生间","Accessible washrooms in stations, malls and offices"],
+    "tip": ["除洞口外，还要给出电源位置、按钮高度和断电时的开启要求。","Besides the opening, give the power point, button height and how it should open in a power cut."],
+    "std": ["door"]
+  },
+  {
+    "id": "R16",
+    "group": "door",
+    "unit": "set",
+    "label": ["蜂窝铝板无障碍卫生间门","Accessible toilet doors with honeycomb panels"],
+    "hint": ["洞口、板厚、饰面与启闭要求","Opening, panel thickness, finish and operation"],
+    "what": ["面板中间夹铝蜂窝芯，门扇大而平整，重量比实心板轻。","Two skins over an aluminium honeycomb core, giving a large flat leaf that is lighter than solid plate."],
+    "use": ["无障碍卫生间、宽幅隔断门","Accessible washrooms and wide partition doors"],
+    "tip": ["五金装在哪里请先定好，蜂窝芯需要在对应位置预埋加强件。","Fix the hardware positions early. The core needs reinforcement wherever fittings are mounted."],
+    "std": ["door"]
+  },
+  {
+    "id": "R17",
+    "group": "door",
+    "unit": "set",
+    "label": ["不锈钢逃生门","Stainless steel emergency exit doors"],
+    "hint": ["洞口净尺寸、开启方向、五金配置与设计图号","Opening, door swing, hardware and drawing number"],
+    "what": ["紧急情况下从内侧推开就能通行的门，平时保持关闭。","A door that opens with a push from inside in an emergency and stays shut the rest of the time."],
+    "use": ["车站出入口、公共建筑疏散口","Station entrances and public building exits"],
+    "tip": ["请附疏散设计图号。开启方向、净宽和五金由消防设计决定，不能只看洞口。","Attach the egress drawing number. Swing, clear width and hardware follow the fire design, not just the opening."]
+  },
+  {
+    "id": "R18",
+    "group": "floor",
+    "unit": "set",
+    "label": ["防洪挡板","Flood barriers"],
+    "hint": ["净宽、设计挡水高度、安装基面与存放位置","Clear width, design height, substrate and storage location"],
+    "what": ["汛期插入两侧立槽的挡板，平时收在柜内。","Panels that drop into side channels during high water and are stored in a cabinet otherwise."],
+    "use": ["地铁出入口、地下车库坡道口","Metro entrances and car park ramps"],
+    "tip": ["挡水高度由设计单位给出。请同时说明地面是否平整，底部密封全靠它。","The design height comes from the engineer. Describe how level the floor is, because the bottom seal depends on it."]
+  },
+  {
+    "id": "R19",
+    "group": "floor",
+    "unit": "m",
+    "label": ["不锈钢截水沟","Stainless steel drainage channels"],
+    "hint": ["总长、断面尺寸、开口宽度与地面衔接","Length, section size, slot width and floor junction"],
+    "what": ["嵌在地面的线形排水沟，把水截在门槛或坡脚之前。","A linear floor channel that catches water before it reaches a threshold or the foot of a ramp."],
+    "use": ["出入口门槛外、清洗区、坡道下端","Outside thresholds, wash-down areas and ramp ends"],
+    "tip": ["请标出排水口位置和坡向。沟体可以很漂亮，水没有去处就只是个水槽。","Mark the outlet and the falls. Without somewhere to drain, a fine channel is only a trough."]
+  },
+  {
+    "id": "C1",
+    "group": "custom",
+    "unit": "pc",
+    "label": ["定制不锈钢构件","Custom stainless steel components"],
+    "hint": ["构件用途、图号、材质、尺寸与表面处理","Use, drawing, material, dimensions and finish"],
+    "what": ["图纸上没有现成名称的不锈钢件，按用途、受力和安装方式单独做。","Stainless steel parts with no standard name, made to suit their use, load and fixing."],
+    "use": ["设备支架、包边、异形收口","Equipment brackets, trims and special closures"],
+    "tip": ["拍一张安装位置的照片，再放一把尺子进画面，沟通会快很多。","Photograph the location with a ruler in frame. It saves several rounds of questions."]
+  },
+  {
+    "id": "D4",
+    "group": "door",
+    "unit": "set",
+    "label": ["折叠玻璃门","Folding glass doors"],
+    "hint": ["净开口、折叠方向、门扇数量与轨道位置","Clear opening, folding direction, panel count and track position"],
+    "what": ["多扇玻璃门沿轨道折叠收到一侧，打开后几乎没有遮挡。","Glass panels that fold along a track to one side and leave the opening almost clear."],
+    "use": ["餐饮外摆、展厅、会议室隔断","Cafe fronts, showrooms and meeting room partitions"],
+    "tip": ["请留出收拢后门扇堆叠的位置，并说明轨道装在上方还是地面。","Allow room for the folded stack and say whether the track hangs above or sits in the floor."]
+  },
+  {
+    "id": "D5",
+    "group": "door",
+    "unit": "set",
+    "label": ["金属框玻璃门组","Metal-framed glass doors"],
+    "hint": ["门扇分格、开启形式、玻璃与框料规格","Door divisions, opening type, glazing and frame material"],
+    "what": ["金属框分格的玻璃门组，常与固定玻璃和上亮组合。","Glazed doors in a metal frame, often combined with fixed panels and a transom."],
+    "use": ["商铺、办公入口、室内隔断","Shops, office entrances and interior partitions"],
+    "tip": ["一张带分格线的立面草图，比长宽两个数字更有用。手画的也行。","An elevation sketch with the division lines is worth more than two dimensions. Hand-drawn is fine."],
+    "std": ["door","laminated"]
+  },
+  {
+    "id": "C2",
+    "group": "custom",
+    "unit": "pc",
+    "label": ["钣金加工件","Formed sheet metal"],
+    "hint": ["展开图、材质、板厚、孔位与折弯尺寸","Flat pattern, grade, thickness, holes and bends"],
+    "what": ["钢板或铝板经切割、冲孔、折弯后的零件。","Steel or aluminium sheet that is cut, punched and bent into parts."],
+    "use": ["机箱、支架、装饰盖板","Enclosures, brackets and decorative covers"],
+    "tip": ["折弯会占用尺寸。请写清标注的是内尺寸还是外尺寸。","Bends use up material. State whether dimensions are inside or outside."]
+  },
+  {
+    "id": "C3",
+    "group": "custom",
+    "unit": "set",
+    "label": ["定制展柜","Custom display cabinets"],
+    "hint": ["陈列物品、外形尺寸、材质、灯光与安装条件","Display items, overall size, materials, lighting and installation"],
+    "what": ["按陈列物品和现场尺寸做的展示柜，可带灯光、锁具和玻璃罩。","Display cabinets built around the items and the space, with lighting, locks and glass covers as needed."],
+    "use": ["商场专柜、展厅、企业陈列","Retail counters, showrooms and company displays"],
+    "tip": ["先说展品多大、多重、看几面，柜子的尺寸自然就出来了。","Start with the size, weight and viewing sides of the exhibits. The cabinet size follows."]
+  },
+  {
+    "id": "M1",
+    "group": "steel",
+    "unit": "t",
+    "label": ["热镀锌钢板加工件","Hot-dip galvanized plates"],
+    "hint": ["板厚、孔位、折弯和热浸锌要求","Plate thickness, holes, bends and galvanizing requirements"],
+    "what": ["切割、开孔、折弯后再整体浸入熔融锌液，切口和孔壁也能镀上锌。","Plate that is cut, drilled and bent first, then dipped in molten zinc so edges and holes are coated too."],
+    "use": ["幕墙埋件、连接板、支座","Embedded plates, connection plates and brackets for façades"],
+    "tip": ["孔位请在镀锌前定准。镀后再开孔，切口就没有锌层保护。","Fix hole positions before galvanizing. Drilling afterwards leaves bare steel."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M2",
+    "group": "steel",
+    "unit": "t",
+    "label": ["钢矩管","Rectangular steel tubes"],
+    "hint": ["截面尺寸、壁厚、钢级和表面处理","Section size, wall thickness, steel grade and finish"],
+    "what": ["截面为矩形或方形的空心钢管，抗弯抗扭都比较省料。","Hollow steel tube with a rectangular or square section that resists bending and twisting efficiently."],
+    "use": ["幕墙龙骨、雨棚骨架、支撑框","Façade framing, canopy frames and supports"],
+    "tip": ["按截面、壁厚和总长先估一下总重，运输和吊装方案可以早些定。","Work out the weight from section, wall and length early, so freight and lifting can be planned."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M3",
+    "group": "aluminium",
+    "unit": "t",
+    "label": ["建筑铝型材","Architectural aluminium extrusions"],
+    "hint": ["断面图号、合金牌号、T5 或 T6 状态和表面处理","Section drawing, alloy, T5 or T6 temper and finish"],
+    "what": ["铝棒加热后从模具挤出的长条，断面可以带槽口、空腔和卡扣。","Long lengths pushed through a die from heated billet, with grooves, chambers and clips in one section."],
+    "use": ["门窗框、幕墙立柱与横梁","Window frames, mullions and transoms"],
+    "tip": ["T5 为热加工冷却后人工时效，T6 为固溶处理后人工时效。两者力学性能不同，询价时不要省略。","T5 is cooled from extrusion then aged. T6 is solution treated then aged. Their strengths differ, so always state the temper."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M5",
+    "group": "aluminium",
+    "unit": "m²",
+    "label": ["铝单板","Solid aluminium panels"],
+    "hint": ["板厚、折边尺寸、饰面颜色和连接方式","Thickness, returns, colour, finish and fixing method"],
+    "what": ["实心铝板折边、焊角、加筋后喷涂的面板，和两层铝皮夹芯的复合板不是一种材料。","Solid aluminium sheet, folded, reinforced and coated. It is not the same as composite panel with a core."],
+    "use": ["幕墙层间、雨棚、包柱","Spandrels, canopies and column cladding"],
+    "tip": ["颜色请给色卡编号，同时写明面板大小和背后加强筋的要求。","Give a colour reference, the panel sizes and the stiffener requirements."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M4",
+    "group": "glass",
+    "unit": "m²",
+    "label": ["钢化玻璃与钢化夹胶玻璃","Tempered and laminated glass"],
+    "hint": ["各片厚度、夹层构造、尺寸、磨边和开孔","Lite thickness, interlayer, dimensions, edgework and holes"],
+    "what": ["钢化玻璃强度较高，碎后成小颗粒。夹胶玻璃碎后由胶片粘住，不易整片坠落。","Tempered glass is stronger and breaks into small pieces. Laminated glass holds its fragments on the interlayer."],
+    "use": ["幕墙、栏板、采光顶、玻璃门","Curtain walls, balustrades, skylights and glass doors"],
+    "tip": ["钢化以后不能再切割和钻孔，尺寸、孔位、缺口须一次定准。","Tempered glass cannot be cut or drilled afterwards. Settle sizes, holes and notches first."],
+    "std": ["laminated","tender"]
+  },
+  {
+    "id": "M6",
+    "group": "openings",
+    "unit": "m²",
+    "label": ["铝合金地弹门","Aluminium floor-spring doors"],
+    "hint": ["洞口尺寸、门扇重量、地弹簧和五金配置","Opening size, leaf weight, floor spring and hardware"],
+    "what": ["铝合金框玻璃门配地弹簧，常作为幕墙底层的主入口。","An aluminium-framed glass door on floor springs, often the main entrance in a curtain wall."],
+    "use": ["办公楼与商业建筑首层入口","Ground-floor entrances of offices and shops"],
+    "tip": ["门扇重量决定地弹簧型号，请把门扇尺寸和玻璃厚度一起报。","Leaf weight decides the floor spring, so give leaf size and glass thickness together."],
+    "std": ["door","tender"]
+  },
+  {
+    "id": "M7",
+    "group": "openings",
+    "unit": "m²",
+    "label": ["成品铝合金气窗与门窗","Aluminium vents, windows and doors"],
+    "hint": ["窗型、净尺寸、开启方式、框料和安装范围","Type, clear dimensions, operation, framing and installation scope"],
+    "what": ["在工厂装好框、扇、玻璃和五金的整樘窗或门，气窗是其中可开启的小扇。","Complete units with frame, sash, glass and hardware fitted in the factory. Vents are the small opening sashes."],
+    "use": ["幕墙开启扇、独立门窗洞口","Opening lights in façades and separate wall openings"],
+    "tip": ["按窗型编号列数量，注明内开、外开、上悬还是下悬。","List quantities by window type and state inward, outward, top-hung or bottom-hung."],
+    "std": ["tender"]
+  }
+];

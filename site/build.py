@@ -45,9 +45,12 @@ def save(out, directory):
 if __name__=='__main__':
     parser=ArgumentParser(description=__doc__)
     parser.add_argument('--out',type=Path,required=True)
-    parser.add_argument('--edition',choices=['public','private','company','checkout'],required=True)
+    parser.add_argument('--edition',choices=['production','public','private','company','checkout'],required=True)
     args=parser.parse_args()
-    if args.edition=='public':
+    if args.edition=='production':
+        from tools.production import production_site
+        files=production_site(shared())
+    elif args.edition=='public':
         from tools.overview import public_site
         files=public_site(shared())
     elif args.edition=='company':

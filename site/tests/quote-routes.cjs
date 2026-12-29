@@ -3,9 +3,9 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
-const [folder,channel='msedge',output]=process.argv.slice(2);
+const [folder,channel='chrome',output]=process.argv.slice(2);
 const live=folder==='--live';
-const url='https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/';
+const url='https://www.cdlishengmetal.com/company/';
 const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
 const ids=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+(i+1));
 const online=new Set([...ids('R',12),...ids('M',7)]);

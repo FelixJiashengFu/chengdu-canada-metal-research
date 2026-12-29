@@ -5,26 +5,34 @@
   </div>
   <form id="checkout-form" autocomplete="on">
     <div class="dialog-body">
-      <details class="request-summary"><summary id="summary-title"></summary><div id="summary-items"></div></details>
+      <details class="request-summary"><summary id="summary-title">询价摘要</summary><div id="summary-items"></div></details>
       <div class="buyer">
-        <label class="buyer-name"><span data-en="Your name">联系人称呼</span><input id="buyer-name" name="name" required maxlength="60" autocomplete="name" placeholder="请填写称呼" data-ph="How should we address you?"></label>
+        <div class="buyer-name"><label for="buyer-name" data-en="Your name (required)">联系人称呼（必填）</label>
+          <input type="text" id="buyer-name" name="name" required maxlength="60" autocomplete="name" placeholder="请填写称呼" data-ph="Your name" aria-describedby="buyer-name-error">
+          <p class="field-error" id="buyer-name-error" hidden></p>
+        </div>
         <label><span data-en="Reply by">联系渠道</span><select id="buyer-method">
           <option value="phone" data-en="Phone">电话</option>
           <option value="wechat" data-en="WeChat">微信</option>
           <option value="email" data-en="Email">邮箱</option>
         </select></label>
-        <label><span id="contact-label">回电号码</span><input id="buyer-contact" name="contact" type="tel" required maxlength="160" autocomplete="tel"></label>
+        <div><label for="buyer-contact"><span id="contact-label">回电号码</span><span data-en=" (required)">（必填）</span></label>
+          <input id="buyer-contact" name="contact" type="tel" required maxlength="160" autocomplete="tel" aria-describedby="buyer-contact-error">
+          <p class="field-error" id="buyer-contact-error" hidden></p>
+        </div>
       </div>
       <input id="unfilled" name="website" tabindex="-1" type="text" aria-hidden="true" autocomplete="off" hidden>
       <div class="policy">
-        <label><input id="consent" required type="checkbox"><span data-en="I agree that Lisheng may use this contact information and request to prepare a quotation and follow up with me.">我同意立圣使用本次提供的联系方式和询价内容，为我报价并联系我。</span></label>
-        <p data-en="Requests are stored in an encrypted Cloudflare database outside mainland China for 90 days. The WeChat alert only includes a reference, item count and sign-in link. Do not include confidential drawings, payment details or ID numbers.">询价信息加密存放于中国大陆境外的 Cloudflare 数据库，保留 90 天。微信只提醒单号、条目数和后台入口。请勿填写证件号、付款信息或保密图纸。</p>
+        <label><input id="consent" required type="checkbox" aria-describedby="retention consent-error"><span data-en="I agree that Lisheng may use this contact information and request to prepare a quotation and follow up with me.">我同意立圣使用本次提供的联系方式和询价内容，为我报价并联系我。</span></label>
+        <p class="field-error" id="consent-error" hidden></p>
+        <p id="retention" data-en="Requests are stored in an encrypted Cloudflare database outside mainland China for 90 days. The WeChat alert only includes a reference, item count and sign-in link. Do not include confidential drawings, payment details or ID numbers.">询价信息加密存放于中国大陆境外的 Cloudflare 数据库，保留 90 天。微信只提醒单号、条目数和后台入口。请勿填写证件号、付款信息或保密图纸。</p>
       </div>
       <div class="verify-row">
         <div id="challenge"></div>
         <p id="challenge-note" role="status"></p><button type="button" class="retry-check" id="reload-check" data-en="Retry verification" hidden>重新验证</button>
+        <button type="button" class="link" id="manual-review" aria-haspopup="dialog" data-en="Review list for WeChat instead" hidden>改用微信核对清单</button>
       </div>
-      <p class="submission-error" id="submission-error" role="alert" hidden></p>
+      <p class="submission-error" id="submission-error" role="alert" tabindex="-1" hidden></p>
       <p class="manual-option"><span data-en="Need another way to send? WeChat">也可直接联系付先生，微信</span> 18200475850<br><span data-en="China">中国</span> <a href="tel:+8618200475850">+86 182 0047 5850</a>　<span data-en="North America">北美</span> <a href="tel:+14164573476">+1 416 457 3476</a></p>
     </div>
     <div class="dialog-foot">
