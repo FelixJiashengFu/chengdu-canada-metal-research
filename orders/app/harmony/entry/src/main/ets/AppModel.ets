@@ -297,8 +297,11 @@ export class AppModel {
         this.office.back();
         return true;
       }
-      this.tab = limited ? Tab.ME : Tab.OFFICE;
-      return limited;
+      if (!limited) {
+        return false;
+      }
+      this.tab = Tab.ME;
+      return true;
     }
     const first = limited ? Tab.CLOCK : Tab.OFFICE;
     if (this.tab === first) {
