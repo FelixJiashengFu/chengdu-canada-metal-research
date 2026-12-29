@@ -143,10 +143,14 @@ export async function listDeals(env,who,body){
   if(body.mine===true){add('assignee=?',who.id);}
   if(byDate){add("due IS NOT NULL AND due<=? AND stage NOT IN ('done','lost')",today());}
   if(body.owing===true){add("COALESCE((SELECT total FROM quote WHERE deal=deal.id AND state='accepted'),0)>(SELECT "+net+" FROM payment WHERE deal=deal.id AND voided IS NULL)");}
-  const code=/^[a-z0-9]{2,16}$/.test(plain(query))?plain(query):'';
+  const normalized=plain(query),code=/^[a-z0-9]{2,16}$/.test(normalized)?normalized:'';
+  // A short numeric lookup is a serial suffix. Keep the date separator so
+  // YW261230-010 cannot match "001"; six digits still allow a YYMMDD lookup.
+  const suffix=/^\d{2,5}$/.test(code);
   if(query){
     const matches=(await Promise.all([lookup(env,'deal','deal.id',query),lookup(env,'customer','deal.customer',query)])).filter(Boolean);
-    if(code){matches.push(["replace(number,'-','') LIKE ?",'%'+code+'%']);}
+    if(suffix){matches.push(['number LIKE ?','%'+code]);}
+    else if(code){matches.push(["replace(number,'-','') LIKE ?",'%'+code+'%']);}
     if(!matches.length){return json({deals:[],next:null});}
     add('('+matches.map(m=>m[0]).join(' OR ')+')',...matches.flatMap(m=>m.slice(1)));
   }
@@ -158,7 +162,8 @@ export async function listDeals(env,who,body){
     ' FROM deal JOIN customer ON customer.id=deal.customer'+(clauses.length?' WHERE '+clauses.join(' AND '):'')+' ORDER BY '+(byDate?'due,deal.id':'deal.id DESC')+' LIMIT 21',...args).all()).results;
   const list=await Promise.all(rows.slice(0,20).map(async({details,person,...row})=>{
     const [d,c]=await Promise.all([openOr(env,label(row.id),details,erased),openSealed(env,'customer:'+row.customer,person)]);
-    const found=!query||(code&&plain(row.number).includes(code))||dealMatches(query,d)||customerMatches(query,c);
+    const byNumber=code&&(suffix?row.number.endsWith(code):plain(row.number).includes(code));
+    const found=!query||byNumber||dealMatches(query,d)||customerMatches(query,c);
     return found?[{...row,title:d.title,location:d.location,items:d.rows.length,name:d.person?.name||c.name,company:c.company}]:[];
   }));
   // The cursor is the last row that was read, also when the closer check left it out.

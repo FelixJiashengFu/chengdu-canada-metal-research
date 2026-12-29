@@ -390,6 +390,24 @@ await test('A sent quotation keeps its customer and project, and notes never und
   equal(view.deal.due,day(30));deepEqual(view.events[0].body,{note:'只写一句'});
 });
 
+await test('Short deal numbers match the serial suffix, never digits joined across the date separator',async t=>{
+  const {api,db}=await opened(t);
+  // Keep the 30th deterministic even on days when stripping "-" happens to work.
+  const first=await newDeal(api,'甲','13912345678','展厅栏杆');
+  const second=await newDeal(api,'乙','13987654321','入口玻璃');
+  const serial='YW261230-001',other='YW261230-010';
+  for(const [old,number] of [[first,serial],[second,other]]){
+    await db.prepare('UPDATE deal SET number=? WHERE number=?').bind(number,old).run();
+  }
+  const find=async q=>sorted((await api('deals',{q})).deals.map(row=>row.number));
+  for(const q of ['001','01','００１',serial,'yw261230001','261230001','5678','展厅']){
+    deepEqual(await find(q),[serial],q);
+  }
+  for(const q of ['010','10','4321','入口']){deepEqual(await find(q),[other],q);}
+  deepEqual(await find('261230'),[serial,other]);
+  deepEqual(await find('1230'),[]);
+});
+
 await test('Long lists: every due job and every match can be reached',async t=>{
   const {api}=await opened(t);
   const {number:first}=await api('deal-new',{requestId:id(),source:'phone',newCustomer:person(),details:job('项目零'),due:day(-1)});
