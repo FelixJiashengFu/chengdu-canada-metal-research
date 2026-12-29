@@ -21,14 +21,25 @@ function to64(bytes) {
   for(let i=0;i<bytes.length;i+=4096){data+=String.fromCharCode(...bytes.subarray(i,i+4096));}
   return btoa(data);
 }
-const from64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+export const from64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 
 export async function tag(env, purpose, value) {
-  const key=await crypto.subtle.importKey('raw',from64(env.RATE_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  return hex(await crypto.subtle.sign('HMAC',key,encoder.encode(purpose+'\0'+value)));
+  return hex(await crypto.subtle.sign('HMAC',await macKey(env),encoder.encode(purpose+'\0'+value)));
 }
-async function dataKey(env) {
-  return crypto.subtle.importKey('raw',from64(env.DATA_KEY),'AES-GCM',false,['encrypt','decrypt']);
+// Lists open many records in one request. Import each secret once per isolate.
+const imported=new Map();
+function dataKey(env) {
+  if(!imported.has(env.DATA_KEY)){
+    imported.set(env.DATA_KEY,crypto.subtle.importKey('raw',from64(env.DATA_KEY),'AES-GCM',false,['encrypt','decrypt']));
+  }
+  return imported.get(env.DATA_KEY);
+}
+function macKey(env) {
+  const label='mac:'+env.RATE_KEY;
+  if(!imported.has(label)){
+    imported.set(label,crypto.subtle.importKey('raw',from64(env.RATE_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']));
+  }
+  return imported.get(label);
 }
 export async function seal(env, label, value) {
   const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -42,6 +53,9 @@ export async function openSealed(env,label,value) {
     await dataKey(env),from64(body));
   return JSON.parse(decoder.decode(plain));
 }
+
+/** Erased records keep a dash in place of their sealed text. */
+export const openOr=(env,label,value,blank)=>value==='-'?blank:openSealed(env,label,value);
 
 export async function readJSON(request,max=8192) {
   if (!request.body || !/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||'')){fail(415,'json_required');}
@@ -75,6 +89,52 @@ export async function quota(env,category,identifier,period,limit){
     label,(bucket+1)*period,limit).first();
   if(!saved){fail(429,'too_many');}
 }
+/** Trim and check one text field. Control characters are refused, line breaks only where allowed. */
+export function text(raw,limit,mandatory=false,multiline=false){
+  if(typeof raw!=='string'){fail(400,'invalid_fields');}
+  const value=raw.trim();
+  if((mandatory&&!value)||value.length>limit){fail(400,'invalid_fields');}
+  for(const character of value){
+    const code=character.charCodeAt(0);
+    if(code===127||(code<32&&code!==9&&!(multiline&&(code===10||code===13)))){fail(400,'invalid_fields');}
+  }
+  return value;
+}
+export function day(raw,mandatory=false){
+  const value=text(raw,10,mandatory);
+  if(value){
+    const date=new Date(value);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value){fail(400,'date');}
+  }
+  return value;
+}
+export const contactFormats={
+  phone:value=>/^[+\d][\d(). -]{5,28}$/.test(value)&&value.replaceAll(/\D/g,'').length>=7,
+  email:value=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value),
+  wechat:value=>/^[+a-zA-Z0-9][\w-]{4,49}$/.test(value)
+};
+// The business day follows Chengdu, wherever the person or the server is.
+export const BEIJING=28_800;
+export const today=(stamp=now())=>new Date((stamp+BEIJING)*1000).toISOString().slice(0,10);
+export const whole=(value,reason='invalid_fields')=>Number.isSafeInteger(value)&&value>0?value:fail(400,reason);
+export const audit=(env,who,action,target=null)=>
+  sql(env.DB,'INSERT INTO audit(at,member,action,target) VALUES(?,?,?,?)',now(),who.id,action,target===null?null:String(target));
+/** Row numbers come from counters that only go up, so the number of a deleted record is never used again. */
+export async function claim(env,...labels){
+  const rows=await env.DB.batch(labels.map(label=>sql(env.DB,
+    'INSERT INTO counter(label,value) VALUES(?,1) ON CONFLICT(label) DO UPDATE SET value=value+1 RETURNING value',label)));
+  return rows.map(row=>row.results[0].value);
+}
+/** The browser makes one key per form, so a repeated request after a lost reply is recognised. */
+export function requestKey(raw){
+  const key=String(raw||'');
+  if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key)){fail(400,'invalid_fields');}
+  return key;
+}
+export const repeated=error=>/UNIQUE/i.test(String(error?.message));
+/** A condition shared by every statement of a batch, followed by its values. The statement that
+    changes the condition runs last, so the batch applies completely or not at all. */
+export const always=['1'];
 export const remoteIP=req=>req.headers.get('cf-connecting-ip')||'local';
 
 export async function boundedResponse(response){

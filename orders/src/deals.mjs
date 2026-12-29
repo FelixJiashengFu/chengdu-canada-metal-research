@@ -1,0 +1,246 @@
+import {always,claim,day,fail,json,now,openOr,openSealed,repeated,requestKey,seal,sql,text,today,whole} from './common.mjs';
+import {contactList,customerExists,customerFields,customerMatches,joinCustomer,newCustomer,openCustomer,recognise} from './customers.mjs';
+import {ownerOnly} from './identity.mjs';
+import {decimal} from './money.mjs';
+import {products,units} from './products.mjs';
+import {agrees,index,lookup,plain} from './search.mjs';
+
+const label=id=>'deal:'+id;
+const working=new Set(['preparing','making','shipping','installing','done']);
+const stages=new Set(['following','quoted',...working,'lost']);
+const sources=new Set(['web','wechat','phone','visit','referral','other']);
+const erased={title:'资料已删除',location:'',delivery:'',notes:'',rows:[],person:null};
+const numberFormat=/^YW\d{6}-\d{3,}$/;
+
+export function lineFields(row,priced=false){
+  if(!row||typeof row!=='object'){fail(400,'items');}
+  const id=text(row.id??'',3),unit=text(row.unit,3,true),quantity=text(row.quantity??'',20);
+  if((id&&!Object.hasOwn(products,id))||!Object.hasOwn(units,unit)){fail(400,'items');}
+  const name=text(row.name??'',80,!id);
+  if((quantity||priced)&&!(decimal(quantity,6)>0n)){fail(400,'quantity');}
+  return {id,name,spec:text(row.spec??'',300),quantity,unit};
+}
+/** Who this job is with, when it is someone other than the main contact in the customer record. */
+function personField(raw){
+  if(raw===undefined||raw===null){return null;}
+  const [contact]=raw.value?contactList([raw]):[{method:'phone',value:''}];
+  return {name:text(raw.name,60,true),...contact};
+}
+function dealFields(data){
+  if(!data||typeof data!=='object'||!Array.isArray(data.rows)||data.rows.length>100){fail(400,'items');}
+  return {title:text(data.title??'',100),location:text(data.location??'',130),delivery:day(data.delivery??''),
+    notes:text(data.notes??'',2000,false,true),rows:data.rows.map(row=>lineFields(row)),person:personField(data.person)};
+}
+/** The name and address block of a quotation. */
+export const addressee=(customer,job)=>({name:job.person?.name||customer.name,company:customer.company,
+  contacts:job.person?.value?[{method:job.person.method,value:job.person.value}]:customer.contacts,title:job.title,location:job.location});
+const dealIndex=(env,id,d,guard)=>index(env,'deal',id,[d.title,d.location,d.person?.name],d.person?.value?[d.person]:[],guard);
+const dealMatches=(query,d)=>agrees(query,[d.title,d.location,d.person?.name],d.person?.value?[d.person]:[]);
+
+/** Events are only ever appended. */
+export async function addEvent(env,deal,who,kind,body,[when,...args]=always,key=null){
+  return sql(env.DB,'INSERT INTO event(deal,member,at,kind,body,request_key) SELECT ?,?,?,?,?,? WHERE '+when,deal,who.id,now(),kind,await seal(env,'event:'+deal,body),key,...args);
+}
+/** After a customer asked for removal, nothing new is written into the jobs kept for the accounts. */
+export const stillKnown=deal=>{if(deal.details==='-'){fail(409,'already_erased');}return deal;};
+export async function findDeal(env,number){
+  if(!numberFormat.test(String(number||''))){fail(400,'reference');}
+  const row=await sql(env.DB,'SELECT * FROM deal WHERE number=?',number).first();
+  if(!row){fail(404,'missing');}
+  return row;
+}
+/** Keep the state shown in the enquiry inbox in step while the original enquiry still exists. */
+export const syncInquiry=(env,reference,stage,[when,...args]=always)=>sql(env.DB,'UPDATE rfq SET state=? WHERE reference=? AND '+when,
+  stage==='done'||stage==='lost'?'closed':stage==='following'?'following':'quoted',reference||'',...args);
+
+async function activeMember(env,id){
+  if(id===null||id===undefined||id===''){return null;}
+  const row=await sql(env.DB,'SELECT id FROM member WHERE id=? AND active=1',Number(id)).first();
+  if(!row){fail(400,'member');}
+  return row.id;
+}
+/** The job, its index, its first event and a new customer are stored together. */
+async function insertDeal(env,who,{customer,steps=[],inquiry=null,key=null,source,details,assignee,due}){
+  const prefix='YW'+today().slice(2).replaceAll('-',''),[id,count]=await claim(env,'deal',prefix),number=prefix+'-'+String(count).padStart(3,'0');
+  await env.DB.batch([...steps,
+    sql(env.DB,"INSERT INTO deal(id,number,request_key,customer,inquiry,source,stage,assignee,due,details,created,updated) VALUES(?,?,?,?,?,?,'following',?,?,?,?,?)",
+      id,number,key,customer,inquiry,source,assignee,due||null,await seal(env,label(id),details),now(),now()),
+    ...await dealIndex(env,id,details),
+    await addEvent(env,id,who,'stage',{to:'following',from:inquiry?'inquiry':source}),
+    syncInquiry(env,inquiry,'following')
+  ]);
+  return number;
+}
+/** Turn a website enquiry into a tracked job, joining a returning customer when a contact matches. */
+export async function convert(env,who,body){
+  const reference=String(body.reference||'');
+  if(!/^LS-\d{6}-[0-9A-F]{10}$/.test(reference)){fail(400,'reference');}
+  const row=await sql(env.DB,'SELECT details,consent_version FROM rfq WHERE reference=? AND test=0',reference).first();
+  if(!row){fail(404,'missing');}
+  // The first consent text promised removal after 90 days, so keeping more needs the customer's agreement.
+  if(row.consent_version==='rfq-1'&&body.agreed!==true){fail(409,'consent_needed');}
+  const existing=async()=>{
+    const job=await sql(env.DB,'SELECT number FROM deal WHERE inquiry=?',reference).first();
+    return job&&json({error:'already_converted',number:job.number},409);
+  };
+  const before=await existing();
+  if(before){return before;}
+  const d=await openSealed(env,'order:'+reference,row.details),contacts=[{method:d.method,value:d.contact}];
+  const fields={name:d.name,company:'',contacts,address:'',notes:'',language:d.language},match=await recognise(env,contacts);
+  const customer=match===null?await newCustomer(env,fields):await joinCustomer(env,match,fields);
+  try{
+    const number=await insertDeal(env,who,{customer:customer.id,steps:customer.steps,inquiry:reference,source:'web',assignee:who.id,due:today(),
+      details:{title:d.project,location:d.location,delivery:d.delivery,notes:d.notes,rows:d.rows.map(r=>({...r,name:''})),person:customer.person||null}});
+    return json({ok:true,number,returning:match!==null},201);
+  }catch(error){
+    const other=repeated(error)&&await existing();
+    if(other){return other;}
+    throw error;
+  }
+}
+export async function createDeal(env,who,body){
+  const key=requestKey(body.requestId);
+  if(!sources.has(body.source)){fail(400,'invalid_fields');}
+  const details=dealFields(body.details),due=day(body.due??''),assignee=await activeMember(env,body.assignee===undefined?who.id:body.assignee);
+  const fields=body.customer&&!body.newCustomer?null:customerFields(body.newCustomer);
+  const existing=()=>sql(env.DB,'SELECT number FROM deal WHERE request_key=?',key).first();
+  const before=await existing();
+  if(before){return json({ok:true,number:before.number,repeated:true});}
+  let customer;
+  if(body.customer){
+    const id=whole(body.customer);
+    if(fields){customer=await joinCustomer(env,id,fields);}
+    else if((await openCustomer(env,id)).erased){fail(404,'missing');}
+    else{customer={id,steps:[]};}
+  }else{
+    const match=body.separate===true?null:await recognise(env,fields.contacts);
+    if(match){return customerExists(env,match);}
+    customer=await newCustomer(env,fields);
+  }
+  try{
+    return json({ok:true,number:await insertDeal(env,who,{customer:customer.id,steps:customer.steps,key,source:body.source,
+      details:{...details,person:customer.person||details.person},due,assignee})},201);
+  }catch(error){
+    const other=repeated(error)&&await existing();
+    if(other){return json({ok:true,number:other.number,repeated:true});}
+    throw error;
+  }
+}
+/** Money received less money returned. Payments that were crossed out do not count. */
+export const net="COALESCE(SUM(CASE payment.kind WHEN 'in' THEN payment.amount ELSE -payment.amount END),0)";
+const amounts="(SELECT total FROM quote WHERE deal=deal.id AND state='accepted') AS total,"+
+  "(SELECT currency FROM quote WHERE deal=deal.id AND state='accepted') AS currency,"+
+  "(SELECT total FROM quote WHERE deal=deal.id AND state='sent' ORDER BY revision DESC LIMIT 1) AS offered,"+
+  "(SELECT currency FROM quote WHERE deal=deal.id AND state='sent' ORDER BY revision DESC LIMIT 1) AS offer_currency,"+
+  "(SELECT "+net+" FROM payment WHERE deal=deal.id AND voided IS NULL) AS paid";
+export async function listDeals(env,who,body){
+  const clauses=[],args=[],query=text(body.q??'',60),byDate=body.due===true;
+  const add=(clause,...values)=>{clauses.push(clause);args.push(...values);};
+  if(stages.has(body.stage)){add('stage=?',body.stage);}
+  else if(body.stage==='open'){add("stage NOT IN ('done','lost')");}
+  else if(body.stage==='working'){add("stage IN ('preparing','making','shipping','installing')");}
+  if(body.mine===true){add('assignee=?',who.id);}
+  if(byDate){add("due IS NOT NULL AND due<=? AND stage NOT IN ('done','lost')",today());}
+  if(body.owing===true){add("COALESCE((SELECT total FROM quote WHERE deal=deal.id AND state='accepted'),0)>(SELECT "+net+" FROM payment WHERE deal=deal.id AND voided IS NULL)");}
+  const code=/^[a-z0-9]{2,16}$/.test(plain(query))?plain(query):'';
+  if(query){
+    const matches=(await Promise.all([lookup(env,'deal','deal.id',query),lookup(env,'customer','deal.customer',query)])).filter(Boolean);
+    if(code){matches.push(["replace(number,'-','') LIKE ?",'%'+code+'%']);}
+    if(!matches.length){return json({deals:[],next:null});}
+    add('('+matches.map(m=>m[0]).join(' OR ')+')',...matches.flatMap(m=>m.slice(1)));
+  }
+  if(body.before){
+    if(byDate){const due=day(body.before.due,true);add('(due>? OR (due=? AND deal.id>?))',due,due,whole(body.before.id));}
+    else{add('deal.id<?',whole(body.before));}
+  }
+  const rows=(await sql(env.DB,'SELECT deal.id,number,deal.customer,stage,assignee,due,deal.created,deal.details,customer.details AS person,'+amounts+
+    ' FROM deal JOIN customer ON customer.id=deal.customer'+(clauses.length?' WHERE '+clauses.join(' AND '):'')+' ORDER BY '+(byDate?'due,deal.id':'deal.id DESC')+' LIMIT 21',...args).all()).results;
+  const list=await Promise.all(rows.slice(0,20).map(async({details,person,...row})=>{
+    const [d,c]=await Promise.all([openOr(env,label(row.id),details,erased),openSealed(env,'customer:'+row.customer,person)]);
+    const found=!query||(code&&plain(row.number).includes(code))||dealMatches(query,d)||customerMatches(query,c);
+    return found?[{...row,title:d.title,location:d.location,items:d.rows.length,name:d.person?.name||c.name,company:c.company}]:[];
+  }));
+  // The cursor is the last row that was read, also when the closer check left it out.
+  const last=rows.length>20?rows[19]:null;
+  return json({deals:list.flat(),next:last&&(byDate?{due:last.due,id:last.id}:last.id)});
+}
+export async function dealView(env,body){
+  const row=await findDeal(env,body.number);
+  const [details,customer,events,quotes,payments]=await Promise.all([
+    openOr(env,label(row.id),row.details,erased),openCustomer(env,row.customer),
+    sql(env.DB,'SELECT event.id,at,kind,body,member.name AS by FROM event LEFT JOIN member ON member.id=event.member WHERE deal=? ORDER BY event.id DESC LIMIT 100',row.id).all(),
+    sql(env.DB,'SELECT id,number,revision,state,currency,total,valid_until,updated,sent,decided,version FROM quote WHERE deal=? ORDER BY revision DESC',row.id).all(),
+    sql(env.DB,'SELECT payment.id,kind,amount,currency,paid_on,details,payment.created,voided,member.name AS by FROM payment LEFT JOIN member ON member.id=payment.member WHERE deal=? ORDER BY paid_on DESC,payment.id DESC',row.id).all()
+  ]);
+  const {request_key:_key,...deal}=row;
+  return json({deal:{...deal,details},customer,to:addressee(customer.details,details),quotes:quotes.results,
+    events:await Promise.all(events.results.map(async e=>({...e,body:await openSealed(env,'event:'+row.id,e.body)}))),
+    payments:await Promise.all(payments.results.map(async p=>({...p,details:await openOr(env,'payment:'+p.id,p.details,{method:'',note:''})})))});
+}
+export async function saveDeal(env,who,body){
+  const row=stillKnown(await findDeal(env,body.number)),details=dealFields(body.details),version=whole(body.version);
+  const same=['EXISTS(SELECT 1 FROM deal WHERE id=? AND version=?)',row.id,version];
+  const saved=(await env.DB.batch([...await dealIndex(env,row.id,details,same),await addEvent(env,row.id,who,'edit',{what:'details'},same),
+    sql(env.DB,'UPDATE deal SET details=?,updated=?,version=version+1 WHERE id=? AND version=? RETURNING version',
+      await seal(env,label(row.id),details),now(),row.id,version)])).at(-1).results[0];
+  if(saved){return json({ok:true,version:saved.version});}
+  // The first answer may have been lost on the way. The same content again is not a conflict.
+  const current=await findDeal(env,body.number);
+  if(JSON.stringify(await openOr(env,label(row.id),current.details,erased))!==JSON.stringify(details)){fail(409,'stale');}
+  return json({ok:true,version:current.version});
+}
+/** A note about a call or visit. The date and the person only change when they are sent. */
+export async function followUp(env,who,body){
+  const key=requestKey(body.requestId),row=stillKnown(await findDeal(env,body.number)),note=text(body.note??'',2000,false,true),changes=[],args=[],event={note};
+  if(body.due!==undefined){
+    const due=day(body.due??'');
+    if(due!==(row.due||'')){changes.push('due=?');args.push(due||null);event.due=due;}
+  }
+  if(body.assignee!==undefined){
+    const assignee=await activeMember(env,body.assignee);
+    if(assignee!==row.assignee){
+      changes.push('assignee=?');args.push(assignee);
+      event.assignee=(await sql(env.DB,'SELECT name FROM member WHERE id=?',assignee??0).first())?.name??'';
+    }
+  }
+  const before=()=>sql(env.DB,'SELECT 1 AS found FROM event WHERE request_key=?',key).first();
+  if(await before()){return json({ok:true});}
+  if(!note&&!changes.length){fail(400,'nothing_to_save');}
+  try{
+    await env.DB.batch([await addEvent(env,row.id,who,'note',event,always,key),
+      sql(env.DB,'UPDATE deal SET '+['updated=?',...changes].join(',')+' WHERE id=?',now(),...args,row.id)]);
+  }catch(error){
+    if(!repeated(error)||!await before()){throw error;}
+  }
+  return json({ok:true});
+}
+export async function moveDeal(env,who,body){
+  const row=await findDeal(env,body.number),to=String(body.stage||''),typed=text(body.reason??'',300,to==='lost',true),reason=row.details==='-'?'':typed;
+  if(!stages.has(to)){fail(400,'invalid_status');}
+  if(to===row.stage){return json({ok:true});}
+  // The agreed quotation decides which half of the process a job is in.
+  const agreed=working.has(to),ends=to==='done'||to==='lost';
+  const ready=["EXISTS(SELECT 1 FROM deal WHERE id=? AND stage=? AND EXISTS(SELECT 1 FROM quote WHERE deal=deal.id AND state='accepted')=?)",row.id,row.stage,Number(agreed)];
+  const saved=(await env.DB.batch([
+    await addEvent(env,row.id,who,'stage',{from:row.stage,to,reason},ready),syncInquiry(env,row.inquiry,to,ready),
+    sql(env.DB,'UPDATE deal SET stage=?,updated=?,closed=?,due=CASE WHEN ? THEN NULL ELSE due END WHERE id=? AND '+ready[0]+' RETURNING id',
+      to,now(),ends?now():null,Number(ends),row.id,...ready.slice(1))
+  ])).at(-1).results[0];
+  if(!saved){fail(409,(await findDeal(env,body.number)).stage===row.stage?agreed?'needs_agreed_quote':'has_agreed_quote':'stale');}
+  return json({ok:true});
+}
+export async function deleteDeal(env,who,body){
+  ownerOnly(who);
+  const row=await findDeal(env,body.number);
+  if(body.confirm!==true){fail(400,'confirmation_required');}
+  const unused=["EXISTS(SELECT 1 FROM deal WHERE id=? AND NOT EXISTS(SELECT 1 FROM payment WHERE deal=deal.id) AND NOT EXISTS(SELECT 1 FROM quote WHERE deal=deal.id AND state='accepted'))",row.id];
+  const gone=(await env.DB.batch([
+    sql(env.DB,'DELETE FROM event WHERE deal=? AND '+unused[0],row.id,row.id),
+    sql(env.DB,"DELETE FROM needle WHERE kind='deal' AND target=? AND "+unused[0],row.id,row.id),
+    sql(env.DB,"INSERT INTO audit(at,member,action,target) SELECT ?,?,'deal_deleted',? WHERE "+unused[0],now(),who.id,row.number,row.id),
+    sql(env.DB,'DELETE FROM quote WHERE deal=? AND '+unused[0],row.id,row.id),
+    sql(env.DB,'DELETE FROM deal WHERE id=? AND '+unused[0]+' RETURNING id',row.id,row.id)
+  ])).at(-1).results[0];
+  if(!gone){fail(409,'has_money');}
+  return json({ok:true});
+}

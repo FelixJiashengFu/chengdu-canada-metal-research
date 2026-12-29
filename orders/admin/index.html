@@ -5,48 +5,64 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#222729">
-<title>询价收单台 · 成都立圣金属结构有限公司</title>
+<meta name="theme-color" content="#062a57">
+<title>立圣业务系统 · 成都立圣金属结构有限公司</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/admin/style.css">
 <script src="/admin/app.js" type="module"></script>
 </head>
 <body>
-<header><div class="bar wrap">
-  <a class="brand" href="/admin/" aria-label="立圣金属收单台">
-    <svg viewBox="0 0 60 54" width="43" height="39" aria-hidden="true"><path d="M2 40 19 4h11L14 38h18l-5 11H2z" fill="#b54b1b"/><path d="M34 4h24l-5.1 11H37.3l-2.9 6h15.8l-13 28H31l4.8-10.6 3.2-7H19.6l4.8-10.3Z" fill="#242729"/></svg>
-    <span>立圣金属<small>LISHENG METAL</small></span>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="v-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></symbol>
+  <symbol id="v-orders" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M3 13 6 4.5h12L21 13v6.5H3z"/></symbol>
+  <symbol id="v-deals" viewBox="0 0 24 24"><path d="M7 4.5H4V21h16V4.5h-3M8 3h8v4H8zM8 12h8m-8 4h5"/></symbol>
+  <symbol id="v-customers" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5.500a3.200 3.200 0 0 1 0 6M18 14.500c2 .7 3.200 2.500 3.500 5"/></symbol>
+  <symbol id="v-report" viewBox="0 0 24 24"><path d="M4 20V4M4 20h17M8.500 20v-7m4.500 7V8m4.500 12v-9.500"/></symbol>
+  <symbol id="v-settings" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="v-exit" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4"/></symbol>
+  <symbol id="v-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="v-key" viewBox="0 0 24 24"><path d="M12 11v3a9 9 0 0 1-1.500 5M8.500 18c.700-1.500 1-2.700 1-4.500V11a2.500 2.500 0 0 1 5 0v3c0 1.700-.200 3.300-.700 5M5.500 15.500c.3-1 .5-2 .5-3V11a6 6 0 0 1 12 0v2.500c0 1-.1 2-.3 3M4 7.500A9.500 9.500 0 0 1 12 3c3 0 5.700 1.300 7.500 3.500"/></symbol>
+</defs></svg>
+<header class="side">
+  <a class="brand" href="/admin/">
+    <svg class="logo" viewBox="0 0 60 54" aria-hidden="true"><path fill="#f0803c" d="M2 40 19 4h11L14 38h18l-5 11H2z"/><path fill="currentColor" d="M34 4h24l-5.1 11H37.3l-2.9 6h15.8l-13 28H31l4.8-10.6 3.2-7H19.6l4.8-10.3Z"/></svg>
+    <span>立圣金属<small>业务系统</small></span>
   </a>
-  <span class="tag">业务收单台</span>
-  <nav hidden id="menu">
-    <button type="button" id="inbox-link">询价单</button>
-    <button type="button" id="settings-link">微信与登录</button>
-    <button type="button" id="logout">退出</button>
+  <nav hidden id="menu" aria-label="主导航">
+    <button type="button" data-view="home"><svg class="ic" aria-hidden="true"><use href="#v-home"/></svg><span>工作台</span><b class="count" id="n-home" hidden></b></button>
+    <button type="button" data-view="orders" id="inbox-link"><svg class="ic" aria-hidden="true"><use href="#v-orders"/></svg><span>询价</span><b class="count" id="n-orders" hidden></b></button>
+    <button type="button" data-view="deals"><svg class="ic" aria-hidden="true"><use href="#v-deals"/></svg><span>业务单</span><b class="count" id="n-deals" hidden></b></button>
+    <button type="button" data-view="customers"><svg class="ic" aria-hidden="true"><use href="#v-customers"/></svg><span>客户</span><b class="count" id="n-customers" hidden></b></button>
+    <button type="button" data-view="report"><svg class="ic" aria-hidden="true"><use href="#v-report"/></svg><span>统计</span><b class="count" id="n-report" hidden></b></button>
+    <button type="button" data-view="settings" id="settings-link"><svg class="ic" aria-hidden="true"><use href="#v-settings"/></svg><span>设置</span><b class="count" id="n-settings" hidden></b></button>
   </nav>
-</div></header>
-<main class="wrap">
-  <p id="busy">正在载入收单台…</p>
+  <div class="who" id="who" hidden><span id="who-name"></span><button type="button" id="logout"><svg class="ic" aria-hidden="true"><use href="#v-exit"/></svg><span>退出</span></button></div>
+</header>
+<main id="main">
+  <p id="busy">正在载入…</p>
   <div id="login" class="access" hidden>
-    <p class="eyebrow">仅限业务人员</p><h1>登录收单台</h1>
-    <p class="sub">输入开通时保存的登录码，查看询价和微信提醒状态。</p>
+    <p class="eyebrow">仅限业务人员</p><h1>登录业务系统</h1>
+    <div id="passkey-box" hidden><button type="button" class="primary big" id="passkey-login"><svg class="ic" aria-hidden="true"><use href="#v-key"/></svg>用指纹或面容登录</button><p class="or"><span>或使用登录码</span></p></div>
+    <p class="sub">输入开通时保存的登录码，查看询价、业务单和收款。</p>
     <form id="sign-in">
-      <label>管理登录码<input id="login-code" autocomplete="current-password" type="password" required minlength="40" maxlength="60" placeholder="请输入或粘贴登录码"></label>
+      <label>登录码<input id="login-code" autocomplete="current-password" type="password" required minlength="40" maxlength="60" placeholder="请输入或粘贴登录码"></label>
       <button class="primary" type="submit">登录</button>
     </form>
     <p class="note">个人设备登录状态最长保留 14 天。请勿在公用设备上保存登录码。</p>
     <a class="quiet" rel="noopener noreferrer" href="https://felixjiashengfu.github.io/chengdu-canada-metal-research/company/">返回公司网站 ↗</a>
   </div>
   <div id="activate" class="access" hidden>
-    <p class="eyebrow">首次使用</p><h1>开通立圣收单台</h1>
-    <p class="sub">请先保存下面的管理登录码，之后换设备或退出时需要它。只有持码人能登录查看客户资料及设置微信通知。</p>
+    <p class="eyebrow">首次使用</p><h1>开通立圣业务系统</h1>
+    <p class="sub">请先保存下面的登录码，之后换设备或退出时需要它。进入后可以在「设置」里绑定指纹或面容，平时就不用再输登录码。</p>
     <label>专属登录码<input id="first-code" class="code" type="password" autocomplete="off" readonly></label>
     <div class="between"><button class="text reveal" data-field="first-code">显示登录码</button><button data-copy="first-code" class="text">复制登录码</button></div>
     <label class="check"><input type="checkbox" id="saved">我已在安全位置保存登录码，且不会将它发送到聊天或客户群。</label>
-    <button class="primary" id="start" disabled>开通并绑定微信 →</button>
-    <p class="note">激活入口仅可使用一次。进入后，用付先生的微信扫码绑定通知。</p>
+    <button class="primary" id="start" disabled>保存好了，进入系统 →</button>
+    <p class="note">开通链接仅可使用一次。</p>
   </div>
+  <section id="home" hidden></section>
   <section id="orders" hidden>
-    <div class="heading"><div><p class="eyebrow">客户询价</p><h1>收单台</h1></div><button class="outline" id="refresh">刷新订单</button></div>
+    <div class="heading"><div><p class="eyebrow">官网提交</p><h1>询价收件箱</h1></div><button class="outline" id="refresh">刷新订单</button></div>
     <div class="summary" id="summary">
       <button data-status=""><b id="total">0</b>近 90 天收单</button>
       <button data-status="new"><b id="fresh">0</b>待跟进</button>
@@ -60,12 +76,36 @@
         <option value="quoted">已报价</option><option value="closed">已结束</option><option value="attention">通知待处理</option>
       </select>
     </div>
-    <p class="note">点开单号查看联系人及清单。系统在收单满 90 天后清理记录，请及时导出需留存的资料。</p>
+    <p class="note">点开单号查看联系人及清单，需要跟进的请转成业务单。收件箱里的原始询价满 90 天自动清理，业务单会继续保留。</p>
     <div id="rows"></div>
     <button class="outline" id="more" hidden>载入更多</button>
   </section>
+  <section id="deals" hidden></section>
+  <section id="deal" hidden></section>
+  <section id="quote" hidden></section>
+  <section id="customers" hidden></section>
+  <section id="customer" hidden></section>
+  <section id="report" hidden></section>
   <section id="settings" hidden>
-    <div class="heading"><div><p class="eyebrow">通知设置</p><h1>付先生的微信</h1></div><button class="outline" id="back">返回收单台</button></div>
+    <div class="heading"><div><p class="eyebrow">系统</p><h1>设置</h1></div><button class="outline" id="back">返回收件箱</button></div>
+    <div class="tabs" role="tablist" aria-label="设置分类">
+      <button type="button" role="tab" id="t-access" aria-controls="p-access">账号与登录</button>
+      <button type="button" role="tab" id="t-wechat" aria-controls="p-wechat">询价通知</button>
+      <button type="button" role="tab" id="t-quotes" aria-controls="p-quotes">报价与单价</button>
+      <button type="button" role="tab" id="t-data" aria-controls="p-data">备份与记录</button>
+    </div>
+    <div role="tabpanel" id="p-access" aria-labelledby="t-access" hidden></div>
+    <div role="tabpanel" id="p-quotes" aria-labelledby="t-quotes" hidden></div>
+    <div role="tabpanel" id="p-data" aria-labelledby="t-data" hidden></div>
+    <div role="tabpanel" id="p-wechat" aria-labelledby="t-wechat" hidden>
+    <section class="box" id="mail-box" aria-labelledby="mail-title">
+      <h2 id="mail-title">邮件通知</h2>
+      <p class="status" id="mail-state" role="status"></p>
+      <p class="note">邮件含联系人、联系方式、项目和产品清单。客户要求删除资料时，邮箱里的那份需要另外删除。</p>
+      <div class="actions" id="mail-actions" hidden><button type="button" class="outline" id="mail-test">发送测试邮件</button><button type="button" class="text" id="mail-switch">停用邮件通知</button></div>
+    </section>
+    <h2>微信提醒</h2>
+    <p class="note" id="wechat-staff" hidden>微信提醒由负责人绑定和更换，这里只显示当前状态。</p>
     <div class="layout">
       <div class="box">
         <p class="status" id="channel-state" role="status"></p>
@@ -106,11 +146,8 @@
         <p>微信接口受理不代表本人已读。若消息被折叠，请在微信中查看「方糖 Connect」并检查免打扰设置。</p>
         <p>更换微信须重新验证，确认前仍使用旧渠道。首次绑定完成后，系统也会处理之前待通知的订单。</p>
         <a class="text" target="_blank" href="https://sct.ftqq.com/docs/getting-started/faq/" rel="noopener noreferrer">额度及常见问题 ↗</a>
-        <div class="rule"></div>
-        <h2>管理登录码</h2>
-        <p>需要让其他设备退出时，重新生成登录码并保存。微信接收设置保持不变。</p>
-        <button class="outline" id="renew">更换登录码</button>
       </aside>
+    </div>
     </div>
   </section>
 </main>
@@ -120,18 +157,22 @@
   <div class="dialog-foot">
     <select id="order-state" aria-label="修改跟进进度"><option value="new">待跟进</option><option value="following">跟进中</option><option value="quoted">已报价</option><option value="closed">已结束</option></select>
     <button class="outline" id="save-csv">导出 CSV</button>
-    <button class="primary" id="update">保存状态</button>
+    <button class="outline" id="update">保存状态</button>
+    <button class="primary" id="convert">转为业务单</button>
   </div>
 </dialog>
 <dialog id="rotate" aria-labelledby="change-title">
-  <div class="dialog-head"><h2 id="change-title">更换管理登录码</h2><button data-close>取消</button></div>
+  <div class="dialog-head"><h2 id="change-title">更换登录码</h2><button data-close>取消</button></div>
   <div class="dialog-body">
-    <p>确认更换后旧码作废，其他设备会退出。请先妥善保存新登录码。</p>
+    <p>确认更换后旧码作废，您在其他设备上的登录会退出。请先妥善保存新登录码。</p>
+    <label class="check" id="device-choice"><input type="checkbox" id="drop-devices" checked><span>同时移除已绑定的 <b id="device-count"></b> 台设备，之后重新绑定。登录码可能泄露或设备丢失时请保持勾选。</span></label>
     <label>新登录码<input id="new-code" class="code" type="password" autocomplete="off" readonly></label>
     <div class="between"><button class="text reveal" data-field="new-code">显示登录码</button><button data-copy="new-code" class="text">复制登录码</button></div>
   </div>
   <div class="dialog-foot"><button id="do-rotate" class="primary">已保存，确认更换</button></div>
 </dialog>
+<datalist id="product-names"></datalist>
+<div id="paper" hidden></div>
 <div id="notice" role="status" hidden></div>
 </body>
 </html>

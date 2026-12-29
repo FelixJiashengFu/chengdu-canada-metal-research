@@ -357,7 +357,7 @@ function installRequests({
       method,
       language: t('zh', 'en'),
       consent: true,
-      policy: 'rfq-1',
+      policy: 'rfq-2',
       website: $('unfilled').value
     };
     const content = JSON.stringify(payload);

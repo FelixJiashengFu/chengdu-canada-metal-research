@@ -1,4 +1,4 @@
-import {boundedResponse,fail,json,now,openSealed,quota,same,seal,sql,tag} from './common.mjs';
+import {BEIJING,boundedResponse,fail,json,now,openSealed,quota,same,seal,sql,tag,today} from './common.mjs';
 
 const provider='https://sctapi.ftqq.com';
 const keyFormat=/^SCT[0-9]{1,16}TA-[a-zA-Z0-9_-]{12,180}$/;
@@ -189,6 +189,25 @@ export async function deliver(env,origin,seq=null) {
     if(await sql(env.DB,"SELECT 1 AS paused FROM limits WHERE label='provider_pause' AND expires>?",now()).first()){break;}
   }
 }
+/** At most one message each morning, with counts only, and only when the owner has switched it on. */
+export async function morningReminder(env,stamp=now()){
+  if(new Date((stamp+BEIJING)*1000).getUTCHours()!==9){return;}
+  const channel=await sql(env.DB,
+    "SELECT active_key,(SELECT expires FROM limits WHERE label='provider_pause') AS pause,(SELECT body FROM setting WHERE name='reminder') AS wanted FROM wechat WHERE id=1").first();
+  if(channel?.wanted!=='on'||!channel.active_key||channel.pause>stamp){return;}
+  const due=await sql(env.DB,"SELECT COUNT(*) AS n FROM deal WHERE due IS NOT NULL AND due<=? AND stage NOT IN ('done','lost')",today(stamp)).first();
+  if(!due.n){return;}
+  const claim=await sql(env.DB,"INSERT INTO limits(label,uses,expires) VALUES(?,1,?) ON CONFLICT(label) DO NOTHING RETURNING label",
+    'reminder:'+today(stamp),stamp+2*day).first();
+  if(!claim){return;}
+  const result=await push(await openSealed(env,'wechat',channel.active_key),{
+    title:'立圣今日待跟进 · '+due.n+'项',
+    desp:'有 '+due.n+' 个业务单今天到期或已过期，请安排跟进。\n\n[打开立圣业务系统]('+env.INBOX_ORIGIN+'/admin/#due)'
+  });
+  if(result.reason==='quota'){
+    await sql(env.DB,"INSERT INTO limits(label,uses,expires) VALUES('provider_pause',1,?) ON CONFLICT(label) DO UPDATE SET expires=excluded.expires",stamp+day).run();
+  }
+}
 export async function maintain(env) {
   const n=now();
   await env.DB.batch([
@@ -196,6 +215,8 @@ export async function maintain(env) {
     sql(env.DB,'DELETE FROM notification_check WHERE requested<?',n-7*day),
     sql(env.DB,"UPDATE notification_check SET state='uncertain',updated=? WHERE state='sending' AND updated<?",n,n-180),
     sql(env.DB,'DELETE FROM limits WHERE expires<=?',n),
+    sql(env.DB,'DELETE FROM ticket WHERE expires<=?',n),
+    sql(env.DB,'DELETE FROM audit WHERE at<?',n-730*day),
     sql(env.DB,'UPDATE wechat SET pending_key=NULL,proof=NULL,expiry=0 WHERE pending_key IS NOT NULL AND expiry<=?',n),
     sql(env.DB,'DELETE FROM rfq WHERE received<?',n-90*day),
     sql(env.DB,"UPDATE rfq SET notification='uncertain',signal='unconfirmed' WHERE notification='sending' AND next_try<=?",n)
@@ -206,5 +227,6 @@ export async function maintain(env) {
   if(env.INBOX_ORIGIN){
     await deliver(env,env.INBOX_ORIGIN);
     await checkChannel(env,n);
+    await morningReminder(env,n);
   }
 }

@@ -1,15 +1,22 @@
 import admin from '../admin/index.html?raw';
-import script from '../admin/app.js?raw';
+import app from '../admin/app.js?raw';
+import kit from '../admin/kit.js?raw';
+import business from '../admin/business.js?raw';
+import quote from '../admin/quote.js?raw';
+import access from '../admin/access.js?raw';
 import styles from '../admin/style.css?raw';
+import moneySource from './money.mjs?raw';
+import productSource from './products.mjs?raw';
 import {fail,json,Problem} from './common.mjs';
 import {manage} from './manager.mjs';
 import {receive} from './intake.mjs';
+import {deliverMail} from './mail.mjs';
 import {maintain} from './notify.mjs';
 
 const pages=new Map([
   ['/admin/',[admin,'text/html']],
-  ['/admin/app.js',[script,'text/javascript']],
-  ['/admin/style.css',[styles,'text/css']]
+  ['/admin/style.css',[styles,'text/css']],
+  ...Object.entries({app,kit,business,quote,access,money:moneySource,products:productSource}).map(([name,body])=>['/admin/'+name+'.js',[body,'text/javascript']])
 ]);
 function asset(body,type) {
   return new Response(body,{headers:{
@@ -57,5 +64,6 @@ export default {
   fetch:handler,
   async scheduled(_event,env,ctx){
     ctx.waitUntil(maintain(env).catch(()=>console.error('rfq_maintenance_failed')));
+    ctx.waitUntil(deliverMail(env).catch(()=>console.error('rfq_mail_failed')));
   }
 };

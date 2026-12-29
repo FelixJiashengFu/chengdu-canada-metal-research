@@ -67,6 +67,8 @@ const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.web
    assert(!manager.url().includes('#setup='));
    await manager.locator('#saved').check();
    await manager.locator('#start').click();
+   await manager.locator('#p-access:visible').waitFor();
+   await manager.locator('#t-wechat').click();
    await manager.locator('#connect').waitFor();
    await shot(manager,'rfq-config');
    await manager.locator('#back').click();

@@ -1,0 +1,38 @@
+--- a/orders/src/intake.mjs
++++ b/orders/src/intake.mjs
+@@ -13,7 +13,7 @@
+ }
+ const units=new Set(['m','m²','t','kg','set','pc']);
+ export function validate(data){
+-  if(data.consent!==true || data.policy!=='rfq-1'){fail(400,'consent');}
++  if(data.consent!==true || !['rfq-1','rfq-2'].includes(data.policy)){fail(400,'consent');}
+   if(!Array.isArray(data.rows)||data.rows.length<1||data.rows.length>100){fail(400,'items');}
+   const contact=text(data.contact,160,true);
+   const method=text(data.method,8,true);
+@@ -56,7 +56,7 @@
+     fail(403,'verification');
+   }
+ }
+-export async function saveOrder(env,data,key,isTest=false){
++export async function saveOrder(env,data,key,isTest=false,policy='rfq-1'){
+   const ts=now();
+   const reference=(isTest?'TEST':'LS')+'-'+new Date(ts*1000).toISOString().slice(2,10).replaceAll('-','')+'-'+random(5).toUpperCase();
+   const fingerprint=await tag(env,'rfq:'+Number(isTest),JSON.stringify(data));
+@@ -67,7 +67,7 @@
+     'INSERT INTO rfq(reference,request_key,fingerprint,received,details,items,next_try,consent_version,test) '+
+     'SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM rfq WHERE fingerprint=? AND received>=?) '+
+     'ON CONFLICT(request_key) DO NOTHING RETURNING seq,reference,received',
+-    reference,key,fingerprint,ts,encoded,data.rows.length,ts,isTest?'internal-test':'rfq-1',Number(isTest),fingerprint,ts-600).first();
++    reference,key,fingerprint,ts,encoded,data.rows.length,ts,isTest?'internal-test':policy,Number(isTest),fingerprint,ts-600).first();
+   if(inserted){return {...inserted,created:true};}
+   const prior=await sql(db,
+     'SELECT seq,reference,received,fingerprint FROM rfq WHERE request_key=? OR (fingerprint=? AND received>=?) ORDER BY (request_key=?) DESC,seq DESC LIMIT 1',
+@@ -84,7 +84,7 @@
+   const data=validate(body);
+   await verifyChallenge(env,body.token,ip);
+   await quota(env,'valid',ip,3600,10);
+-  const order=await saveOrder(env,data,key);
++  const order=await saveOrder(env,data,key,false,body.policy);
+   if(order.created){ctx.waitUntil(deliver(env,new URL(req.url).origin,order.seq).catch(()=>console.warn('rfq_notify_pending')));}
+   return json({ok:true,reference:order.reference,received:order.received},order.created?201:200);
+ }

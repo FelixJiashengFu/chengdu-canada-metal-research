@@ -1,21 +1,47 @@
-import {fail,json,now,openSealed,quota,readJSON,sql} from './common.mjs';
-import {authorized,login,logout,rotate} from './identity.mjs';
+import {audit,fail,json,now,openSealed,quota,readJSON,sql} from './common.mjs';
+import {customerView,eraseCustomer,listCustomers,saveCustomer} from './customers.mjs';
+import {convert,createDeal,dealView,deleteDeal,followUp,listDeals,moveDeal,saveDeal} from './deals.mjs';
+import {authorized,changeMember,invite,login,logout,members,ownerOnly,rotate} from './identity.mjs';
+import {mailStatus,sendAgain,switchMail,testMail} from './mail.mjs';
 import {beginPair,confirmPair,deliver,requestCheck} from './notify.mjs';
+import {passkeys,register,registerOptions,removePasskey,signin,signinOptions} from './passkey.mjs';
+import {addPayment,moveQuote,quoteView,saveQuote,voidPayment} from './quotes.mjs';
+import {auditLog,exportPage,overview,readSettings,report,saveSettings} from './reports.mjs';
 
-const fields='seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at';
-async function status(env){
+// Everything here needs a signed-in person. Handlers that only the owner may use check it themselves.
+const actions={
+  'overview':(env,who)=>overview(env,who),
+  'members':env=>members(env),
+  invite,'member-save':changeMember,
+  'passkeys':(env,who)=>passkeys(env,who),'passkey-options':(env,who)=>registerOptions(env,who),
+  'passkey-add':register,'passkey-remove':removePasskey,
+  convert,'deals':listDeals,'deal':(env,who,body)=>dealView(env,body),'deal-new':createDeal,
+  'deal-save':saveDeal,'deal-follow':followUp,'deal-move':moveDeal,'deal-delete':deleteDeal,
+  'customers':(env,who,body)=>listCustomers(env,body),'customer':(env,who,body)=>customerView(env,body),
+  'customer-save':saveCustomer,'customer-erase':eraseCustomer,
+  'quote':(env,who,body)=>quoteView(env,body),'quote-save':saveQuote,'quote-move':moveQuote,
+  'payment-add':addPayment,'payment-void':voidPayment,
+  'mail-switch':switchMail,'mail-test':(env,who)=>testMail(env,who),
+  report,'settings':async env=>json({settings:await readSettings(env)}),'settings-save':saveSettings,
+  'audit':(env,who)=>auditLog(env,who),'export':exportPage
+};
+const large=new Set(['deal-new','deal-save','quote-save','settings-save']);
+
+const fields='seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at,mail,mail_note,mail_at';
+const attention="(notification IN ('waiting','deferred','failed','uncertain') OR mail='failed')";
+async function status(env,who){
   const config=await sql(env.DB,
     "SELECT confirmed,expiry,failures,(SELECT expires FROM limits WHERE label='provider_pause') AS pause, (SELECT state FROM notification_check WHERE binding=wechat.confirmed) AS testState FROM wechat WHERE id=1").first();
   const counts=await sql(env.DB,
-    "SELECT COUNT(*) AS total, COALESCE(SUM(state='new'),0) AS fresh,COALESCE(SUM(notification IN ('waiting','deferred','failed','uncertain')),0) AS attention FROM rfq WHERE test=0").first();
-  return json({ok:true,confirmed:config.confirmed,pending:config.expiry>now()&&config.failures<5?config.expiry:null,
-    pause:config.pause>now()?config.pause:null,testState:config.testState,...counts});
+    "SELECT COUNT(*) AS total, COALESCE(SUM(state='new'),0) AS fresh,COALESCE(SUM("+attention+"),0) AS attention FROM rfq WHERE test=0").first();
+  return json({ok:true,me:{id:who.id,name:who.name,role:who.role},confirmed:config.confirmed,pending:config.expiry>now()&&config.failures<5?config.expiry:null,
+    pause:config.pause>now()?config.pause:null,testState:config.testState,mail:await mailStatus(env),...counts});
 }
 async function list(env,body){
   const clauses=['test=0'],args=[];
   if(['new','following','quoted','closed'].includes(body.state)){
     clauses.push('state=?');args.push(body.state);
-  }else if(body.state==='attention'){clauses.push("notification IN ('waiting','deferred','failed','uncertain')");}
+  }else if(body.state==='attention'){clauses.push(attention);}
   if(Number.isSafeInteger(body.before)&&body.before>0){clauses.push('seq<?');args.push(body.before);}
   if(body.ref){
     const ref=String(body.ref).trim().toUpperCase();
@@ -26,37 +52,53 @@ async function list(env,body){
   return json({orders:rows.results.slice(0,20),more:rows.results.length>20});
 }
 export async function manage(req,env,ctx,action){
-  const data=await readJSON(req);
+  const data=await readJSON(req,large.has(action)?131_072:8192);
   if(action==='activate'||action==='login'){return login(req,env,action,data);}
-  const session=await authorized(req,env);
+  if(action==='passkey-challenge'){return signinOptions(req,env);}
+  if(action==='passkey-login'){return signin(req,env,data);}
+  const who=await authorized(req,env);
+  if(Object.hasOwn(actions,action)){return actions[action](env,who,data);}
   const origin=new URL(req.url).origin;
   switch(action){
-    case 'logout':return logout(env,session);
-    case 'rotate':return rotate(env,session,data);
-    case 'status':return status(env);
+    case 'logout':return logout(env,who);
+    case 'rotate':return rotate(env,who,data);
+    case 'status':return status(env,who);
     case 'list':return list(env,data);
-    case 'pair':return beginPair(env,data,session);
+    case 'pair':ownerOnly(who);return beginPair(env,data,who.digest);
     case 'test':{
+      ownerOnly(who);
       if(data.confirm!==true){fail(400,'confirmation_required');}
       return requestCheck(env);
     }
     case 'confirm':{
-      const confirmed=await confirmPair(env,data,session);
+      ownerOnly(who);
+      const confirmed=await confirmPair(env,data,who.digest);
+      await audit(env,who,'wechat_bound').run();
       await sql(env.DB,"DELETE FROM limits WHERE label='provider_pause'").run();
       ctx.waitUntil(deliver(env,origin).catch(()=>console.warn('rfq_waiting')));
       return json({ok:true,confirmed});
     }
     case 'unbind':
+      ownerOnly(who);
+      await audit(env,who,'wechat_unbound').run();
       await sql(env.DB,'UPDATE wechat SET active_key=NULL,confirmed=NULL,pending_key=NULL,proof=NULL,expiry=0 WHERE id=1').run();
       return json({ok:true});
   }
   const ref=String(data.reference||'');
   if(!/^LS-\d{6}-[0-9A-F]{10}$/.test(ref)){fail(400,'reference');}
   if(action==='detail'){
-    const row=await sql(env.DB,'SELECT '+fields+',details FROM rfq WHERE reference=? AND test=0',ref).first();
+    const row=await sql(env.DB,'SELECT '+fields+',details,consent_version AS consent,(SELECT number FROM deal WHERE inquiry=rfq.reference) AS job FROM rfq WHERE reference=? AND test=0',ref).first();
     if(!row){fail(404,'missing');}
     row.details=await openSealed(env,'order:'+ref,row.details);
     return json({order:row});
+  }
+  if(action==='inquiry-delete'){
+    ownerOnly(who);
+    if(data.confirm!==true){fail(400,'confirmation_required');}
+    const gone=await sql(env.DB,'DELETE FROM rfq WHERE reference=? AND test=0 AND NOT EXISTS(SELECT 1 FROM deal WHERE inquiry=rfq.reference) RETURNING seq',ref).first();
+    if(!gone){fail(409,'has_job');}
+    await audit(env,who,'inquiry_deleted',ref).run();
+    return json({ok:true});
   }
   if(action==='update'){
     const state=String(data.state||'');
@@ -65,6 +107,7 @@ export async function manage(req,env,ctx,action){
     if(!updated){fail(404,'missing');}
     return json({ok:true,state:updated.state});
   }
+  if(action==='mail-send'){return sendAgain(env,ref);}
   if(action==='retry'){
     const cfg=await sql(env.DB,'SELECT confirmed FROM wechat WHERE id=1').first();
     if(!cfg?.confirmed){fail(409,'not_bound');}
