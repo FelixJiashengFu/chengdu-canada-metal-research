@@ -1,0 +1,42 @@
+name: app-harmony
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['orders/app/harmony/**', 'orders/app/legal/**', '.github/workflows/app-harmony.yml']
+  push:
+    branches: [feat/native-app-harmony, feat/native-app]
+    paths: ['orders/app/harmony/**', 'orders/app/legal/**', '.github/workflows/app-harmony.yml']
+permissions:
+  contents: read
+concurrency:
+  group: app-harmony-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  # Compiles against the public OpenHarmony SDK. The package for phones needs Huawei's own SDK and a certificate.
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: {sparse-checkout: orders/app}
+      - uses: openharmony-rs/setup-ohos-sdk@b312caf8a43bb836aa24c08f65f97e1f09a89cad # v1.0.1
+        id: sdk
+        with: {version: '6.1', fixup-path: true}
+      - uses: actions/setup-node@v6
+        with: {node-version: 24}
+      - name: Install the build tool
+        run: |
+          mkdir "$RUNNER_TEMP/hvigor" && cd "$RUNNER_TEMP/hvigor"
+          echo '@ohos:registry=https://repo.harmonyos.com/npm/' > .npmrc
+          npm install --no-audit --no-fund @ohos/hvigor@5.19.8 @ohos/hvigor-ohos-plugin@5.19.8
+      - name: Compile
+        working-directory: orders/app/harmony
+        env:
+          NODE_PATH: ${{ runner.temp }}/hvigor/node_modules
+          OHOS_BASE_SDK_HOME: ${{ steps.sdk.outputs.ohos-base-sdk-home }}
+        run: node "$NODE_PATH/@ohos/hvigor/bin/hvigor.js" --no-daemon assembleHap -p product=default -p buildMode=release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: harmony-unsigned
+          path: orders/app/harmony/entry/build/default/outputs/default/*.hap
+          if-no-files-found: error

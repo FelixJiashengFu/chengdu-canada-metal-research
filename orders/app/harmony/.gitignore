@@ -1,0 +1,11 @@
+.hvigor/
+build/
+oh_modules/
+local.properties
+oh-package-lock.json5
+# Copied from orders/app/legal and the Android app by entry/hvigorfile.ts.
+entry/src/main/resources/rawfile/
+*.p12
+*.p7b
+*.cer
+*.csr
