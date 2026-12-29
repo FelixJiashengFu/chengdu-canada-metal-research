@@ -4,8 +4,8 @@ import {rowEditor} from './business.js';
 import {quoteTotals} from './money.js';
 
 const company={
-  zh:{name:'成都立圣金属结构有限公司',address:'成都市金牛区二环路西三段 133 号 3 幢 501 室',code:'统一社会信用代码 91510106667566627H',phone:'联系人 付先生　电话和微信 +86 182 0047 5850'},
-  en:{name:'Chengdu Lisheng Metal Structure Co., Ltd.',address:'Room 501, Building 3, 133 West Section 3, Second Ring Road, Jinniu District, Chengdu, China',code:'Unified social credit code 91510106667566627H',phone:'Mr. Fu　China +86 182 0047 5850　North America +1 416 457 3476'}
+  zh:{name:'成都立圣金属结构有限公司',address:'成都市金牛区二环路西三段 133 号 3 幢 501 室',code:'统一社会信用代码 91510106667566627H',phone:'联系人 付经理　电话和微信 +86 182 0047 5850　info@cdlishengmetal.com'},
+  en:{name:'Chengdu Lisheng Metal Structure Co., Ltd.',address:'Room 501, Building 3, 133 West Section 3, Second Ring Road, Jinniu District, Chengdu, China',code:'Unified social credit code 91510106667566627H',phone:'Mr. Fu　Phone and WeChat +86 182 0047 5850　info@cdlishengmetal.com'}
 };
 const words={
   title:['报价单','Quotation'],number:['报价编号','Quotation no.'],date:['报价日期','Date'],valid:['有效期至','Valid until'],customer:['客户','Customer'],contact:['联系方式','Contact'],
@@ -148,7 +148,10 @@ export async function quotePage(root,param){
       id=undefined;key=crypto.randomUUID();made=await send();
     }
     if(made==='latest'){guard.dirty=false;await again();return null;}
-    if(made){id=made.id;version=made.version;guard.dirty=false;state.textContent='草稿已保存';}
+    if(made){
+      id=made.id;version=made.version;state.textContent='草稿已保存';
+      if(at('quote/'+param)){guard.dirty=false;}
+    }
     return made;
   }
   const form=el('form',{class:'quote-form'},

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
+from .markets import DATA, market_sections
 
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parent
@@ -123,7 +124,7 @@ def table_previews():
 
 
 def sections():
-    return {key:read(SITE/'sections'/f'{key.lower()}.html') for key in ('CLOCKS','FACADE','TERMS')}
+    return {key:read(SITE/'sections'/f'{key.lower()}.html') for key in ('CLOCKS','FACADE','TERMS','TOPICS')}
 
 
 def chapter_rows(chapters, counts):
@@ -135,13 +136,21 @@ def chapter_rows(chapters, counts):
         for i in range(start, end+1):
             title = read(chapters[i-1]).splitlines()[0].removeprefix('# ')
             result.append(f'<div class="chapter-row"><a href="{G}c{i:02}"><span>{i:02}</span>{escape(title)}</a>'
-                          f'<a href="{G}tasks-{i:02}" aria-label="第 {i} 章的 {counts[i-1]} 个检查项">检查 {counts[i-1]} 项</a></div>')
+                          f'<a href="{G}tasks-{i:02}" aria-label="检查 {counts[i-1]} 项 · 第 {i} 章">检查 {counts[i-1]} 项</a></div>')
         result.append('</div></details>')
     return ''.join(result)
 
 
 def index_records(data, study, chapters, checks, guide_sources):
     # All search results stay inside this bundle. External URLs are only shown on source pages.
+    info=json.loads(read(DATA/'sources.json'))
+    yield ['研究','加拿大东部六省金属与幕墙市场简报','2026 年 12 月 · 6 页','market-brief.html','市场调研 趋势 复核 清关 SIMA','brief']
+    yield ['研究','多项产品对照与拆分采购','10 项产品与交集筛选','index.html#match','组合 采购清单 拆包 证据 产品矩阵','match']
+    for mode, category, text in [('trade','products','进口额 HS6 中国原产 全球 清关'),
+                                 ('invest','structures','建筑投资 现价 不变价'),
+                                 ('locations','industries','行业经营地点 NAICS 雇员')]:
+        for key,(zh,en) in info[category].items():
+            yield ['研究',zh, text+' · '+key, f'index.html?mode={mode}&item={key}#market',en+' '+text,key]
     yield ['手册','项目资金测算','报价、回款压力与资金缺口',G+'finance','现金流 计算器 成本 垫资 融资','finance']
     yield ['检查项','执行检查单','按章节导入、导出核查进度',G+'tasks','项目清单 放行 进度','tasks']
     yield ['研究','成都立圣金属结构有限公司','企业实景、资质与业务联系','company/index.html','公司 企业 网站 产品 询价 资质 联系','立圣']
@@ -194,7 +203,7 @@ def pages(study,downloads,more):
         'STUDY_COUNT':f'{count:,}', 'GUIDE_COUNT':len(sources), 'MAP':get_atlas(study),
         'SECTORS':''.join(f'<option value="{k}">{escape(v)}</option>' for k,v in data['areas'].items()),
         'BARS':bars(data,stats), 'REGIONS':encoded(stats), 'PRODUCTS':product_rows(data),
-        'INSIGHTS':encoded(facts), 'PEEK':encoded(table_previews()), **sections(),
+        'INSIGHTS':encoded(facts), 'PEEK':encoded(table_previews()), **sections(), **market_sections(data),
         'CHAPTERS':chapter_rows(chapters, facts['checks']), 'DOWNLOADS':downloads, 'MORE':more,
     }
     def expand(match):

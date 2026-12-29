@@ -9,7 +9,7 @@ export async function demo({port=8799,seed=true}={}){
   const box=await setup(undefined,{bindings:{INBOX_ORIGIN:site}});
   const {api,db,mf,settings}=box;
   await api('activate',{ticket,code:ownerCode});
-  await api('member-save',{id:1,name:'付先生（演示）'});
+  await api('member-save',{id:1,name:'付经理（演示）'});
   if(seed){await fill(api,db,settings);}
   async function relay(request,response){
     const chunks=[];
@@ -35,6 +35,9 @@ async function fill(api,db,settings){
     // The first one came in under the earlier privacy notice.
     await api('inquiries',{...example(),policy:i?'rfq-2':'rfq-1',name,contact,method:'phone',project,location,delivery:day(45),notes:'演示数据',rows:rows.map(([id,quantity,spec,unit])=>({id,quantity,spec,unit}))});
   }
+  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  await api('inquiries/quick',{requestId:crypto.randomUUID(),token:'local-challenge',website:'',consent:true,policy:'quick-2',language:'zh',name:'示例客户戊',email:'sample@example.org',phone:'13800000021',
+    notes:'想做一批不锈钢雨棚，附图供参考。\n请先估个价，下周可以量尺。',attachment:{type:'image/png',data:png}});
   const jobs=[
     ['示例装饰公司','李工','13800000011','一层大堂感应门','D3','2','净宽 1800，断电可手推','set','12800','making',.3,2],
     ['示例物业公司','周主任','13800000012','地下车库栏杆','R13','260','管径 50，壁厚 1.5','m','420','done',1,null],

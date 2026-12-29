@@ -35,8 +35,8 @@ class Document(HTMLParser):
             if url.startswith(('https://','http://')):
                 assert tag=='a', ('non-local resource',url)
                 self.external.add(urlsplit(url).hostname)
-            elif url.startswith('tel:'):
-                assert url in ('tel:+8618200475850','tel:+14164573476'),url
+            elif url.startswith(('tel:', 'mailto:')):
+                assert url in ('tel:+8618200475850','mailto:info@cdlishengmetal.com'),url
             else: self.links.append(url)
 
 
@@ -72,9 +72,10 @@ def check_links(package,is_private):
             token=dest.fragment.split('?')[0]
             assert not token or token in docs[dest.path].ids or token in companies,(kind,link)
     else:
-        assert set(docs)=={'index.html','company/index.html'}
-        assert docs['index.html'].external=={'github.com','www.naturalearthdata.com'}
-        assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com'}
+        assert set(docs)=={'index.html','market-brief.html','market-brief-en.html','company/index.html'}
+        assert docs['index.html'].external=={'github.com','www.naturalearthdata.com','www.statcan.gc.ca',
+                                             'www150.statcan.gc.ca','www23.statcan.gc.ca','open.canada.ca'}
+        assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com','beijing.tianditu.gov.cn','wa.me','u.wechat.com'}
     print('Verified',len(docs),'pages and',sum(len(d.links) for d in docs.values()),'internal references')
 
 
@@ -106,7 +107,7 @@ def check_reference_copy(public):
     assert set(facts)=={'names','sectors','matrix','places','checks','chapters','sources'}
     assert sum(facts['checks'])==208 and len(facts['chapters'])==17 and sum(facts['sources'])==1636
     rows=json.loads(read(REPORT/'data/research.json'))['rows']
-    page=public['index.html']+public['assets/portal.js']
+    page=''.join(public[name] for name in ('index.html','assets/portal.js','market-brief.html','market-brief-en.html'))
     named={r['co'] for r in rows if len(r['co'])>5 and r['co'] in page}
     assert not named,named
     for tag,provinces in facts['matrix'].items():
@@ -137,11 +138,13 @@ def main():
     assert 'id="copy-final"' in public['company/index.html']
     assert 'id="wechat-route"' in public['company/index.html']
     assert not (set(public) & {'library','research','guide','assets/search-index.js'})
-    for key,payload in [('library/study-report.pdf',b'test'),('assets/search-index.js','test'),
+    for key,payload in [('company/assets/china-gs2016-2923.jpg',b'altered map'),
+                        ('library/study-report.pdf',b'test'),('assets/search-index.js','test'),
                         ('orders/admin/index.html','test'),('company/submit.js','SCT123TA-demo'),
                         ('company/index.html','#setup=demo'),('company/submit.js','/api/admin/status'),
                         ('company/submit.js','TURNSTILE_SECRET'),('orders/schema.sql','test'),
                         ('company/draft.json','test'),('company/index.html','<a href="private.xlsx">File</a>'),
+                        ('assets/portal.js','const raw = "profiles.csv"'),
                         ('index.html','ON-001'),('index.html','123456789012345678')]:
         check={**public,key:payload}
         try:validate_public(check)

@@ -172,6 +172,6 @@ export async function voidPayment(env,who,body){
     sql(env.DB,"INSERT INTO audit(at,member,action,target) SELECT ?,?,'payment_voided',? WHERE "+allowed[0],now(),who.id,String(id),...allowed.slice(1)),
     sql(env.DB,'UPDATE payment SET voided=? WHERE id=? AND '+allowed[0]+' RETURNING id',now(),id,...allowed.slice(1))
   ])).at(-1).results[0];
-  if(!saved){fail(409,row.kind==='in'?'refund_first':'other_currency');}
+  if(!saved){fail(409,row.kind==='in'?'refund_first':'currency_changed');}
   return json({ok:true});
 }

@@ -7,6 +7,7 @@ def checkout_files(private):
     # Reuse the existing XLSX, PDFs, photos and CSV files rather than committing duplicates.
     routes = {
         'research/index.html':'site/generated/research.html',
+        'market-brief.html':'site/generated/market-brief.html',
         'guide/index.html':'site/generated/guide.html',
         'assets/portal.js':'site/generated/portal.js',
         'assets/portal.css':'site/generated/portal.css',
@@ -25,6 +26,7 @@ def checkout_files(private):
             document=document.replace(old,new)
         return document
     output={'index.html':localize(private['index.html'])}
+    output[routes['market-brief.html']]=private['market-brief.html'].replace('href="index.html','href="../../index.html')
     for key in ['assets/portal.js','assets/search-index.js']:
         output[routes[key]]=localize(private[key])
     output[routes['assets/portal.css']]=private['assets/portal.css'].replace('url(','url(../assets/')

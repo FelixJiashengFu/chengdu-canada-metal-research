@@ -27,7 +27,7 @@ const actions={
 };
 const large=new Set(['deal-new','deal-save','quote-save','settings-save']);
 
-const fields='seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at,mail,mail_note,mail_at';
+const fields='seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at,mail,mail_note,mail_at,consent_version IN (\'quick-1\',\'quick-2\') AS quick';
 const attention="(notification IN ('waiting','deferred','failed','uncertain') OR mail='failed')";
 async function status(env,who){
   const config=await sql(env.DB,
@@ -97,7 +97,7 @@ export async function manage(req,env,ctx,action){
     if(data.confirm!==true){fail(400,'confirmation_required');}
     const gone=await sql(env.DB,'DELETE FROM rfq WHERE reference=? AND test=0 AND NOT EXISTS(SELECT 1 FROM deal WHERE inquiry=rfq.reference) RETURNING seq',ref).first();
     if(!gone){fail(409,'has_job');}
-    await audit(env,who,'inquiry_deleted',ref).run();
+    await env.DB.batch([sql(env.DB,'DELETE FROM rfq_contact WHERE reference=?',ref),audit(env,who,'inquiry_deleted',ref)]);
     return json({ok:true});
   }
   if(action==='update'){

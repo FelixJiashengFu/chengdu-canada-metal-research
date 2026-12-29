@@ -19,6 +19,13 @@ ALTER TABLE rfq ADD COLUMN mail_note TEXT;
 ALTER TABLE rfq ADD COLUMN mail_tries INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE rfq ADD COLUMN mail_at INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX rfq_mail ON rfq(mail,mail_at);
+-- Keyed digests of the contact in each enquiry, so all enquiries of one person can be removed on request.
+CREATE TABLE rfq_contact (
+  tag TEXT NOT NULL,
+  reference TEXT NOT NULL,
+  PRIMARY KEY (tag,reference)
+) WITHOUT ROWID;
+CREATE INDEX rfq_contact_reference ON rfq_contact(reference);
 -- One-time invitations and passkey challenges. Only digests are stored.
 CREATE TABLE ticket (
   digest TEXT PRIMARY KEY,

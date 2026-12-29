@@ -304,11 +304,14 @@ export async function customersPage(root){
   search.onsearch=run(()=>load());
   await load();
 }
+/** The company mailbox is outside this system, so the owner gets a list to search for there. */
+const cleanMailbox=(said,list)=>sheet('还有一步：清理公司邮箱',el('div',{},el('p',{},said),
+          el('p',{},'客户如果在官网询过价，公司邮箱里也有一份，系统删不到那里。请在邮箱里逐个搜索下面的联系方式和单号，把找到的邮件删除，包括「已发送」和垃圾箱。超过 90 天的询价没有单号，只能按联系方式查。这份清单只显示一次。'),el('p',{class:'refs'},list.join('\n'))));
 export async function customerPage(root,id,me){
   const {customer,deals}=await call('customer',{id:Number(id)});
   if(!at('customer/'+id)){return;}
   const c=customer.details,form=customerForm(c),save=el('button',{type:'submit',class:'primary'},'保存资料');
-  const node=el('form',{class:'box'},el('h2',{},'客户资料'),customer.erased?el('p',{class:'note'},'这位客户的资料已按要求删除，业务单只保留单号、日期和金额。'):[form.node,el('div',{class:'dialog-foot'},save)]);
+  const node=el('form',{class:'box'},el('h2',{},'客户资料'),customer.erased?el('p',{class:'note'},'这位客户的资料已按要求删除，业务单只保留单号、日期和金额。公司邮箱里的询价邮件需要另外删除。'):[form.node,el('div',{class:'dialog-foot'},save)]);
   let {version}=customer;
   guard.dirty=false;node.oninput=()=>{guard.dirty=true;};node.onchange=node.oninput;
   node.onsubmit=run(async()=>{
@@ -322,11 +325,17 @@ export async function customerPage(root,id,me){
       el('section',{class:'box'},el('h2',{},'业务单'),deals.length?deals.map(d=>el('a',{class:'entry',href:'#/deal/'+d.number,onclick:e=>{e.preventDefault();go('deal/'+d.number);}},el('span',{class:'main'},el('strong',{},d.number),el('small',{},dateOf(d.created))),badge(d.stage))):el('p',{class:'note'},'还没有业务单。')),
       me.role==='owner'&&!customer.erased&&button('按客户要求删除资料','text danger',async()=>{
         if(!await ask({title:'删除客户资料',text:'称呼、联系方式、跟进记录和明细会永久删除，收件箱里同一联系方式的询价也会删除，无法恢复。已有确认报价或收款的业务单，只保留单号、日期和金额供对账。',action:'永久删除',danger:true})){return;}
-        const done=await call('customer-erase',{id:customer.id,confirm:true});guard.dirty=false;go('customers');
+        let done;
+        try{done=await call('customer-erase',{id:customer.id,confirm:true});}
+        catch(error){
+          // Without an answer the record may be gone already, and this list with it.
+          if(error.advice&&c.contacts.length){cleanMailbox('没有收到确认，资料可能已经删除。请先记下这份清单，再刷新页面核对。',c.contacts.map(x=>x.value));return;}
+          throw error;
+        }
+        guard.dirty=false;go('customers');
         const said='已删除客户资料。'+(done.enquiries?'同时删除 '+done.enquiries+' 条官网询价。':'')+(done.kept?'保留 '+done.kept+' 张业务单的单号和金额。':'');
         const search=[...done.contacts,...done.references];
-        if(search.length){sheet('还有一步：清理公司邮箱',el('div',{},el('p',{},said),el('p',{},'客户如果在官网询过价，公司邮箱里也有一份，系统删不到那里。请在邮箱里逐个搜索下面的联系方式和单号，把找到的邮件删除，包括「已发送」和垃圾箱。超过 90 天的询价没有单号，只能按联系方式查。这份清单只显示一次。'),el('p',{class:'refs'},search.join('\n'))));}
-        else{notice(said);}
+        if(search.length){cleanMailbox(said,search);}else{notice(said);}
       }))));
 }
 

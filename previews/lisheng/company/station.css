@@ -58,7 +58,7 @@ nav{gap:clamp(22px,2.45vw,44px)}
 .contact-options{display:flex;align-items:baseline;gap:0 28px;flex-wrap:wrap}
 .contact-lines .contact-options button{border:0;display:inline-flex;width:auto;gap:8px;padding-block:10px;font-size:14px}
 .contact-options button span{color:inherit;min-width:0}
-#card{width:min(540px,96vw);margin:auto;max-height:96dvh}
+#card{width:min(820px,96vw);margin:auto;max-height:96dvh}
 #card h2{font-size:19px}
 #card .dialog-head{padding:8px 18px}
 #card .dialog-foot{font-size:13px;padding:12px 18px}
@@ -155,3 +155,5 @@ nav{gap:clamp(22px,2.45vw,44px)}
   .request .call .kicker,.request .call p{color:var(--ink)!important}
   .printing #wechat{display:none!important}
 }
+.contact-lines a.preview-email{flex-wrap:wrap;gap:6px 18px}
+.contact-lines .preview-email strong{font-size:clamp(16px,1.5vw,23px);overflow-wrap:anywhere}

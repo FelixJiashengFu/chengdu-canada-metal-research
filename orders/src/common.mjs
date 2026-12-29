@@ -17,11 +17,18 @@ export async function same(left,right) {
   return crypto.subtle.timingSafeEqual(hashed[0],hashed[1]);
 }
 function to64(bytes) {
+  if(typeof bytes.toBase64==='function'){return bytes.toBase64();}
   let data='';
   for(let i=0;i<bytes.length;i+=4096){data+=String.fromCharCode(...bytes.subarray(i,i+4096));}
   return btoa(data);
 }
-export const from64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+export function from64(value) {
+  if(typeof Uint8Array.fromBase64==='function'){return Uint8Array.fromBase64(value);}
+  const raw=atob(value);
+  const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++){bytes[i]=raw.charCodeAt(i);}
+  return bytes;
+}
 
 export async function tag(env, purpose, value) {
   return hex(await crypto.subtle.sign('HMAC',await macKey(env),encoder.encode(purpose+'\0'+value)));

@@ -13,12 +13,13 @@ from build import shared
 from tools.catalog import SITE
 from tools.guides import products
 from tools.overview import validate_public
-from tools.production import BAIDU_FILE, BAIDU_ID, HOST, ORIGIN, PATHS, production_site
+from tools.production import BAIDU_FILE, BAIDU_ID, HOST, ORIGIN, PATHS, RESEARCH_PATHS, production_site
 
 
 class Page(HTMLParser):
-    def __init__(self, html):
+    def __init__(self, html, research=False):
         super().__init__()
+        self.research = research
         self.ids = set()
         self.refs = []
         self.links = []
@@ -40,7 +41,12 @@ class Page(HTMLParser):
         if tag == 'img':
             assert 'alt' in a, a
         if tag == 'script' and a.get('type') != 'application/ld+json':
-            assert a.get('src', '').startswith('/company/'), a
+            if self.research and a.get('type') == 'application/json':
+                assert a.get('id') in {'market-data','official-links','regional-data','insight-data'} and 'src' not in a
+            elif self.research:
+                assert re.fullmatch(r'/assets/portal\.js\?v=[0-9a-f]{12}',a.get('src','')), a
+            else:
+                assert a.get('src', '').startswith('/company/'), a
 
     def select(self, tag, **attrs):
         return [a for name, a in self.tags
@@ -55,35 +61,59 @@ def verify_site(site):
     assert 'Sitemap: '+ORIGIN+'/sitemap.xml' in site['robots.txt']
     assert ORIGIN in (SITE.parent/'orders/cloudflare.config.ts').read_text(encoding='utf8')
     urls = [entry.text for entry in ElementTree.fromstring(site['sitemap.xml']).findall('.//{*}loc')]
-    assert sorted(urls) == sorted(ORIGIN+path for path in PATHS)
+    assert sorted(urls) == sorted(ORIGIN+path for path in (*PATHS,*RESEARCH_PATHS))
     assert len(set(urls)) == len(urls)
     pages = {}
     titles = set()
     catalogue = {item['id'] for item in products()}
     printed = {True:Counter(), False:Counter()}
-    for route in [*PATHS, '/company/', '/404.html']:
+    for route in [*PATHS, *RESEARCH_PATHS, '/company/', '/404.html']:
         filename = route[1:] + ('index.html' if route.endswith('/') else '')
         html = site[filename]
-        page = pages[filename] = Page(html)
+        page = pages[filename] = Page(html,route in RESEARCH_PATHS)
         assert set(page.refs) <= page.ids, (route, set(page.refs)-page.ids)
         assert len(page.select('main')) == len(page.select('h1')) == 1, route
-        if route not in PATHS:
+        if route not in PATHS and route not in RESEARCH_PATHS:
             continue
         en = route.startswith('/en/')
         assert page.select('html', lang='en' if en else 'zh-Hans'), route
         assert page.select('link', rel='canonical', href=ORIGIN+route), route
         assert len(page.select('link', rel='alternate')) == 3
-        assert page.select('meta', name='baidu-site-verification', content=BAIDU_ID)
+        if not route.endswith('market-brief.html'):
+            assert page.select('meta', name='baidu-site-verification', content=BAIDU_ID)
         assert page.select('meta', name='description')[0]['content']
         assert 'noindex' not in html
         title = re.search(r'<title>([^<]+)</title>',html)[1]
         assert title not in titles
         titles.add(title)
+        if route in RESEARCH_PATHS:
+            assert not page.select('script',src='/company/website.js')
+            assert not page.select('form')
+            if route.endswith('market-brief.html'):
+                assert len(page.select('article'))==6
+                schema=json.loads(re.search(r'<script type="application/ld\+json">([^<]+)</script>',html)[1])
+                assert schema['@type']=='Report' and schema['url']==ORIGIN+route
+                assert len(page.select('script'))==1
+            else:
+                assert {'market','match','provinces','journey','members'} <= page.ids
+                assert len(page.select('title'))==7  # document title plus six provinces in the SVG
+                assert page.select('link',rel='icon',href='/assets/brand.svg')
+                assert page.select('img',src='/assets/brand.svg')
+                assert len(page.select('script',type='application/json'))==4
+                assert sum('src' in a for a in page.select('script'))==1
+                assert len(page.select('link',rel='preload',type='image/avif'))==2
+                assert len(page.select('style'))==1 and 'url(/assets/toronto.webp)' in html
+                for image in re.findall(r'url\(/(assets/[^)]+)\)',html):
+                    assert image in site,image
+            continue
         data = json.loads(re.search(r'<script type="application/ld\+json">([^<]+)</script>',html)[1])
         assert data['@graph'][1]['url'] == ORIGIN + route
         assert data['@graph'][0]['@type'] == 'Organization'
-        assert {x['telephone'] for x in data['@graph'][0]['contactPoint']} == {
-            a[4:] for a in page.links if a.startswith('tel:')}
+        org = data['@graph'][0]
+        assert {x['telephone'] for x in org['contactPoint']} == {
+            a[4:] for a in page.links if a.startswith('tel:')} == {'+8618200475850'}
+        assert {x['email'] for x in org['contactPoint']} == {
+            a[7:] for a in page.links if a.startswith('mailto:')} == {org['email']} == {'info@cdlishengmetal.com'}
         if '/products/' in route:
             printed[en].update(a['id'] for a in page.select('article'))
             assert len(page.select('a', **{'class':'guide-compare'})) == 1
@@ -112,6 +142,8 @@ def verify_site(site):
             else:
                 assert url.fragment in pages[target].ids, (filename, link)
     assert len(site['company/assets/previews/hero.webp']) < 65000
+    assert len(site['assets/toronto-small.avif']) < 40000
+    assert len(site['assets/toronto-wide.avif']) < 110000
     assert len(site['company/assets/previews/banner-small.avif']) < 40000
     assert len(site['company/assets/previews/banner.avif']) < 110000
     assert 'url(/company/assets/materials.webp)' in site['index.html']

@@ -38,9 +38,12 @@
 
   const slides=all('.page');
   let index=0,touch;
+  const picks=all('.topic-list button');
+  picks.forEach((b,i)=>{b.onclick=()=>changeSlide(i-index);});
   function changeSlide(step){
     index=(index+step+slides.length)%slides.length;
     slides.forEach((slide,i)=>{slide.hidden=i!==index;});
+    picks.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     $('position').textContent=String(index+1).padStart(2,'0');
     $('position').parentElement.style.setProperty('--step',(index*100)+'%');
     const label=document.documentElement.lang==='en'?'Topic ':'专题 ';
@@ -53,6 +56,7 @@
     event.preventDefault();
     const fromSlide=event.target.closest('.page');
     changeSlide(event.key==='ArrowRight'?1:-1);
+    if(event.target.closest('.topic-list'))picks[index].focus({preventScroll:true});
     if(fromSlide)slides[index].querySelector('a').focus({preventScroll:true});
   });
   $('feature').addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null;},{passive:true});
@@ -97,8 +101,9 @@
       }else{
         const name=document.querySelector('.region-link[data-prov="'+code+'"] strong').textContent;
         const desc=name+' · '+n+' 条分省记录';
-        region.setAttribute('aria-label',desc+'，查阅名单');
-        region.querySelector('title').textContent=desc;
+        region.removeAttribute('aria-label');
+        region.setAttribute('aria-description',desc+'，查阅名单');
+        region.querySelector('title').textContent=name+' '+n+' '+code;
         region.querySelector('.areaN').firstChild.data=n;
         region.querySelector('.land').setAttribute('fill',color);
         if(['ON','QC'].includes(code))region.querySelector('.areaName').setAttribute('fill',n/max>=.45?'#fff':'#102a46');
@@ -147,6 +152,8 @@
   const dialog=$('lookup'),query=$('query'),out=$('results'),status=$('search-status');
   const categories=['全部','企业','研究','手册','检查项','来源'];
   const shortcuts=[
+    ['研究','六省市场简报','按建筑用途、进口商品与行业核查原值','site/generated/market-brief.html'],
+    ['研究','组合筛选与采购拆分','按十项产品查看资料覆盖范围','index.html#match'],
     ['企业','六省企业名录','按省份、业务和证据状态筛选','site/generated/research.html#directory'],
     ['研究','七类材料对照','西江河采购需求与六省产品资料','site/generated/research.html#mapping-3'],
     ['手册','焊工资格与经验认定','工程手册 · 第 10 章','site/generated/guide.html#c10'],
@@ -482,13 +489,17 @@ const exploreText={
     for(const [k,v] of rows){const d=make('div');d.append(make('dt',k),make('dd',v));facts.append(d);}
     about.append(facts);
     if(place_.top.length)about.append(make('p',t('档案较多的地方：','Most profiles: ')+place_.top.map(([c,k])=>c+' '+k).join(t('、',', ')),'note'));
+    const market=make('div',undefined,'province-market');
+    market.append(button(t('查看本省建筑投资','Building investment'),'step-link',()=>window.openMarket?.({mode:'invest',item:'nonres',basis:'nominal',area:p})),
+      button(t('查铝门窗类进口','Door and window imports'),'step-link',()=>window.openMarket?.({mode:'trade',item:'761010',basis:'world',area:p})));
+    about.append(market);
     const range=make('section');range.append(make('h4',t('这些产品能找到几家','Who lists each product')));
     const rowsBox=make('div',undefined,'coverage'),max=Math.max(1,...Object.values(data.matrix).map(m=>m[p][0]+m[p][1]));
     for(const [tag,m] of Object.entries(data.matrix)){
       const [same,part]=m[p],isPart=exploreText.parts.some(x=>x.id===tag),label=say(exploreText.products[tag]);
-      const row=members?make('a',undefined,'cover-row'):isPart?button(undefined,'cover-row',()=>window.portalPart?.(tag,true)):make('div',undefined,'cover-row');
+      const row=members?make('a',undefined,'cover-row'):button(undefined,'cover-row',()=>isPart?window.portalPart?.(tag,true):window.openProductMatch?.(tag));
       if(members)row.href=listLink(p,tag);
-      row.setAttribute('aria-label',label+t('，同类 '+same+' 份，部分相关 '+part+' 份',', '+same+' similar, '+part+' partly related'));
+      row.setAttribute('aria-description',t('同类 '+same+' 份，部分相关 '+part+' 份',same+' similar, '+part+' partly related'));
       const track=make('span',undefined,'stack'),a=make('i'),b=make('i');a.style.width=100*same/max+'%';b.style.width=100*part/max+'%';track.append(a,b);
       row.append(make('span',label),track,make('b',String(same)));rowsBox.append(row);
     }
@@ -604,7 +615,7 @@ const exploreText={
       for(const p of codes){
         const [same,rest]=counts[p],row=members?make('a',undefined,'cover-row'):button(undefined,'cover-row',()=>window.portalProvince?.(p));
         if(members)row.href=listLink(p,chosen);
-        row.setAttribute('aria-label',place(p)+t('，同类 '+same+' 份，部分相关 '+rest+' 份',', '+same+' similar, '+rest+' partly related'));
+        row.setAttribute('aria-description',t('同类 '+same+' 份，部分相关 '+rest+' 份',same+' similar, '+rest+' partly related'));
         const track=make('span',undefined,'stack'),a=make('i'),b=make('i');a.style.width=100*same/max+'%';b.style.width=100*rest/max+'%';track.append(a,b);
         row.append(make('span',place(p)),track,make('b',String(same)));bars.append(row);
       }
@@ -662,7 +673,7 @@ const exploreText={
         const set=make('div');
         for(let i=a-1;i<b;i++){
           const c=button(undefined,'column',()=>show(i)),bar=make('i');bar.style.height=100*data.checks[i]/max+'%';
-          c.setAttribute('aria-label',t('第 '+(i+1)+' 章，','Chapter '+(i+1)+', ')+data.checks[i]+t(' 个检查项',' checks'));
+          c.setAttribute('aria-description',t('第 '+(i+1)+' 章，','Chapter '+(i+1)+', ')+data.checks[i]+t(' 个检查项',' checks'));
           c.append(make('b',String(data.checks[i])),bar,make('span',String(i+1).padStart(2,'0')));set.append(c);
         }
         g.append(set,make('p',say(pair)));return g;
@@ -692,6 +703,11 @@ const exploreText={
       all('#term-groups button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)));
     }
     input.oninput=()=>{word=input.value.trim();fill();};
+    window.portalTerm=code=>{
+      if(!exploreText.terms.some(x=>x[0]===code))return;
+      group='';word='';input.value='';current=code;fill();
+      $('terms').scrollIntoView();
+    };
     return ()=>{
       input.placeholder=t('搜索缩写、中文或英文','Search in Chinese or English');
       $('term-groups').replaceChildren(...[['',['全部','All']],...Object.entries(exploreText.termGroups)].map(([k,pair])=>{const b=button(say(pair),'tab',()=>{group=k;fill();});b.dataset.group=k;return b;}));
@@ -740,8 +756,1629 @@ const exploreText={
       [['执行检查单','Project checks'],['208 项，可以记录进度并导出。','208 items with progress tracking and export.']],
       [['资金测算','Cash flow calculator'],['改工期和账期，看垫资峰值在哪一周。','Change duration and payment terms to see the peak funding week.']]
     ];
-    box.replaceChildren(...items.map(([name,text])=>{const d=make('details'),s=make('summary',say(name));s.append(icon('plus'));d.append(s,make('p',say(text)));return d;}));
+    const base=$('repo-link').href+'/tree/main/';
+    const study=base+'research/lisheng-eastern-canada-20261227/';
+    const guide=base+'canada-construction-entry/';
+    const destinations=[study.replace('/tree/','/blob/')+'REPORT.md',study+'provinces',study+'pdf',guide,guide+'data',guide+'chapters'];
+    items.push([['市场统计与复算','Market data'],['统计原表、提取方法、数据校验与复核记录。','Source tables, extraction method, checks and review log.']]);
+    destinations.push(base+'research/eastern-markets-20261229/');
+    box.replaceChildren(...items.map(([name,text],i)=>{
+      const d=make('details'),s=make('summary',say(name));
+      s.append(icon('plus'));
+      const url=destinations[i];
+      const p=make('p',say(text));p.append(' ',outside(t('查看资料','Open files'),url));
+      d.append(s,p);return d;
+    }));
   });
   window.addEventListener('site-language',()=>redraws.forEach(draw=>draw()));
   window.portalSparks=sparks;
+})();
+
+'use strict';
+// All numbers and labels come from the local build. URLs carry only validated facets.
+const marketKit = (() => {
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($('market-data').textContent);
+  const survey = JSON.parse($('insight-data').textContent);
+  const member = document.body.classList.contains('members');
+  const en = () => document.documentElement.lang === 'en';
+  const t = (zh, english) => (en() ? english : zh);
+  const word = pair => pair[+en()];
+  const name = p =>
+    p === 'E'
+      ? t('六省合计', 'Six provinces')
+      : p === 'CA'
+        ? t('加拿大全国', 'Canada')
+        : word(survey.names[p]);
+  const build = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const action = (text, handler, cls) => {
+    const node = build('button', text, cls);
+    node.type = 'button';
+    node.onclick = handler;
+    return node;
+  };
+  const link = (text, href, cls) => {
+    const node = build('a', text, cls);
+    node.href = href;
+    return node;
+  };
+  const options = (element, items, value) => {
+    element.replaceChildren(...items.map(([k, label]) => new Option(label, k)));
+    element.value = items.some(([k]) => k === value) ? value : items[0][0];
+  };
+  const focus = id => {
+    const node = $(id);
+    if (!node) return;
+    node.tabIndex = -1;
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: 'start' });
+  };
+  const share = async (id, fields) => {
+    const box = $(id + '-message');
+    const url = new URL(
+      en()
+        ? 'https://www.cdlishengmetal.com/en/research.html'
+        : 'https://www.cdlishengmetal.com/research.html'
+    );
+    for (const [key, value] of Object.entries(fields)) if (value) url.searchParams.set(key, value);
+    url.hash = id;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      box.textContent = t('已复制此视图的官网链接。', 'Copied a public link to this view.');
+    } catch {
+      const field = build('input');
+      field.readOnly = true;
+      field.value = url.href;
+      field.setAttribute('aria-label', t('手动复制链接', 'Copy link manually'));
+      box.replaceChildren(t('请选择并复制下方链接。', 'Select and copy this link.'), field);
+      field.focus();
+      field.select();
+    }
+  };
+  function download(name, rows, message) {
+    // Only fixed labels, codes and calculated values are exported, never search input.
+    const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+    const content = rows.map(row => row.map(cell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(
+      new Blob(['\uFEFF', content, '\r\n'], { type: 'text/csv;charset=utf-8' })
+    );
+    const a = link('', url);
+    a.download = name + '.csv';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    $(message + '-message').textContent = t(
+      '已生成 CSV，原表未列值的单元格保留为空。',
+      'CSV prepared. Unreported cells are blank.'
+    );
+  }
+  const valid = (obj, key) => !!key && Object.hasOwn(obj, key);
+  const query = new URLSearchParams(location.search);
+  const all = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  return {
+    $,
+    all,
+    data,
+    survey,
+    member,
+    en,
+    t,
+    word,
+    name,
+    build,
+    action,
+    link,
+    options,
+    focus,
+    share,
+    download,
+    valid,
+    query
+  };
+})();
+
+'use strict';
+// A missing cell stays distinct from a published 0. Ratios use sums, never averages of rates.
+const marketSeries = (() => {
+  const { data, t, word, en, name, valid } = marketKit;
+  const periods = {
+    ytd: [36, 10, '2026 年 1–10 月', 'Jan–Oct 2026'],
+    rolling: [34, 12, '近 12 个月 · 至 2026.10', '12 months to Oct 2026'],
+    q3: [42, 3, '2026 年第三季度', 'Q3 2026'],
+    h1: [36, 6, '2026 年上半年', 'Jan–Jun 2026'],
+    2025: [24, 12, '2025 全年', 'Full year 2025'],
+    2024: [12, 12, '2024 全年', 'Full year 2024'],
+    custom: [36, 10, '自选月份', 'Custom months']
+  };
+  const bands = ['1–4', '5–9', '10–19', '20–49', '50–99', '100–199', '200–499', '500+'];
+  const modes = {
+    invest: {
+      list: data.structures,
+      fallback: 'nonres',
+      label: ['建筑类型', 'Building type'],
+      basis: ['价格口径', 'Prices'],
+      options: { nominal: ['现价', 'Current CAD'], real: ['2023 年不变价', '2023 CAD'] }
+    },
+    trade: {
+      list: data.products,
+      fallback: '761010',
+      label: ['商品 · HS6', 'Product · HS6'],
+      basis: ['原产地', 'Origin'],
+      options: { world: ['全球（含中国）', 'World incl. China'], CN: ['中国原产', 'China'] }
+    },
+    locations: {
+      list: data.industries,
+      fallback: '332321',
+      label: ['行业 · NAICS', 'Industry · NAICS'],
+      basis: ['雇员规模', 'Employees'],
+      options: {
+        total: ['全部有雇员地点', 'All with employees'],
+        ...Object.fromEntries(bands.map((b, i) => ['b' + (i + 1), [b + ' 人', b]]))
+      }
+    }
+  };
+  const dictionary = (mode, k) => (mode === 'invest' ? '' : k + ' · ') + word(modes[mode].list[k]);
+  function validate({ mode, item, basis, period, area, from, to }) {
+    if (!valid(modes, mode)) mode = 'invest';
+    const m = modes[mode];
+    const dates = data.months;
+    const first = dates.indexOf(from) >= 12 ? dates.indexOf(from) : 36;
+    const last = dates.indexOf(to);
+    return {
+      mode,
+      item: valid(m.list, item) ? item : m.fallback,
+      basis: valid(m.options, basis) ? basis : Object.keys(m.options)[0],
+      period: valid(periods, period) ? period : 'ytd',
+      from: dates[first],
+      to: dates[last < first ? Math.min(first + 11, dates.length - 1) : Math.min(last, first + 11)],
+      area: [...data.provinces, 'E', 'CA'].includes(area) ? area : 'E'
+    };
+  }
+  const sum = cells => cells.reduce((s, v) => (v == null ? s : (s ?? 0) + v), null);
+  const ratio = (x, y) => (x == null || !y ? null : (100 * x) / y);
+  const change = (x, y) => (x == null || !y ? null : (100 * (x - y)) / y);
+  const whole = v => (v == null ? '—' : v.toLocaleString('en-CA'));
+  const percent = (v, signed = false) => {
+    if (v == null) return '—';
+    const n = +v.toFixed(2);
+    return (signed && n > 0 ? '+' : '') + n.toFixed(2) + '%';
+  };
+  const amount = (value, isCount = false) => {
+    if (value == null) return ['—', ''];
+    if (isCount) return [whole(value), t('个经营地点', 'locations')];
+    const [mult, unit] = en()
+      ? value >= 1e9
+        ? [1e9, 'B CAD']
+        : value >= 1e6
+          ? [1e6, 'M CAD']
+          : value >= 1e4
+            ? [1e3, 'K CAD']
+            : [1, 'CAD']
+      : value >= 1e8
+        ? [1e8, '亿加元']
+        : value >= 1e4
+          ? [1e4, '万加元']
+          : [1, '加元'];
+    return [mult === 1 ? whole(value) : (value / mult).toFixed(2), unit];
+  };
+  const valueText = (x, count = false) => (count ? whole(x) : amount(x).join(' ').trim());
+  function read(state) {
+    const { mode, item, basis, period } = state;
+    const business = mode === 'locations',
+      trade = mode === 'trade';
+    const [start, len, zh, eng] =
+      period === 'custom'
+        ? [
+            data.months.indexOf(state.from),
+            data.months.indexOf(state.to) - data.months.indexOf(state.from) + 1,
+            state.from + ' 至 ' + state.to,
+            state.from + ' to ' + state.to
+          ]
+        : periods[period];
+    const range = business ? t('2026 年 6 月', 'June 2026') : t(zh, eng);
+    const label = dictionary(mode, item);
+    const unit = word(modes[mode].options[basis]);
+    const primary = business ? data.locations[item] : data[mode][item + '-' + basis];
+    const band = basis === 'total' ? 0 : Number(basis.slice(1));
+    const current = business ? bands : data.months.slice(start, start + len);
+    const previous = business ? [] : data.months.slice(start - 12, start + len - 12);
+    function vector(series, place) {
+      if (place !== 'E') return series[place];
+      return series.ON.map((_, i) => sum(data.provinces.map(p => series[p][i])));
+    }
+    function total(series, p) {
+      return sum(vector(series, p).slice(start, start + len));
+    }
+    function stats(p) {
+      const raw = vector(primary, p);
+      const now = business ? raw.slice(1) : raw.slice(start, start + len);
+      const prior = business ? [] : raw.slice(start - 12, start - 12 + len);
+      const value = business ? raw[band] : sum(now);
+      const base = sum(prior);
+      const cn = trade ? total(data.trade[item + '-CN'], p) : null;
+      const world = trade ? total(data.trade[item + '-world'], p) : null;
+      const months = now.filter(v => v != null).length,
+        priorMonths = prior.filter(v => v != null).length;
+      return {
+        p,
+        now,
+        prior,
+        value,
+        base,
+        yoy: change(value, base),
+        cn,
+        world,
+        months,
+        priorMonths,
+        sparse: trade && (months < now.length || priorMonths < prior.length),
+        share: trade ? ratio(cn, world) : business ? ratio(value, raw[0]) : null,
+        overall: business ? raw[0] : null
+      };
+    }
+    const byPlace = Object.fromEntries(['E', ...data.provinces, 'CA'].map(p => [p, stats(p)]));
+    const rows = data.provinces.map(p => byPlace[p]).sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+    const active = byPlace[state.area];
+    const metric = business
+      ? t('经营地点', 'Locations')
+      : trade
+        ? t('进口额', 'Imports')
+        : t('投资额', 'Investment');
+    return {
+      active,
+      rows,
+      byPlace,
+      state,
+      business,
+      trade,
+      current,
+      previous,
+      label,
+      unit,
+      metric,
+      range,
+      band
+    };
+  }
+  const licence =
+    'Adapted from Statistics Canada, Investment in Building Construction and Canadian International Merchandise Trade (Jan 2023–Oct 2026), Canadian Business Counts, with employees (June 2026). This does not constitute an endorsement by Statistics Canada of this product.';
+  function exportRows(view) {
+    const { business, trade, state, current, previous, label, byPlace, unit } = view;
+    const reference = business ? '33-10-1174-01' : trade ? 'CIMT HS6' : '34-10-0293-01';
+    const headings = [
+      'row_type',
+      'series',
+      'code',
+      'category',
+      'area',
+      'geography',
+      'basis',
+      'measure',
+      'period',
+      'value',
+      'prior_period',
+      'prior_value',
+      'change_pct',
+      'CN_CAD',
+      'world_CAD',
+      'CN_pct',
+      'months_reported',
+      'prior_months_reported',
+      'months_in_period',
+      'compiled',
+      'attribution'
+    ];
+    const result = [headings];
+    for (const p of ['E', ...data.provinces, 'CA']) {
+      const d = byPlace[p];
+      const lead = [reference, state.item, label, p, name(p), unit, business ? 'locations' : 'CAD'];
+      const tail = [data.asOf, licence];
+      const ratioText = v => (v == null ? null : Number(v.toFixed(6)));
+      result.push([
+        'selection',
+        ...lead,
+        business ? '2026-06' : current[0] + '/' + current.at(-1),
+        d.value,
+        business ? null : previous[0] + '/' + previous.at(-1),
+        d.base,
+        ratioText(d.yoy),
+        d.cn,
+        d.world,
+        trade ? ratioText(d.share) : null,
+        business ? null : d.months,
+        business ? null : d.priorMonths,
+        business ? null : current.length,
+        ...tail
+      ]);
+      const series = key =>
+        p === 'E'
+          ? data.provinces.map(code => data.trade[state.item + '-' + key][code])
+          : [data.trade[state.item + '-' + key][p]];
+      const at = (key, m) => sum(series(key).map(s => s[data.months.indexOf(m)]));
+      current.forEach((m, i) => {
+        if (business) {
+          result.push([
+            'band',
+            ...lead.slice(0, 5),
+            bands[i] + ' employees',
+            'locations',
+            '2026-06',
+            d.now[i],
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            ...tail
+          ]);
+        } else {
+          const cn = trade ? at('CN', m) : null,
+            w = trade ? at('world', m) : null;
+          result.push([
+            'month',
+            ...lead,
+            m,
+            d.now[i],
+            previous[i],
+            d.prior[i],
+            ratioText(change(d.now[i], d.prior[i])),
+            cn,
+            w,
+            ratioText(ratio(cn, w)),
+            Number(d.now[i] != null),
+            Number(d.prior[i] != null),
+            1,
+            ...tail
+          ]);
+        }
+      });
+    }
+    return result;
+  }
+  return {
+    periods,
+    modes,
+    bands,
+    validate,
+    read,
+    dictionary,
+    sum,
+    ratio,
+    change,
+    whole,
+    percent,
+    amount,
+    valueText,
+    exportRows
+  };
+})();
+
+'use strict';
+// The SVG is a projection of the accessible data table. A single slider supports
+// the pointer, touch, Home/End and arrow keys, including the sparse trade series.
+const marketPlot = (() => {
+  const { $, build, t, en } = marketKit;
+  const { whole, change, percent, bands } = marketSeries;
+  const svg = (tag, attrs, text) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const nice = value => {
+    if (!value) return 1;
+    const step = 10 ** Math.floor(Math.log10(value));
+    return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => x * step >= value) * step;
+  };
+  function ticks(max, business) {
+    const units = business
+      ? [[1, t('个', 'locations')]]
+      : en()
+        ? [
+            [1e9, 'B CAD'],
+            [1e6, 'M CAD'],
+            [1e3, 'K CAD'],
+            [1, 'CAD']
+          ]
+        : [
+            [1e8, '亿加元'],
+            [1e4, '万加元'],
+            [1, '加元']
+          ];
+    const [scale, unit] = units.find(([v]) => max >= v) || units.at(-1);
+    const step = Math.max(1, Math.ceil(nice(max / 4)));
+    return { limit: step * 4, label: i => String(+((i * step) / scale).toFixed(3)), unit };
+  }
+  const path = (cells, x, y) => {
+    let connected = false,
+      d = '';
+    cells.forEach((v, i) => {
+      if (v == null) {
+        connected = false;
+        return;
+      }
+      d += (connected ? 'L' : 'M') + x(i) + ' ' + y(v) + ' ';
+      connected = true;
+    });
+    return d;
+  };
+  let model, lastWidth;
+  const box = $('plot'),
+    slider = $('plot-index');
+  function render() {
+    if (!model) return;
+    const { business, current, previous, active, band } = model;
+    const { now, prior } = active;
+    const width = (lastWidth = Math.max(230, Math.floor(box.getBoundingClientRect().width)));
+    const height = width < 480 ? 202 : 238;
+    const peak = Math.max(0, ...now, ...prior);
+    const { limit, label, unit } = ticks(peak, business);
+    const margin = 11 + Math.max(...[0, 1, 2, 3, 4].map(i => label(i).length)) * 7;
+    const inner = width - margin - 16;
+    const single = current.length === 1;
+    const step = inner / (current.length - (business || single ? 0 : 1));
+    const x = i => margin + step * (i + (business || single ? 0.5 : 0));
+    const y = v => height - 29 - ((height - 46) * v) / limit;
+    const fig = svg('svg', {
+      viewBox: [0, 0, width, height].join(' '),
+      width: '100%',
+      height,
+      'aria-hidden': 'true'
+    });
+    const line = (x1, y1, x2, y2, cls) => svg('line', { x1, y1, x2, y2, class: cls });
+    for (let i = 0; i <= 4; i++) {
+      const pos = y((i * limit) / 4);
+      fig.append(
+        line(margin, pos, width - 16, pos, 'gridline'),
+        svg('text', { x: margin - 10, y: pos + 4, 'text-anchor': 'end' }, label(i))
+      );
+    }
+    const caption = m => {
+      if (business) return m;
+      const index = Number(m.slice(5));
+      return en()
+        ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][index - 1]
+        : index + '月';
+    };
+    const stride = business ? (step < 56 ? 2 : 1) : step < 29 ? 3 : step < 36 ? 2 : 1;
+    current.forEach((m, i) => {
+      if (i % stride === 0)
+        fig.append(svg('text', { x: x(i), y: height - 5, 'text-anchor': 'middle' }, caption(m)));
+    });
+    if (business) {
+      const w = Math.min(step * 0.68, 54);
+      now.forEach((v, i) => {
+        if (v != null)
+          fig.append(
+            svg('rect', {
+              x: x(i) - w / 2,
+              y: y(v),
+              width: w,
+              height: y(0) - y(v),
+              class: i + 1 === band ? 'band chosen' : 'band'
+            })
+          );
+        else fig.append(svg('text', { x: x(i), y: y(0) - 6, 'text-anchor': 'middle' }, '—'));
+      });
+    } else {
+      for (const [series, style] of [
+        [prior, 'prior'],
+        [now, 'current']
+      ]) {
+        const d = path(series, x, y);
+        if (style === 'current' && series.every(v => v != null)) {
+          fig.append(
+            svg('path', {
+              class: 'area',
+              d: d + 'L' + x(now.length - 1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + ' Z'
+            })
+          );
+        }
+        fig.append(svg('path', { d, class: 'trace ' + style, fill: 'none' }));
+        series.forEach((v, i) => {
+          if (v != null)
+            fig.append(
+              svg('circle', { cx: x(i), cy: y(v), r: style === 'current' ? 3.6 : 2.8, class: 'dot ' + style })
+            );
+        });
+      }
+    }
+    if (!peak)
+      fig.append(
+        svg(
+          'text',
+          { x: width / 2, y: height / 2, 'text-anchor': 'middle' },
+          t('该组合没有列值', 'No reported values')
+        )
+      );
+    const cursor = svg('g', { class: 'crosshair' });
+    fig.append(cursor);
+    $('plot-svg').replaceChildren(fig);
+    const key = (label, cls) => build('span', label, cls);
+    const range = dates => (dates.length === 1 ? dates[0] : dates[0] + ' – ' + dates.at(-1));
+    $('legend').replaceChildren(
+      ...(business
+        ? [key(t('按雇员人数分组', 'Locations by employee band'), 'now')]
+        : [key(range(current), 'now'), key(range(previous), 'then')]),
+      key(unit, 'axis-unit')
+    );
+    const inset = business ? step / 2 : 0;
+    slider.style.left = margin + inset - 9 + 'px';
+    slider.style.width = inner - 2 * inset + 18 + 'px';
+    slider.max = String(current.length - 1);
+    slider.hidden = single;
+    const read = () => {
+      const i = Number(slider.value);
+      cursor.replaceChildren(line(x(i), y(0), x(i), 10, 'cursor-line'));
+      if (now[i] != null) cursor.append(svg('circle', { cx: x(i), cy: y(now[i]), r: 5, class: 'marker' }));
+      const readout = $('plot-readout');
+      const stat = (date, v) => build('span', date + '  ' + whole(v));
+      readout.replaceChildren(
+        ...(business
+          ? [stat(bands[i] + t(' 人 · 经营地点', ' employees · locations'), now[i])]
+          : [
+              stat(current[i], now[i]),
+              stat(previous[i], prior[i]),
+              build('b', percent(change(now[i], prior[i]), true)),
+              build('small', 'CAD')
+            ])
+      );
+      slider.setAttribute('aria-valuetext', [...readout.children].map(el => el.textContent).join(', '));
+    };
+    slider.oninput = read;
+    slider.onpointermove = e => {
+      if (e.pointerType !== 'mouse' || e.buttons || e.target === document.activeElement) return;
+      const bounds = slider.getBoundingClientRect(),
+        end = current.length - 1;
+      const index = Math.max(
+        0,
+        Math.min(end, Math.round((end * (e.clientX - bounds.left - 9)) / (bounds.width - 18)))
+      );
+      if (index !== Number(slider.value)) {
+        slider.value = String(index);
+        read();
+      }
+    };
+    read();
+  }
+  new ResizeObserver(() => {
+    if (lastWidth !== Math.max(230, Math.floor(box.getBoundingClientRect().width))) render();
+  }).observe(box);
+  return view => {
+    model = view;
+    slider.max = String(view.current.length - 1);
+    slider.value = String(view.business ? Math.max(0, view.band - 1) : view.current.length - 1);
+    render();
+  };
+})();
+
+'use strict';
+// These are prompts to look up the CBSA product definition, not rules for assigning duty.
+const marketScope = view => {
+  const { $, t, build, link } = marketKit;
+  const desk = $('scope-desk');
+  desk.hidden = !view.trade;
+  if (!view.trade) return;
+  const code = view.state.item;
+  const panel = $('scope-detail'),
+    references = JSON.parse($('official-links').textContent);
+  const source = (k, label) => {
+    const a = link(label + ' ↗', references[k]);
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    return a;
+  };
+  const ae = ['760421', '760429', '761010', '761090'].includes(code);
+  const uwm = ['700800', '761010', '761090'].includes(code);
+  const metal = /^(73|76)/.test(code);
+  desk.querySelector('summary span').textContent =
+    'HS ' +
+    code +
+    ' · ' +
+    t('进口前复核', 'Pre-import checks') +
+    (ae || uwm ? ' · ' + [ae ? 'AE' : '', uwm ? 'UWM' : ''].filter(Boolean).join(' / ') : '');
+  panel.replaceChildren(
+    build(
+      'p',
+      t(
+        '截至 2026 年 12 月 29 日。六位编码用于市场统计，不能决定某一批货适用的税率或贸易措施。逐票核对商品定义、排除条款、原产地、出口地和进口日期。',
+        'Reviewed on 29 December 2026. A six-digit statistical code cannot determine duties for a shipment. Check the product definition, exclusions, origin, export country and import date.'
+      )
+    )
+  );
+  function topic(key, title, text) {
+    const s = build('section');
+    s.append(build('h3', title), build('p', text), source(key, t('查官方原文', 'Official details')));
+    panel.append(s);
+  }
+  if (ae)
+    topic(
+      'AE',
+      t('AE · 铝挤压材', 'AE · Aluminium extrusions'),
+      t(
+        '加拿大边境服务局的涉华铝挤压材条目列有这一税号前缀。需比对加工方式、合金系列、截面尺寸、壁厚、每米重量及具体排除项。不能只凭门窗用途判断。',
+        'The CBSA entry for certain extrusions from China lists this tariff prefix. Check the process, alloy, section size, wall thickness, mass per metre and exclusions. End use alone is insufficient.'
+      )
+    );
+  if (uwm)
+    topic(
+      'UWM',
+      t('UWM · 单元式墙体', 'UWM · Unitized wall modules'),
+      t(
+        '这一前缀也见于涉华单元式墙体条目。先确认出运时是独立材料还是装配框架，再对照模块连接和填充形式。该定义区分单元式与构件式、点支式系统。',
+        'This prefix appears in the CBSA entry for certain unitized modules from China. Document the frame, assembly, connection and infill at shipment. The definition distinguishes unitized, stick and point-fixed systems.'
+      )
+    );
+  if (metal)
+    topic(
+      'finance',
+      t('钢铝附加税与配额', 'Steel and aluminium measures'),
+      t(
+        '核对完整税号、适用日期、配额及例外。向进口方确认是否需要钢材熔炼浇铸地或铝材冶炼铸造地证明。附加税和反倾销、反补贴措施须分开复核。',
+        'Check the full tariff item, effective dates, quota and exceptions. Ask the importer about supporting metal production records. Review surtaxes separately from anti-dumping and countervailing measures.'
+      )
+    );
+  panel.append(
+    build(
+      'p',
+      t(
+        '以下入口供复核，未列出的项目也需查最新清单。具体适用范围以生效裁定为准。',
+        'Consult the full list even where no example is shown here. The applicable order or finding governs.'
+      )
+    ),
+    source('SIMA', t('现行措施清单', 'Measures in force')),
+    source('scope', t('范围裁定程序', 'Scope rulings'))
+  );
+};
+
+'use strict';
+(() => {
+  const { $, all, data, t, name, word, build, action, options, share, download, query, focus } = marketKit;
+  const {
+    modes,
+    periods,
+    validate,
+    read,
+    dictionary,
+    change,
+    percent,
+    ratio,
+    whole,
+    amount,
+    valueText,
+    exportRows
+  } = marketSeries;
+  const state = validate(Object.fromEntries(query));
+  const series = $('series-select'),
+    basis = $('basis-select'),
+    area = $('area-select'),
+    period = $('period-select');
+  const from = $('period-from'),
+    to = $('period-to');
+  function months() {
+    const custom = state.period === 'custom' && state.mode !== 'locations';
+    $('custom-period').hidden = !custom;
+    if (!custom) return;
+    const start = data.months.indexOf(state.from);
+    options(
+      from,
+      data.months.slice(12).map(m => [m, m]),
+      state.from
+    );
+    options(
+      to,
+      data.months.slice(start, start + 12).map(m => [m, m]),
+      state.to
+    );
+  }
+  const modeButtons = all('[data-mode]');
+  const remembered = {};
+  let view;
+  function filters() {
+    const m = modes[state.mode];
+    for (const b of modeButtons) b.setAttribute('aria-pressed', String(state.mode === b.dataset.mode));
+    $('series-label').textContent = word(m.label);
+    $('basis-label').textContent = word(m.basis);
+    options(
+      series,
+      Object.keys(m.list).map(k => [k, dictionary(state.mode, k)]),
+      state.item
+    );
+    options(
+      basis,
+      Object.entries(m.options).map(([k, pair]) => [k, word(pair)]),
+      state.basis
+    );
+    $('period-field').hidden = state.mode === 'locations';
+    options(
+      period,
+      ['ytd', 'rolling', 'q3', 'h1', '2025', '2024', 'custom'].map(k => [k, word(periods[k].slice(2))]),
+      state.period
+    );
+    months();
+    options(
+      area,
+      ['E', ...data.provinces, 'CA'].map(p => [p, name(p)]),
+      state.area
+    );
+    draw();
+  }
+  function choose(next) {
+    remembered[state.mode] = { item: state.item, basis: state.basis };
+    Object.assign(
+      state,
+      validate({
+        area: state.area,
+        period: state.period,
+        from: state.from,
+        to: state.to,
+        ...remembered[next.mode],
+        ...next
+      })
+    );
+    filters();
+  }
+  function selectArea(p, scroll = false) {
+    state.area = p;
+    area.value = p;
+    draw();
+    if (scroll || matchMedia('(max-width: 850px)').matches) focus('plot-title');
+    else
+      $('market-rows')
+        .querySelector('[data-area="' + p + '"]')
+        ?.focus({ preventScroll: true });
+  }
+  function headline() {
+    const { active, business, trade, byPlace, metric, range, label, unit } = view;
+    const [num, suffix] = amount(active.value, business);
+    $('plot-title').textContent = [name(active.p), label, unit].join(' · ');
+    const stat = business
+      ? percent(ratio(active.value, byPlace.CA.value))
+      : percent(active.yoy, true) + (active.sparse && active.yoy != null ? '*' : '');
+    const note = business ? t('占全国', 'of Canada') : t('同比', 'YoY');
+    $('headline-value').replaceChildren(
+      build('strong', num),
+      build('span', suffix),
+      build('b', business ? t(note + ' ' + stat, stat + ' ' + note) : note + ' ' + stat, 'delta'),
+      build('small', range)
+    );
+    $('ranking-title').textContent = metric + ' · ' + range;
+    const cn = t('中国占比', 'CN share');
+    const rows = $('market-rows'),
+      max = Math.max(1, ...view.rows.map(d => d.value || 0));
+    const row = (tag, c1, c2, c3, c4, click) => {
+      const node = click ? action(null, click, 'market-row') : build(tag, null, 'market-row rank-head');
+      node.append(c1, c2, c3, c4);
+      return node;
+    };
+    rows.replaceChildren(
+      row(
+        'div',
+        build('span', trade ? t('清关省份', 'Clearance') : t('省份', 'Province')),
+        build('span', ''),
+        build('span', metric),
+        build('span', business ? t('占全国', 'National %') : t('同比', 'YoY'))
+      )
+    );
+    for (const d of view.rows) {
+      const track = build('span', null, 'meter'),
+        fill = build('i');
+      fill.style.width = (100 * (d.value || 0)) / max + '%';
+      track.append(fill);
+      const label = build('span', name(d.p), 'province-label');
+      const prop = business ? ratio(d.value, byPlace.CA.value) : d.yoy;
+      const b = row(
+        'button',
+        label,
+        track,
+        build('b', valueText(d.value, business)),
+        build('span', percent(prop, !business) + (d.sparse && prop != null ? '*' : '')),
+        () => selectArea(state.area === d.p ? 'E' : d.p)
+      );
+      b.dataset.area = d.p;
+      b.setAttribute('aria-pressed', String(d.p === state.area));
+      b.setAttribute(
+        'aria-description',
+        [
+          whole(d.value),
+          business ? t('个经营地点', 'locations') : 'CAD',
+          note,
+          percent(prop, !business),
+          t('查看图表', 'view chart')
+        ].join(' ')
+      );
+      rows.append(b);
+    }
+    const compare = business
+      ? t('雇员档位与全国使用相同口径。', 'The same employee band is used for Canada.')
+      : trade
+        ? cn + ' ' + percent(active.share)
+        : t('未季调 · 同月对比', 'Unadjusted · same months');
+    $('market-context').replaceChildren(
+      build('span', compare),
+      action(t('六省合计', 'Six provinces'), () => selectArea('E', true), 'jump-link'),
+      action(t('全国', 'Canada'), () => selectArea('CA', true), 'jump-link')
+    );
+    if (trade && view.rows.some(d => d.sparse && d.yoy != null)) {
+      $('market-context').append(
+        build(
+          'small',
+          t(
+            '* 有月份未列值。仅加总有值月份，点击省份查看覆盖情况。',
+            '* Some months are unreported. Sums use reported values only. Select a province for coverage.'
+          )
+        )
+      );
+    }
+  }
+  function analysis() {
+    const { business, trade, active, byPlace } = view;
+    const box = $('data-note'),
+      p = name(active.p);
+    const note = build('p');
+    let jump;
+    if (trade) {
+      note.textContent = t(
+        p +
+          '所列进口额中，中国原产 ' +
+          valueText(active.cn) +
+          '，全球来源 ' +
+          valueText(active.world) +
+          '，中国占比 ' +
+          percent(active.share) +
+          '。清关省份可能与最终使用地不同。',
+        p +
+          ' · China ' +
+          valueText(active.cn) +
+          ' of ' +
+          valueText(active.world) +
+          ' from all origins (' +
+          percent(active.share) +
+          '). Goods may be used outside the province of clearance.'
+      );
+      jump = action(
+        state.basis === 'CN' ? t('看全球来源', 'All origins') : t('只看中国原产', 'China only'),
+        () => {
+          choose({ ...state, basis: state.basis === 'CN' ? 'world' : 'CN' });
+          focus('plot-title');
+        },
+        'jump-link'
+      );
+    } else if (business) {
+      const east = byPlace.E.value,
+        ca = byPlace.CA.value;
+      note.textContent = t(
+        '这个行业和雇员规模下，六省合计 ' +
+          whole(east) +
+          ' 个经营地点，全国 ' +
+          whole(ca) +
+          ' 个。地点数按营业地点统计，同一企业可计多处。',
+        'For this industry and size band, ' +
+          whole(east) +
+          ' locations are reported in the six provinces and ' +
+          whole(ca) +
+          ' nationwide. One business can operate several locations.'
+      );
+      jump = action(t('查看企业样本', 'Explore profiles'), () => focus('provinces'), 'jump-link');
+    } else {
+      const other = read({ ...state, basis: state.basis === 'real' ? 'nominal' : 'real' }).active;
+      const [nom, real] = state.basis === 'real' ? [other, active] : [active, other];
+      note.textContent = t(
+        p +
+          '的现价投资同比 ' +
+          percent(nom.yoy, true) +
+          '，剔除价格变化后为 ' +
+          percent(real.yoy, true) +
+          '。建筑投资涵盖整个工程，不能直接折算为幕墙订单。',
+        p +
+          ' · ' +
+          percent(nom.yoy, true) +
+          ' year over year at current prices and ' +
+          percent(real.yoy, true) +
+          ' in 2023 dollars. Whole-building investment does not measure façade orders.'
+      );
+      jump = action(
+        state.basis === 'real' ? t('切换到现价', 'Show current CAD') : t('查看不变价', 'Show 2023 CAD'),
+        () => {
+          choose({ ...state, basis: state.basis === 'real' ? 'nominal' : 'real' });
+          focus('plot-title');
+        },
+        'jump-link'
+      );
+    }
+    if (active.value == null)
+      note.textContent = t(
+        '原表没有列出该组合的数值，不能据此判定为零。可更换省份、类别或统计口径。',
+        'No value is reported for this combination. A missing observation is not a zero. Try another area or category.'
+      );
+    if (trade) {
+      const months = active.months + '/' + view.current.length,
+        prior = active.priorMonths + '/' + view.current.length;
+      note.append(
+        build(
+          'small',
+          t(
+            '当前口径有值月份 · 本期 ' + months + '，上年同期 ' + prior + '。',
+            'Months with values for this origin · selected ' + months + ', previous ' + prior + '.'
+          ) +
+            (active.sparse
+              ? t(' 未列值月份保留空缺，谨慎比较。', ' Missing months remain blank. Compare with caution.')
+              : '')
+        )
+      );
+    }
+    box.replaceChildren(note, jump);
+  }
+  function values() {
+    const { current, previous, business, trade, active, byPlace, label, unit, range } = view;
+    const yearly = business
+      ? [t('经营地点', 'Locations'), t('全规模', 'All sizes'), t('占全国', 'National %')]
+      : [t('本期', 'Selected'), t('上年同期', 'Prior'), t('同比', 'YoY')];
+    const geo = [
+      t('地区', 'Area'),
+      ...yearly,
+      ...(trade
+        ? [
+            t('中国原产', 'China'),
+            t('全球', 'World'),
+            t('中国占比', 'CN %'),
+            t('本期有值月', 'Months'),
+            t('同期有值月', 'Prior months')
+          ]
+        : [])
+    ];
+    const amountUnit = business ? t('个', 'locations') : 'CAD';
+    function table(title, cols, rows) {
+      const wrap = build('div', null, 'market-scroll'),
+        el = build('table');
+      el.createCaption().textContent = title;
+      const header = el.createTHead().insertRow();
+      cols.forEach(col => {
+        const th = build('th', col);
+        th.scope = 'col';
+        header.append(th);
+      });
+      const body = el.createTBody();
+      for (const [title, ...cols] of rows) {
+        const row = body.insertRow(),
+          th = build('th', title);
+        th.scope = 'row';
+        row.append(th);
+        for (const v of cols) row.insertCell().textContent = v;
+      }
+      wrap.append(el);
+      wrap.setAttribute('tabindex', '0');
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', title);
+      return wrap;
+    }
+    const rows = Object.values(byPlace).map(d => [
+      name(d.p),
+      whole(d.value),
+      whole(business ? d.overall : d.base),
+      business ? percent(ratio(d.value, byPlace.CA.value)) : percent(d.yoy, true),
+      ...(trade
+        ? [
+            whole(d.cn),
+            whole(d.world),
+            percent(d.share),
+            d.months + '/' + current.length,
+            d.priorMonths + '/' + current.length
+          ]
+        : [])
+    ]);
+    const x = business
+      ? [t('雇员人数', 'Employees'), t('经营地点', 'Locations')]
+      : [t('月份', 'Month'), 'CAD', t('上年同月', 'Prior month last year'), 'CAD', t('同比', 'YoY')];
+    const monthly = current.map((m, i) => [
+      m,
+      whole(active.now[i]),
+      ...(business
+        ? []
+        : [previous[i], whole(active.prior[i]), percent(change(active.now[i], active.prior[i]), true)])
+    ]);
+    $('market-table').replaceChildren(
+      table([label, range, unit, amountUnit].join(' · '), geo, rows),
+      table(
+        [name(active.p), business ? t('各雇员档位', 'All size bands') : unit, amountUnit].join(' · '),
+        x,
+        monthly
+      )
+    );
+  }
+  function draw() {
+    $('market-message').replaceChildren();
+    view = read(state);
+    headline();
+    marketPlot(view);
+    analysis();
+    marketScope(view);
+    values();
+  }
+  for (const b of modeButtons) b.onclick = () => choose({ mode: b.dataset.mode });
+  for (const [select, key] of [
+    [series, 'item'],
+    [area, 'area'],
+    [basis, 'basis'],
+    [period, 'period']
+  ]) {
+    select.onchange = () => {
+      state[key] = select.value;
+      if (key === 'period') months();
+      draw();
+    };
+  }
+  from.onchange = () => {
+    Object.assign(state, validate({ ...state, from: from.value }));
+    months();
+    draw();
+  };
+  to.onchange = () => {
+    state.to = to.value;
+    draw();
+  };
+  $('market-share').onclick = () => {
+    const { mode, item, basis, period, area, from, to } = state;
+    share('market', {
+      mode,
+      item,
+      basis,
+      area,
+      ...(!view.business && { period, ...(period === 'custom' && { from, to }) })
+    });
+  };
+  $('market-export').onclick = () =>
+    download(
+      'CN-CA-' + state.item + '-' + state.basis + '-' + (view.business ? '202606' : state.period),
+      exportRows(view),
+      'market'
+    );
+  window.openMarket = params => {
+    choose(params);
+    focus('market');
+  };
+  window.addEventListener('site-language', filters);
+  addEventListener('pageshow', e => {
+    if (e.persisted) filters();
+  });
+  filters();
+})();
+
+'use strict';
+// Exact minimum set cover over the ten survey tags. The unit is a provincial
+// profile, not a legal entity. A partial match is never used to fill a gap.
+const marketPack = (() => {
+  const { data, t, name, build, member, word, link, $, options, action, focus, download } = marketKit;
+  const { tags, buckets } = data.match;
+  const bit = k => 1 << tags.indexOf(k);
+  const fromMask = mask => tags.filter(k => mask & bit(k));
+  function plan(items, area, sector) {
+    const goal = items.reduce((mask, k) => mask | bit(k), 0);
+    const groups = new Map();
+    let possible = 0;
+    for (const [p, business, direct, , n] of buckets) {
+      if ((area !== 'E' && area !== p) || (sector && sector !== business)) continue;
+      const mask = goal & direct;
+      if (!mask) continue;
+      possible |= mask;
+      groups.set(mask, (groups.get(mask) || 0) + n);
+    }
+    // Repeating a pattern never adds coverage. Keep the shortest plan for every union.
+    const best = new Map([[0, []]]);
+    const ordered = [...groups.keys()].sort((a, b) => fromMask(b).length - fromMask(a).length || a - b);
+    for (const mask of ordered) {
+      for (const [covered, choice] of [...best]) {
+        const combined = covered | mask;
+        if (!best.has(combined) || best.get(combined).length > choice.length + 1)
+          best.set(combined, [...choice, mask]);
+      }
+    }
+    const blocks = best
+      .get(possible)
+      .map(mask => ({
+        items: fromMask(mask),
+        count: [...groups].reduce((n, [x, hits]) => n + ((x & mask) === mask ? hits : 0), 0)
+      }));
+    return { missing: fromMask(goal & ~possible), blocks };
+  }
+  function draw(items, sector) {
+    const area = $('pack-area'),
+      output = $('pack-results');
+    options(
+      area,
+      ['E', ...data.provinces].map(p => [p, p === 'E' ? t('允许跨省', 'Across all six') : name(p)]),
+      area.value
+    );
+    area.onchange = () => {
+      $('match-message').replaceChildren();
+      draw(items, sector);
+    };
+    const { blocks, missing } = plan(items, area.value, sector);
+    const products = keys => keys.map(k => word(exploreText.products[k])).join(' + ');
+    const headline = !items.length
+      ? t('请先选择产品。', 'Select products first.')
+      : missing.length
+        ? t(
+            '有 ' + missing.length + ' 项未找到同类资料',
+            'No direct evidence for ' + missing.length + (missing.length === 1 ? ' item' : ' items')
+          )
+        : t(
+            '覆盖所选 ' + items.length + ' 项至少需要 ' + blocks.length + ' 份档案',
+            'At least ' +
+              blocks.length +
+              (blocks.length === 1 ? ' profile' : ' profiles') +
+              ' for ' +
+              items.length +
+              (items.length === 1 ? ' item' : ' items')
+          );
+    output.replaceChildren(build('h4', headline));
+    if (missing.length)
+      output.append(
+        build('p', t('当前范围内仍缺 ', 'No direct match for ') + products(missing), 'missing-parts')
+      );
+    const list = build('ol');
+    for (const { items: keys, count } of blocks) {
+      const li = build('li');
+      const params = new URLSearchParams({
+        items: keys.join(','),
+        rule: 'all',
+        depth: 'direct',
+        sector,
+        province: area.value === 'E' ? '' : area.value
+      });
+      const text = count + t(' 份同类档案', count === 1 ? ' matching profile' : ' matching profiles');
+      const node = member
+        ? link(text + ' →', 'site/generated/research.html#directory?' + params, 'jump-link')
+        : build('span', text);
+      li.append(build('span', products(keys)), node);
+      list.append(li);
+    }
+    if (blocks.length) output.append(list);
+    if (items.length) {
+      const exportPlan = () => {
+        const cols = [
+          'date',
+          'geography',
+          'sector',
+          'selected',
+          'block',
+          'products',
+          'matching_profiles',
+          'missing',
+          'note'
+        ];
+        const info = ['2026-12-27', area.value, sector || 'all', items.join('|')];
+        const notes = t(
+          '仅同类资料的覆盖示例。供货和兼容性待核。',
+          'Direct evidence only. Verify supply and compatibility.'
+        );
+        const rows = blocks.map((b, i) => [
+          ...info,
+          i + 1,
+          products(b.items),
+          b.count,
+          products(missing),
+          notes
+        ]);
+        if (!rows.length) rows.push([...info, null, null, 0, products(missing), notes]);
+        download('CN-CA-coverage-' + area.value, [cols, ...rows], 'pack');
+      };
+      output.append(action(t('导出拆分方案', 'Export breakdown'), exportPlan, 'jump-link save-pack'));
+    }
+    if (items.join() !== 'M1,M2,M3,M4,M5,M6,M7')
+      output.append(
+        action(
+          t('试算采购单全部七项 →', 'Try all seven tender items →'),
+          () => {
+            window.setMatchKit('tender');
+            focus('pack-results');
+          },
+          'jump-link'
+        )
+      );
+    const message = build('p', '', 'research-message');
+    message.id = 'pack-message';
+    output.append(message);
+  }
+  return { plan, draw };
+})();
+
+'use strict';
+(() => {
+  const {
+    $,
+    data,
+    survey,
+    member,
+    t,
+    word,
+    name,
+    build,
+    action,
+    link,
+    query,
+    valid,
+    options,
+    share,
+    download,
+    focus
+  } = marketKit;
+  const { tags, buckets } = data.match;
+  const areas = data.provinces;
+  const kits = {
+    system: ['CW', 'M7'],
+    steel: ['M1', 'M2'],
+    glass: ['M3', 'M4'],
+    door: ['M6', 'M7'],
+    tender: tags.slice(1, 8)
+  };
+  const matrix = $('product-matrix'),
+    kit = $('match-kit'),
+    scope = $('match-depth'),
+    rule = $('match-rule'),
+    sector = $('match-sector');
+  const label = k => word(exploreText.products[k]);
+  const filters = (q, allowed, fallback) => (allowed.includes(query.get(q)) ? query.get(q) : fallback);
+  const definitions = [
+    [
+      '幕墙系统或制作、供装服务。仅有入口、框架或局部立面算部分相关。',
+      'Curtain wall systems, fabrication or installation. Frames or entrances alone are partial.'
+    ],
+    [
+      '钢板制件和热浸镀锌都要有资料。只有一种工序时要另查。',
+      'Evidence of both plate fabrication and hot-dip galvanizing. One process alone is partial.'
+    ],
+    [
+      '查矩形钢管或矩形空心型钢。壁厚、钢级和防腐另核。',
+      'Rectangular steel tubing or HSS. Check gauge, grade and coating separately.'
+    ],
+    [
+      '查挤压型材或直接加工。铝框不证明型材可以单独供应。',
+      'Extrusions or direct processing. Frames alone do not prove supply of profiles.'
+    ],
+    [
+      '钢化或夹层有明确资料。同一片玻璃是否兼具两种工序仍待核。',
+      'Tempered or laminated glass. Confirm both treatments separately for a single pane.'
+    ],
+    [
+      '核实实心板或建筑铝板系统。复合板不能直接当作实心单板。',
+      'Solid panels or architectural plate systems. Composite cladding requires separate review.'
+    ],
+    [
+      '查商用铝或玻璃入口和地弹簧选项。普通闭门器只算部分相关。',
+      'Commercial aluminium or glass entrances with floor springs. Generic closers are partial.'
+    ],
+    [
+      '查铝门、铝窗成品或系统。气窗开启方式与配件另核。',
+      'Finished aluminium doors or windows, or systems. Verify vents and hardware separately.'
+    ],
+    [
+      '查金属网、网片或网式隔断。仅配件或相似用途算部分相关。',
+      'Metal mesh, panels or partitions. Accessories or similar applications alone are partial.'
+    ],
+    [
+      '查有人售票亭或完整交易亭方案。服务窗或柜台部件算部分相关。',
+      'Staffed ticket booths or full kiosks. Windows or counter parts alone are partial.'
+    ]
+  ];
+  const related = [
+    '761090',
+    '730890',
+    '730661',
+    '760421',
+    '700719',
+    '760612',
+    '830260',
+    '761010',
+    '731431',
+    null
+  ];
+  const initial = (query.get('items') || '').split(',').filter(k => tags.includes(k));
+  let selected = new Set(initial.length ? initial : kits.system);
+  const picked = () => tags.filter(k => selected.has(k));
+  const fields = () => ({
+    items: picked().join(','),
+    depth: scope.value,
+    rule: rule.value,
+    sector: sector.value
+  });
+  const directory = p => 'site/generated/research.html#directory?' + new URLSearchParams({ ...fields(), province: p });
+  const bit = k => 1 << tags.indexOf(k);
+  const head = (tag, text, where) => {
+    const cell = build(tag, text);
+    if (where) cell.scope = where;
+    return cell;
+  };
+  const areaKeys = ['E', ...areas];
+  const setKit = () => {
+    kit.value = Object.keys(kits).find(k => kits[k].join() === picked().join()) || 'custom';
+  };
+  function table() {
+    const header = build('tr');
+    header.append(head('th', t('产品 / 档案数', 'Product / profiles'), 'col'));
+    for (const p of areas) {
+      const cell = head('th', null, 'col');
+      const b = action(p, () => showProvince(p));
+      b.setAttribute('aria-label', p + ' · ' + name(p) + t('，查看省份', ' · open province'));
+      b.title = name(p);
+      cell.append(b);
+      header.append(cell);
+    }
+    matrix.tHead.replaceChildren(header);
+    matrix.tBodies[0].replaceChildren(
+      ...tags.map(k => {
+        const row = build('tr'),
+          th = head('th', null, 'row'),
+          holder = build('label');
+        const input = build('input');
+        input.type = 'checkbox';
+        input.value = k;
+        input.checked = selected.has(k);
+        input.onchange = () => {
+          if (input.checked) selected.add(k);
+          else selected.delete(k);
+          setKit();
+          draw();
+        };
+        holder.append(input, build('span', label(k)));
+        th.append(holder);
+        row.append(th);
+        for (const p of areas) row.append(head('td'));
+        return row;
+      })
+    );
+    const foot = build('tr');
+    foot.append(head('th', t('组合匹配', 'Matched'), 'row'), ...areas.map(() => head('td')));
+    matrix.tFoot.replaceChildren(foot);
+    $('match-definitions').replaceChildren(
+      ...tags.map((k, i) => {
+        const node = build('p');
+        node.append(build('b', k + ' · ' + label(k)), word(definitions[i]));
+        return node;
+      })
+    );
+  }
+  function showProvince(p) {
+    if (member) {
+      const button = $('province-tabs').children[Object.keys(survey.names).indexOf(p)];
+      button?.click();
+      focus('province-tabs');
+    } else {
+      window.portalProvince(p);
+      $('close-mix').focus({ preventScroll: true });
+    }
+  }
+  function stats() {
+    const bits = picked().reduce((mask, k) => mask | bit(k), 0);
+    const counts = Object.fromEntries(
+      areaKeys.map(p => [p, { total: 0, hits: 0, items: Object.fromEntries(tags.map(k => [k, 0])) }])
+    );
+    for (const [p, s, direct, broad, n] of buckets) {
+      if (sector.value && sector.value !== s) continue;
+      const mask = scope.value === 'direct' ? direct : broad;
+      const hit = bits !== 0 && (rule.value === 'all' ? (mask & bits) === bits : !!(mask & bits));
+      for (const key of [p, 'E']) {
+        const row = counts[key];
+        row.total += n;
+        if (hit) row.hits += n;
+        for (const k of tags) if (mask & bit(k)) row.items[k] += n;
+      }
+    }
+    return counts;
+  }
+  function outcome(counts) {
+    const keys = picked(),
+      hits = counts.E.hits;
+    const box = $('match-outcome'),
+      next = $('match-next');
+    next.replaceChildren();
+    $('match-share').disabled = $('match-export').disabled = !keys.length;
+    if (!keys.length) {
+      box.replaceChildren(
+        build(
+          'p',
+          t(
+            '勾选表中的产品，或选择一个常用组合。',
+            'Select one or more products in the table or choose a preset.'
+          )
+        )
+      );
+      return;
+    }
+    const pct = counts.E.total ? ((100 * hits) / counts.E.total).toFixed(1) + '%' : '—';
+    const head = build('div');
+    head.append(
+      build('strong', String(hits)),
+      build('span', t('份 / ' + counts.E.total + ' 份档案', 'of ' + counts.E.total + ' profiles'))
+    );
+    const products = keys.map(label).join(rule.value === 'all' ? ' + ' : t(' 或 ', ' or '));
+    box.replaceChildren(
+      head,
+      build('p', products),
+      build(
+        'p',
+        t('占当前样本的 ', 'Share of filtered sample · ') +
+          pct +
+          ' · ' +
+          scope.selectedOptions[0].textContent,
+        'note'
+      )
+    );
+    if (!hits) {
+      const best = Math.max(...keys.map(k => counts.E.items[k]));
+      next.append(
+        build(
+          'p',
+          t(
+            '没有档案满足当前条件。' +
+              (best ? '可分项查看，逐项核对供货边界。' : '可扩大证据范围或清除主营方向。'),
+            'No profiles meet these conditions. Try individual products or broaden the evidence filter.'
+          )
+        )
+      );
+      if (rule.value === 'all' && keys.length > 1)
+        next.append(
+          action(
+            t('改为符合任一项', 'Try any product'),
+            () => {
+              rule.value = 'any';
+              draw();
+              rule.focus();
+            },
+            'match-cta'
+          )
+        );
+      else next.append(action(t('恢复初始条件', 'Restore defaults'), reset, 'match-cta'));
+    } else {
+      const list = build('div', null, 'match-breakdown');
+      const provinces = areas.filter(p => counts[p].hits).sort((a, b) => counts[b].hits - counts[a].hits);
+      list.append(
+        ...provinces.map(p => {
+          const node = member ? link('', directory(p)) : action('', () => showProvince(p));
+          node.append(build('span', name(p)), build('b', counts[p].hits + ' →'));
+          node.setAttribute(
+            'aria-description',
+            t(member ? '查看匹配名单' : '查看省份概览', 'View province overview')
+          );
+          return node;
+        })
+      );
+      next.append(list);
+      next.append(
+        member
+          ? link('打开匹配名单 →', directory(''), 'match-cta')
+          : link(t('获取完整企业资料 →', 'Get the directory →'), '#members', 'match-cta')
+      );
+    }
+    const hs = [...new Set(keys.map(k => related[tags.indexOf(k)]).filter(Boolean))];
+    if (hs.length) {
+      const refs = build('div', null, 'related-trade');
+      refs.append(build('span', t('相关进口品类 · 仅作参考', 'Related imports · indicative only')));
+      for (const k of hs) {
+        const btn = action(
+          'HS ' + k + ' ↗',
+          () => window.openMarket({ mode: 'trade', item: k, basis: 'world', area: 'E' }),
+          'jump-link'
+        );
+        btn.title = word(data.products[k]);
+        btn.setAttribute('aria-label', 'HS ' + k + ' · ' + btn.title);
+        refs.append(btn);
+      }
+      next.append(refs);
+    }
+  }
+  function draw() {
+    $('match-message').replaceChildren();
+    const counts = stats(),
+      peak = Math.max(1, ...areas.flatMap(p => Object.values(counts[p].items)));
+    tags.forEach((k, i) => {
+      const row = matrix.tBodies[0].rows[i];
+      row.classList.toggle('checked', selected.has(k));
+      row.querySelector('input').checked = selected.has(k);
+      areas.forEach((p, j) => {
+        const n = counts[p].items[k],
+          cell = row.cells[j + 1];
+        cell.textContent = n;
+        cell.dataset.heat = n === 0 ? 0 : Math.ceil(Math.sqrt(n / peak) * 5);
+        cell.title = name(p) + ' · ' + label(k) + ' · ' + n;
+      });
+    });
+    areas.forEach(
+      (p, j) => (matrix.tFoot.rows[0].cells[j + 1].textContent = selected.size ? counts[p].hits : '—')
+    );
+    outcome(counts);
+    marketPack.draw(picked(), sector.value);
+  }
+  function setItems(items) {
+    selected = new Set(items);
+    setKit();
+    draw();
+  }
+  function reset() {
+    $('pack-area').value = 'E';
+    sector.value = '';
+    scope.value = 'direct';
+    rule.value = 'all';
+    setItems(kits.system);
+    kit.focus({ preventScroll: true });
+  }
+  function setup() {
+    const sectors = [
+      ['', t('全部业务方向', 'All sectors')],
+      ...Object.entries(survey.sectors).map(([k, v]) => [k, word(v)])
+    ];
+    options(
+      sector,
+      sectors,
+      sector.options.length > 1 ? sector.value : filters('sector', Object.keys(survey.sectors), '')
+    );
+    setKit();
+    table();
+    draw();
+  }
+  scope.value = filters('depth', ['direct', 'related'], 'direct');
+  rule.value = filters('rule', ['all', 'any'], 'all');
+  kit.onchange = () => setItems(valid(kits, kit.value) ? kits[kit.value] : []);
+  scope.onchange = rule.onchange = sector.onchange = draw;
+  $('match-reset').onclick = reset;
+  $('match-share').onclick = () =>
+    share('match', { ...fields(), ...($('pack').open && { pack: $('pack-area').value }) });
+  $('match-export').onclick = () => {
+    const counts = stats();
+    const head = [
+      'date',
+      'area',
+      'geography',
+      'sector',
+      'evidence',
+      'condition',
+      'selected',
+      'total_profiles',
+      'matched_profiles',
+      ...tags.map(k => k + ' ' + label(k))
+    ];
+    const rows = areaKeys.map(p => [
+      '2026-12-27',
+      p,
+      name(p),
+      sector.value || 'all',
+      scope.value,
+      rule.value,
+      picked().join('|'),
+      counts[p].total,
+      counts[p].hits,
+      ...tags.map(k => counts[p].items[k])
+    ]);
+    download('CN-CA-products-' + picked().join('-'), [head, ...rows], 'match');
+  };
+  window.openProductMatch = k => {
+    if (!tags.includes(k)) return;
+    sector.value = '';
+    scope.value = 'direct';
+    rule.value = 'all';
+    setItems([k]);
+    focus('match');
+  };
+  window.setMatchKit = key => {
+    if (!valid(kits, key)) return;
+    scope.value = 'direct';
+    rule.value = 'all';
+    setItems(kits[key]);
+  };
+  window.addEventListener('site-language', setup);
+  setup();
+  if (['E', ...areas].includes(query.get('pack'))) {
+    $('pack-area').value = query.get('pack');
+    $('pack').open = true;
+    marketPack.draw(picked(), sector.value);
+  }
 })();

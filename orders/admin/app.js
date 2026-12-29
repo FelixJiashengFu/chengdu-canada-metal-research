@@ -6,11 +6,12 @@ import {accessTab,dataTab,passkeyLogin,passkeysWork,quotesTab} from './access.js
 const states={new:'待跟进',following:'跟进中',quoted:'已报价',closed:'已结束'};
 const notes={waiting:'待通知',sending:'正在推送',queued:'服务已接受',confirmed:'微信接口已受理',
   uncertain:'回执待核实',deferred:'稍后重试',failed:'推送失败'};
+const suffixes={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
 const mailNotes={off:'没有发送邮件',waiting:'邮件等待发送',sending:'邮件正在发送',sent:'已发到公司邮箱',failed:'邮件没有发出'};
 const checkNotes={
   requested:'测试已登记，请稍后刷新状态。',sending:'正在发送测试，请稍后刷新状态。',
   queued:'Server酱 已接受测试，请查看微信「方糖 Connect」。后台每 5 分钟查询一次回执。',
-  confirmed:'微信接口已受理。请向付先生确认是否看到「立圣收单台 · 系统测试」。',
+  confirmed:'微信接口已受理。请向付经理确认是否看到「立圣收单台 · 系统测试」。',
   failed:'测试未成功，请检查服务号关注状态和推送额度。本次不会自动重发。',
   uncertain:'未取得明确回执，请直接查看「方糖 Connect」。本次不会自动重发。',
   cancelled:'接收设置已变更或请求已过期，测试已取消。'
@@ -102,7 +103,7 @@ function rowButton(order){
   const row=make('button',undefined,'row');
   row.type='button';
   row.append(make('strong',order.reference),make('time',stamp(order.received)),
-    make('span',order.items+' 项'),make('span',order.state==='new'?'待跟进':states[order.state]),
+    make('span',order.quick?'留言':order.items+' 项'),make('span',order.state==='new'?'待跟进':states[order.state]),
     order.mail==='failed'?make('span','邮件没有发出','pending'):make('span',notes[order.notification],['queued','confirmed'].includes(order.notification)?'log':'pending'),
     make('span','→'));
   row.onclick=run(()=>detail(order.reference),row);
@@ -133,6 +134,7 @@ async function inbox(){
 async function settings(tab){
   const n=turn;
   await status();
+  if(n!==turn){return;}
   const owner=info.me.role==='owner',names=owner?['access','wechat','quotes','data']:['access','wechat'];
   const chosen=names.includes(tab)?tab:'access';
   for(const name of ['access','wechat','quotes','data']){
@@ -201,10 +203,21 @@ async function detail(ref){
   $('order-state').value=order.state;
   $('convert').textContent=order.job?'打开业务单 '+order.job:'转为业务单';
   const body=$('body'),table=make('dl');
-  const entries=[['收单时间',stamp(order.received)],['联系人',d.name],[channelNames[d.method],d.contact],
-    ['项目',d.project],['交货地点',d.location],['期望交期',d.delivery],['其他要求',d.notes]];
+  const quick=d.kind==='quick',entries=[['收单时间',stamp(order.received)],['联系人',d.name],[channelNames[d.method],d.contact],
+    ...(quick?[['联系电话',d.phone],['询价内容',d.notes]]:[['项目',d.project],['交货地点',d.location],['期望交期',d.delivery],['其他要求',d.notes]])];
   for(const [k,v] of entries){table.append(make('dt',k),make('dd',v||'—'));}
-  body.replaceChildren(table,make('h2','询价明细 · '+order.items+' 项'));
+  body.replaceChildren(table);
+  if(d.attachment&&suffixes[d.attachment.type]){
+    const suffix=suffixes[d.attachment.type],save=button('下载附件 · '+suffix.toUpperCase()+' · '+Math.ceil(d.attachment.size/1000)+' KB','outline',()=>{
+      const bytes=Uint8Array.from(atob(d.attachment.data),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+      const link=make('a');
+      link.download=order.reference+'.'+suffix;link.href=url;body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30_000);
+    });
+    save.id='save-attachment';
+    body.append(save,make('p','附件来自客户，请核实来源并检查文件后再打开。原始询价满 90 天后附件会一起删除，需要的请先下载保存。','note'));
+  }
+  if(d.rows.length){body.append(make('h2','询价明细 · '+order.items+' 项'));}
   d.rows.forEach((item,i)=>{
     const line=make('div',undefined,'item'),name=make('div');
     name.append(make('strong',(i+1)+'. '+productName(item)),make('p',item.spec||'规格待沟通'));
@@ -242,7 +255,9 @@ async function detail(ref){
 }
 on('save-csv',()=>{
   const d=current.details;
-  const lines=[['单号','收单时间','联系人','联系方式','联系信息','项目','交货地点','交期','产品','规格','数量','单位','其他要求'],
+  const lines=d.kind==='quick'?[['单号','收单时间','联系人','电子邮箱','联系电话','询价内容','附件类型'],
+    [current.reference,stamp(current.received),d.name,d.contact,d.phone,d.notes,d.attachment?.type||'']]:
+    [['单号','收单时间','联系人','联系方式','联系信息','项目','交货地点','交期','产品','规格','数量','单位','其他要求'],
     ...d.rows.map(r=>[current.reference,stamp(current.received),d.name,channelNames[d.method],d.contact,
       d.project,d.location,d.delivery,productName(r),r.spec,r.quantity,unitName(r.unit),d.notes])];
   saveCSV(current.reference+'.csv',lines);
@@ -255,7 +270,7 @@ on('convert',async()=>{
   if(current.job){const {job}=current;$('order').close();await go('deal/'+job);return;}
   const {reference,consent}=current;
   // Enquiries sent before the wording changed were promised deletion after 90 days.
-  if(consent==='rfq-1'&&!await ask({title:'确认客户同意',action:'客户已同意，转入',
+  if(consent.endsWith('-1')&&!await ask({title:'确认客户同意',action:'客户已同意，转入',
     text:'这位客户提交时，网页告知资料只保存 90 天。转成业务单后会继续保存，请先在电话或微信里告诉客户并得到同意。'})){return;}
   let made;
   try{made=await call('convert',{reference,agreed:true});}
@@ -264,7 +279,7 @@ on('convert',async()=>{
     $('order').close();await go('deal/'+error.data.number);notice(messages.already_converted);return;
   }
   $('order').close();await go('deal/'+made.number);
-  notice(made.returning?'已转为业务单，并归到同一联系方式的老客户名下。':'已转为业务单，客户资料也建好了。');
+  notice((made.returning?'已转为业务单，并归到同一联系方式的老客户名下。':'已转为业务单，客户资料也建好了。')+(made.attachment?'客户的附件还在原询价里，90 天后会删除，请及时下载保存。':''));
 });
 for(const tab of all('[data-view]')){tab.onclick=run(()=>go(tab.dataset.view));}
 on('refresh',inbox);on('back',()=>go('orders'));on('channel',()=>go('settings/wechat'));

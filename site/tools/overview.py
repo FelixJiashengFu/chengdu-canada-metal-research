@@ -3,18 +3,20 @@ from html import escape
 from hashlib import sha256
 import json
 import re
+from .markets import assets, market_sections
+from .brief import brief
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
-from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, LEGACY_PHOTOS, without_references
+from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, CHINA_MAP, MAP_DIGEST, LEGACY_PHOTOS, without_references
 
 REPO = 'https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
 COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(name+'.js' for name in SCRIPTS),'submit.js','submit.css','assets/materials.webp',
                  *(f'assets/{key}.png' for key in CARDS),
-                 *PHOTOS.values(),*PREVIEWS,STOREFRONT,
+                 *PHOTOS.values(),*PREVIEWS,STOREFRONT,CHINA_MAP,
                  # Preserve old photo links already shared with customers.
                  *(f'assets/station/{name}.webp' for name in LEGACY_PHOTOS if name!='canopy'))
 PUBLIC_PATHS = frozenset({
-    '.nojekyll','index.html','assets/portal.js','assets/portal.css','assets/brand.svg',
+    '.nojekyll','index.html','market-brief.html','market-brief-en.html','assets/portal.js','assets/portal.css','assets/brand.svg',
     'assets/toronto.webp','assets/profiles.webp','assets/welding.webp',
     'company/index.html',*('company/'+name for name in COMPANY_FILES),
 })
@@ -56,6 +58,10 @@ def validate_public(out, *, production=False):
         r'身份证|银行卡|开户许可|个人身份|内部审阅|内部预览|原片对照|不合格|esa_er_token|invite\.dpapi|inspection-original|(?:\b(?:QC|ON|NB|NS|PE|NL)-\d{3}\b)|'
         r'(?<![0-9])\d{17}[\dXx](?!\d)|research\.json|search-index|[<>]script[^>]*\bsrc="https?://)',re.I)
     for name,body in out.items():
+        if name == 'company/'+CHINA_MAP:
+            if not isinstance(body,bytes) or sha256(body).hexdigest()!=MAP_DIGEST:
+                raise ValueError('Unapproved map image')
+            continue
         if name.endswith('.png'):
             if sha256(body).hexdigest()!=CARDS[Path(name).stem]:
                 raise ValueError('Unapproved contact card')
@@ -77,6 +83,9 @@ def validate_public(out, *, production=False):
         # CSV is a locally generated customer request, never an uploaded research file.
         if name in ('company/inquiry.js','company/website.js'):
             body=re.sub(r"name\(\)\s*\+\s*'\.csv'", "name()+'.export'", body)
+        if name=='assets/portal.js':
+            # Only the local export filename may mention CSV. Never publish a raw CSV asset.
+            body=body.replace("a.download = name + '.csv';", "a.download = name + '.export';")
         if name in ('company/notes.js','company/website.js'):body=without_references(body)
         if forbidden.search(body):
             raise ValueError('Unexpected reference in public page: '+name)
@@ -88,7 +97,7 @@ def public_site(out):
     stats=region_stats(data)
     checks=csv_rows(GUIDE/'data/checklist.csv')
     args={
-        **sections(),
+        **sections(), **market_sections(data),
         'INSIGHTS':encoded(insights(data,checks,sorted((GUIDE/'chapters').glob('*.md')))),
         'ICONS':read(SITE/'icons.svg'),'DATE':data['date'],'DISPLAY_DATE':data['date'].replace('-','.'),
         'REPO':REPO,'MAP':public_map(),'BARS':public_bars(stats,data),'REGIONS':encoded(stats),
@@ -100,15 +109,19 @@ def public_site(out):
         key=match[1]
         return icon(key[5:].lower()) if key.startswith('ICON_') else str(args[key])
     out['index.html']=re.sub(r'@([A-Z_]+)@',expand,read(SITE/'overview.html'))
+    out['market-brief.html']=brief(edition='public')
+    out['market-brief-en.html']=brief(True, edition='public')
     common=read(SITE/'portal.css')
     # The public overview has no private library, report, or search dialogs.
     shared=common[:common.index('.procurement{grid-template-columns:')]+common[common.index('footer{background:'):]
     responsive=read(SITE/'responsive.css')
     out['assets/portal.css']=shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')+'\n'+read(SITE/'explore.css')
     out['assets/portal.js']='\n'.join(read(SITE/name) for name in ('feature.js','public.js','explore-data.js','explore.js'))
+    for ext in ('css', 'js'):
+        out['assets/portal.'+ext] += assets(ext, public=True)
     for name in COMPANY_FILES:
         path=COMPANY/name
-        out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png')) else read(path)
+        out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png','.jpg')) else read(path)
     out['company/index.html']=online_company()
     validate_public(out)
     return out
@@ -124,6 +137,8 @@ def online_company():
         '<!-- ONLINE_INTRO -->':'<p class="live-intro" data-en="Review your list, then add contact details. Nothing is sent until you confirm. You can also copy your list to WeChat.">核对清单后再填写联系方式，确认提交前不会发送。也可复制清单发微信。</p>',
         '<!-- ONLINE_BUTTON -->':'<button id="continue-submit" type="button" class="primary" aria-haspopup="dialog" disabled><span data-en="Next · Contact details">下一步 · 提交询价</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></button>',
         '<!-- ONLINE_CONFIRM -->':read(COMPANY/'submit.html'),
+        '<!-- ONLINE_QUICK -->':read(COMPANY/'quick.html'),
+        'id="contact-card"':f'id="contact-card" data-version="{CARDS["contact"][:8]}{CARDS["contact-en"][:8]}"',
         '<!-- ONLINE_SCRIPT -->':'<script src="submit.js"></script>',
     }
     for token,value in replacements.items():

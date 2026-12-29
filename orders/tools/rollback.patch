@@ -9,7 +9,16 @@
    if(!Array.isArray(data.rows)||data.rows.length<1||data.rows.length>100){fail(400,'items');}
    const contact=text(data.contact,160,true);
    const method=text(data.method,8,true);
-@@ -56,7 +56,7 @@
+@@ -60,7 +60,7 @@
+   return {type:file.type,data:file.data,size:bytes.length};
+ }
+ function validateQuick(data){
+-  if(data.consent!==true || data.policy!=='quick-1'){fail(400,'consent');}
++  if(data.consent!==true || !['quick-1','quick-2'].includes(data.policy)){fail(400,'consent');}
+   if('rows' in data){fail(400,'items');}
+   const email=text(data.email,160,true),phone=text(data.phone,29);
+   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||
+@@ -88,18 +88,17 @@
      fail(403,'verification');
    }
  }
@@ -18,17 +27,20 @@
    const ts=now();
    const reference=(isTest?'TEST':'LS')+'-'+new Date(ts*1000).toISOString().slice(2,10).replaceAll('-','')+'-'+random(5).toUpperCase();
    const fingerprint=await tag(env,'rfq:'+Number(isTest),JSON.stringify(data));
-@@ -67,7 +67,7 @@
-     'INSERT INTO rfq(reference,request_key,fingerprint,received,details,items,next_try,consent_version,test) '+
-     'SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM rfq WHERE fingerprint=? AND received>=?) '+
-     'ON CONFLICT(request_key) DO NOTHING RETURNING seq,reference,received',
--    reference,key,fingerprint,ts,encoded,data.rows.length,ts,isTest?'internal-test':'rfq-1',Number(isTest),fingerprint,ts-600).first();
-+    reference,key,fingerprint,ts,encoded,data.rows.length,ts,isTest?'internal-test':policy,Number(isTest),fingerprint,ts-600).first();
-   if(inserted){return {...inserted,created:true};}
-   const prior=await sql(db,
-     'SELECT seq,reference,received,fingerprint FROM rfq WHERE request_key=? OR (fingerprint=? AND received>=?) ORDER BY (request_key=?) DESC,seq DESC LIMIT 1',
-@@ -84,7 +84,7 @@
-   const data=validate(body);
+   const encoded=await seal(env,'order:'+reference,data);
+   const db=env.DB;
+   const quick=data.kind==='quick';
+-  const policy=quick?'quick-1':'rfq-1';
+   // Reserve storage for catalogue orders. Enforce the attachment budget in
+   // the same transaction as insertion, but always allow a previous receipt.
+   const limit=data.attachment
+-    ? "AND (SELECT COALESCE(SUM(length(CAST(details AS BLOB))),0) FROM rfq WHERE consent_version='quick-1') + ? <= 100000000 "
++    ? "AND (SELECT COALESCE(SUM(length(CAST(details AS BLOB))),0) FROM rfq WHERE consent_version IN ('quick-1','quick-2')) + ? <= 100000000 "
+     : '';
+   // One SQLite statement checks content and claims the request key, even across parallel retries.
+   const inserted=await sql(db,
+@@ -125,7 +124,7 @@
+   const data=quick?validateQuick(body):validate(body);
    await verifyChallenge(env,body.token,ip);
    await quota(env,'valid',ip,3600,10);
 -  const order=await saveOrder(env,data,key);
@@ -36,3 +48,14 @@
    if(order.created){ctx.waitUntil(deliver(env,new URL(req.url).origin,order.seq).catch(()=>console.warn('rfq_notify_pending')));}
    return json({ok:true,reference:order.reference,received:order.received},order.created?201:200);
  }
+--- a/orders/src/manager.mjs
++++ b/orders/src/manager.mjs
+@@ -2,7 +2,7 @@
+ import {authorized,login,logout,rotate} from './identity.mjs';
+ import {beginPair,confirmPair,deliver,requestCheck} from './notify.mjs';
+ 
+-const fields="seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at,consent_version='quick-1' AS quick";
++const fields="seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at,consent_version IN ('quick-1','quick-2') AS quick";
+ async function status(env){
+   const config=await sql(env.DB,
+     "SELECT confirmed,expiry,failures,(SELECT expires FROM limits WHERE label='provider_pause') AS pause, (SELECT state FROM notification_check WHERE binding=wechat.confirmed) AS testState FROM wechat WHERE id=1").first();

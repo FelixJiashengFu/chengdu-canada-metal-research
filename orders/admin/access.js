@@ -73,7 +73,8 @@ export async function quotesTab(root){
     el('section',{class:'box'},el('h2',{},'参考单价（人民币）'),el('p',{class:'note'},'做人民币报价时自动带出，仍可逐行修改。加元和美元报价不会带出。'),el('div',{class:'prices'},prices.map(([id,input,zh,unit])=>el('label',{},el('span',{},el('b',{},id),' '+zh),input,el('small',{},'元/'+units[unit][0])))))),el('div',{class:'dialog-foot'},save));
   form.onsubmit=run(async()=>{
     await call('settings-save',{settings:{rate:rate.value,validDays:Number(days.value),leadTime:lead.value,payment:payment.value,terms:terms.value,english:{leadTime:leadEn.value,payment:paymentEn.value,terms:termsEn.value},reminder:reminder.checked,prices:Object.fromEntries(prices.map(([id,input])=>[id,input.value.trim()]))}});
-    guard.dirty=false;notice('设置已保存。');
+    if(at('settings/quotes')){guard.dirty=false;}
+    notice('设置已保存。');
   },save);
   guard.dirty=false;form.oninput=()=>{guard.dirty=true;};form.onchange=form.oninput;
   root.replaceChildren(form);

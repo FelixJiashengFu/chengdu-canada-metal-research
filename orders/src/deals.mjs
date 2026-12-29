@@ -1,5 +1,5 @@
 import {always,claim,day,fail,json,now,openOr,openSealed,repeated,requestKey,seal,sql,text,today,whole} from './common.mjs';
-import {contactList,customerExists,customerFields,customerMatches,joinCustomer,newCustomer,openCustomer,recognise} from './customers.mjs';
+import {contactList,customerExists,customerFields,customerMatches,joinCustomer,newCustomer,openCustomer,recognise,senderContacts} from './customers.mjs';
 import {ownerOnly} from './identity.mjs';
 import {decimal} from './money.mjs';
 import {products,units} from './products.mjs';
@@ -78,20 +78,21 @@ export async function convert(env,who,body){
   const row=await sql(env.DB,'SELECT details,consent_version FROM rfq WHERE reference=? AND test=0',reference).first();
   if(!row){fail(404,'missing');}
   // The first consent text promised removal after 90 days, so keeping more needs the customer's agreement.
-  if(row.consent_version==='rfq-1'&&body.agreed!==true){fail(409,'consent_needed');}
+  if(row.consent_version.endsWith('-1')&&body.agreed!==true){fail(409,'consent_needed');}
   const existing=async()=>{
     const job=await sql(env.DB,'SELECT number FROM deal WHERE inquiry=?',reference).first();
     return job&&json({error:'already_converted',number:job.number},409);
   };
   const before=await existing();
   if(before){return before;}
-  const d=await openSealed(env,'order:'+reference,row.details),contacts=[{method:d.method,value:d.contact}];
+  const d=await openSealed(env,'order:'+reference,row.details),contacts=senderContacts(d);
   const fields={name:d.name,company:'',contacts,address:'',notes:'',language:d.language},match=await recognise(env,contacts);
   const customer=match===null?await newCustomer(env,fields):await joinCustomer(env,match,fields);
   try{
     const number=await insertDeal(env,who,{customer:customer.id,steps:customer.steps,inquiry:reference,source:'web',assignee:who.id,due:today(),
-      details:{title:d.project,location:d.location,delivery:d.delivery,notes:d.notes,rows:d.rows.map(r=>({...r,name:''})),person:customer.person||null}});
-    return json({ok:true,number,returning:match!==null},201);
+      // A quick enquiry is one message. Its first line names the job until someone gives it a title.
+      details:{title:d.project??d.notes.split('\n')[0].slice(0,40),location:d.location??'',delivery:d.delivery??'',notes:d.notes,rows:d.rows.map(r=>({...r,name:''})),person:customer.person||null}});
+    return json({ok:true,number,returning:match!==null,attachment:Boolean(d.attachment)},201);
   }catch(error){
     const other=repeated(error)&&await existing();
     if(other){return other;}

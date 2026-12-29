@@ -6,5 +6,7 @@
 *.cjs text eol=lf
 *.md text eol=lf
 *.webp binary
+*.avif binary
+*.jpg binary
 *.png binary
 generated/** linguist-generated=true

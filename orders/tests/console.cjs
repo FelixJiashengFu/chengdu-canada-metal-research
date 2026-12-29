@@ -42,15 +42,24 @@ const screens=process.argv[2];
 
     // 1. An enquiry becomes a job once the customer has agreed to records being kept.
     await open('home');await p.locator('#home .card').first().waitFor();await seen('home');
-    assert.equal(await p.locator('#n-orders').innerText(),'3');
+    assert.equal(await p.locator('#n-orders').innerText(),'4');
     await open('orders');
     await p.locator('#rows .row').last().click();
     await p.locator('#order[open] dd').first().waitFor();await seen('dialog-enquiry');
     await p.locator('#convert').click();await answer(null,'客户已同意，转入');
     await p.locator('#deal h1',{hasText:'示例大厦大堂'}).waitFor();
-    assert.equal(await p.locator('#n-orders').innerText(),'2');
+    assert.equal(await p.locator('#n-orders').innerText(),'3');
     const number=(await p.locator('#deal .eyebrow').innerText()).split(' ')[0];
     await seen('job-new');
+
+    // A quick enquiry shows its message and file, and becomes a job named after its first line.
+    await open('orders');await p.locator('#rows .row',{hasText:'留言'}).click();
+    await p.locator('#body',{hasText:'雨棚'}).waitFor();await seen('dialog-quick');
+    const [attached]=await Promise.all([p.waitForEvent('download'),p.locator('#save-attachment').click()]);
+    assert.match(attached.suggestedFilename(),/^LS-.*\.png$/);
+    await p.locator('#convert').click();await p.locator('#deal h1',{hasText:'想做一批不锈钢雨棚'}).waitFor();
+    await p.locator('#notice',{hasText:'及时下载保存'}).waitFor();
+    await p.goto(box.site+'/admin/#/deal/'+number);await p.locator('#deal h1',{hasText:'示例大厦大堂'}).waitFor();
 
     // 2. Follow-up notes and dates.
     await p.locator('.follow textarea').fill('已约周四量尺 <b>不是标签</b>');
@@ -96,8 +105,12 @@ const screens=process.argv[2];
     // The reply to the first save is lost. Trying again must not create a second draft.
     await p.route('**/quote-save',async route=>{await route.fetch();await route.abort();},{times:1});
     await p.getByRole('button',{name:'保存草稿'}).click();await p.locator('#notice',{hasText:'再试一次'}).waitFor();
+    // While the answer is on its way, the page takes no input that the redraw would throw away.
+    await p.route('**/quote-save',async route=>{const reply=await route.fetch();await new Promise(done=>{setTimeout(done,500);});await route.fulfill({response:reply});},{times:1});
     await p.getByRole('button',{name:'保存草稿'}).click();
+    assert.equal(await p.locator('#quote').evaluate(n=>n.inert),true);
     await p.locator('#quote h1',{hasText:'BJ'}).waitFor();
+    assert.equal(await p.locator('#quote').evaluate(n=>n.inert),false);
     await p.reload();
     await p.locator('.sums .grand',{hasText:'¥45,135.59'}).waitFor();
     // The reply to "sent" is lost. Trying again opens the sent quotation and creates nothing new.
@@ -192,6 +205,12 @@ const screens=process.argv[2];
     await p.locator('#deal h1',{hasText:'第二个来电'}).waitFor();await p.locator('#deal aside',{hasText:'示例客户丁'}).waitFor();
     await open('customers');await p.locator('.customer-row',{hasText:'示例客户丙'}).click();
     await p.locator('#customer h1').waitFor();await seen('customer');
+    // Without an answer the list of what to look for in the mailbox is still shown.
+    await p.route('**/customer-erase',route=>route.abort(),{times:1});
+    await p.getByRole('button',{name:'按客户要求删除资料'}).click();await answer(null,'永久删除');
+    await p.locator('dialog[open]',{hasText:'没有收到确认'}).waitFor();
+    assert.match(await p.locator('dialog[open] .refs').innerText(),/13800000099/);
+    await p.locator('dialog[open]').getByRole('button',{name:'关闭'}).click();
     await p.getByRole('button',{name:'按客户要求删除资料'}).click();await answer(null,'永久删除');
     // The copies in the mailbox are outside the system, so the owner gets a list to search for.
     await p.locator('dialog[open]',{hasText:'清理公司邮箱'}).waitFor();await seen('dialog-mailbox');

@@ -4,8 +4,10 @@ import {always,sql,tag} from './common.mjs';
 const LIMIT=500;
 export const plain=value=>String(value).normalize('NFKC').toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu,'');
 /** Phone numbers are compared by their digits, without the country code of China or North America.
-    A leading 1 only counts as a country code after + or 00, because Chinese mobiles also start with 1. */
-export const phoneDigits=value=>value.replaceAll(/\D/g,'').replace(/^\s*(?:\+|00)/.test(value)?/^(?:00)?(?:86(?=1\d{10}$)|1(?=\d{10}$))/:/^86(?=1\d{10}$)/,'');
+    A leading 1 only counts as a country code after + or 00, or when it stands apart as in 1-416-555-0101,
+    because Chinese mobiles also start with 1. */
+const american=/^\s*(?:(?:\+|00).*|1[ .-]+\(?[2-9]\d{2}\)?[ .-]+\d{3}[ .-]+\d{4}\s*)$/;
+export const phoneDigits=value=>value.replaceAll(/\D/g,'').replace(american.test(value)?/^(?:00)?(?:86(?=1\d{10}$)|1(?=\d{10}$))/:/^86(?=1\d{10}$)/,'');
 /** Many people use their phone number as their WeChat ID, so both count as the same contact. */
 export const isPhone=({method,value})=>method==='phone'||(method==='wechat'&&/^\+?\d[\d-]{6,}$/.test(value));
 function pieces(value){

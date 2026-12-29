@@ -7,8 +7,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / 'company'
 CARDS = {
-    'contact':'05c75ab72da5d92024ea2bb0734b327858ddf08e237a7e04867f956205a923a8',
-    'contact-en':'94edef2f6c1db28298bcdadd71039e4124a7580c5c31802f0da30738b236640c',
+    'contact':'d334141c896daa905422f3d81225c89bf899753dbb8ef0a281a7e1340a73162f',
+    'contact-en':'6dfe3c69d6d293a9c82d8e290364a2b3388114a5802c795f4a618a3bb6a561f3',
+    'qr-wechat':'ee40954763911ac0902e4fdf185866cfa7b92a413a38592210827c05aa1cf0fa',
+    'qr-whatsapp':'c3d8de4977c48a6da4d1cd6312a2dc74770ff00c3f1cf216e6c35992505f7411',
 }
 LEGACY_PHOTOS = (
     'rail-joint canopy portal-face portal seat seat-front guard flood storage threshold '
@@ -22,6 +24,9 @@ PHOTOS = {
 PHOTOS['canopy'] = 'assets/station/canopy.webp'
 PHOTOS.update({key:f'assets/works/{key}.webp' for key in ('grid','folding','pair','retail','atrium')})
 STOREFRONT = 'assets/works/storefront.webp'
+# Keep the public standard map intact, including its inset, credit and approval number.
+CHINA_MAP = 'assets/china-gs2016-2923.jpg'
+MAP_DIGEST = '6e1619e6dae6d297b05db8233c0bca6d8b5aa37125b82415ffc54a148d373ac0'
 # The first photograph in the home page banner. Regenerate previews/banner* when it changes.
 BANNER = '41'
 SHEETS = ('style','home','station','works','details','catalogue')
@@ -51,7 +56,7 @@ CITED = STANDARDS + (
     'https://www.chinanews.com.cn/cj/2021/06-27/9508223.shtml',
     'https://hznews.hangzhou.com.cn/jingji/content/2026-11/15/content_9371886.htm',
     'https://jzsc.mohurd.gov.cn/',
-    'http://cx.cnca.cn/',
+    'https://cx.cnca.cn/CertECloud/index/index/page',
 )
 
 
@@ -62,8 +67,10 @@ def without_references(text):
 
 
 def data_uri(path):
-    mime = {'.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png'}[path.suffix]
+    mime = {'.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png'}[path.suffix]
     raw = path.read_bytes()
+    if path.suffix == '.jpg' and (path != ROOT/CHINA_MAP or sha256(raw).hexdigest() != MAP_DIGEST):
+        raise ValueError('Unapproved map image')
     if path.suffix == '.png' and sha256(raw).hexdigest()!=CARDS[path.stem]:
         raise ValueError('Check card contents and QR before updating the approved digest')
     if path.suffix == '.webp':
@@ -83,6 +90,7 @@ def standalone():
         html = html.replace(f'<link rel="stylesheet" href="{sheet}.css">', f'<style>{css}</style>')
     html = html.replace('"mark.svg"', '"' + data_uri(ROOT / 'mark.svg') + '"')
     html = html.replace('"'+STOREFRONT+'"', '"'+data_uri(ROOT / STOREFRONT)+'"')
+    html = html.replace('"'+CHINA_MAP+'"', '"'+data_uri(ROOT / CHINA_MAP)+'"')
     files = {name:data_uri(ROOT / path) for name,path in PHOTOS.items()}
     html = html.replace('src="'+PHOTOS[BANNER]+'"', 'src="'+files[BANNER]+'"')
     station = (ROOT / 'station.js').read_text('utf-8')
@@ -90,7 +98,10 @@ def standalone():
     if sorted(shots)!=sorted(files):
         raise ValueError('Photo inventory does not match station gallery')
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'
-    cards = {name:data_uri(ROOT/'assets'/f'{name}.png') for name in CARDS}
+    for code in ('qr-wechat', 'qr-whatsapp'):
+        img = f'assets/{code}.png'
+        html = html.replace('src="'+img+'"', 'src="'+data_uri(ROOT / img)+'"')
+    cards = {name:data_uri(ROOT/'assets'/f'{name}.png') for name in ('contact', 'contact-en')}
     station += '\nstationPhotos.cards=' + json.dumps(cards, separators=(',', ':')) + ';'
     for key, script in [('station', station),*((name,(ROOT/f'{name}.js').read_text('utf-8')) for name in SCRIPTS)]:
         html = html.replace(f'<script src="{key}.js"></script>', f'<script>{script}</script>')

@@ -69,6 +69,7 @@ export const messages={
   stale:'这条记录刚被改动过，请核对最新内容后再操作。',already_converted:'这条询价已经转成业务单，已为您打开。',
   quote_fixed:'这份报价已经发出，内容不能再改。',already_recorded:'上一次提交其实已经登记成功。请关闭窗口，核对收款记录后再操作。',
   other_currency:'这个业务单还有另一种币种的款项没有退清。请先退款或冲销，再确认这份报价。',refund_first:'请先冲销对应的退款，再冲销这笔收款。',
+  currency_changed:'这个业务单已改用另一种币种，旧币种的收款和退款已经结清，不能再单独冲销。日期或金额有误时，请在跟进记录里注明。',
   too_many_contacts:'一位客户最多保存 20 个联系方式。请先到客户档案删掉不用的，再试一次。',
   mail_missing:'邮件通知还没有接通。',mail_off:'邮件通知已停用，请先到「设置」里启用。',mail_failed:'邮件没有发出，请稍后再试。',
   mail_suppressed:'公司邮箱曾经退信或被标为垃圾邮件，Cloudflare 暂停了向它发信。请到 Cloudflare 的 Email Sending → Suppressions 里移除这个地址。',
@@ -135,9 +136,16 @@ export function run(fn,node){
     event?.preventDefault();
     if(node?.disabled){return;}
     if(node){node.disabled=true;}
+    // The page is redrawn when the answer arrives, so nothing can be typed into it until then.
+    const area=node?.closest('dialog form')?.querySelector('.dialog-body')||node?.closest('main>section');
+    if(area){area.inert=true;}
     try{await fn(event);}
     catch(error){if(!hooks.failed(error,node)){tell(error);}}
-    finally{if(node){node.disabled=node.dataset.locked==='1';}}
+    finally{
+      if(area){area.inert=false;}
+      if(node){node.disabled=node.dataset.locked==='1';}
+      if(node?.isConnected&&document.activeElement===document.body&&!node.closest('[hidden]')){node.focus({preventScroll:true});}
+    }
   };
 }
 export const on=(id,fn)=>{$(id).onclick=run(fn,$(id));};

@@ -62,6 +62,13 @@ CREATE INDEX IF NOT EXISTS rfq_dedupe ON rfq(fingerprint,received);
 CREATE INDEX IF NOT EXISTS rfq_delivery ON rfq(notification,next_try);
 CREATE INDEX IF NOT EXISTS rfq_followup ON rfq(state,seq);
 CREATE INDEX IF NOT EXISTS rfq_mail ON rfq(mail,mail_at);
+-- Keyed digests of the contact in each enquiry, so all enquiries of one person can be removed on request.
+CREATE TABLE IF NOT EXISTS rfq_contact (
+  tag TEXT NOT NULL,
+  reference TEXT NOT NULL,
+  PRIMARY KEY (tag,reference)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS rfq_contact_reference ON rfq_contact(reference);
 
 CREATE TABLE IF NOT EXISTS member (
   id INTEGER PRIMARY KEY,

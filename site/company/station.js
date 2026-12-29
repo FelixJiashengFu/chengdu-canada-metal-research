@@ -260,7 +260,8 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
               delete target.dataset.preview;
             }
           },
-          { rootMargin: '320px', scrollMargin: '480px' }
+          // Preload adjoining slides horizontally without adding 480px to the page's vertical margin.
+          { rootMargin: '320px', scrollMargin: '0px 480px' }
         )
       : null;
   // The offline single-file edition already contains the originals. On the

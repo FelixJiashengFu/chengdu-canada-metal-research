@@ -1,6 +1,8 @@
 """Enhance the two single-file readers without changing archived originals or their hashes."""
 import re
-from .catalog import SITE, read
+import json
+from .catalog import SITE, REPORT, read, encoded
+from .markets import DATA
 from .company import data_uri
 
 
@@ -41,6 +43,18 @@ def study_reader(doc):
                '<div class="pages" id="companyPages"></div><p class="return-filter">'
                '<a href="#directory">返回筛选 ↑</a></p>')
     doc=change(doc,'function renderSel(){','function renderSel(){\n updateTray();drawMix();dossierNav();')
+    doc=change(doc,'<div class="filterbottom">',read(SITE/'sections/multi.html')+'<div class="filterbottom">')
+    doc=change(doc,'function clearFilters(){','function clearFilters(){\n clearBundle();')
+    doc=change(doc,'shown=rows.filter(v=>','shown=rows.filter(v=>matchesBundle(v)&&')
+    doc=change(doc,'function filter(keep=false){','function filter(keep=false){\n syncBundle();')
+    notes = json.loads(read(DATA.parent/'reviews.json'))
+    rows = {r["id"]:r for r in json.loads(read(REPORT/'data/research.json'))["rows"]}
+    for pid, products, status, url, note in notes:
+        assert all(rows[pid]['matrix'][k] == 2 for k in products.split(',')), (pid,products)
+        assert status in ('产品页','补充出处','检索摘要') and url.startswith('https://') and note
+    extension = read(SITE/'study-bundle.js').replace('/* REVIEW_DATA */[]',encoded(notes))
+    doc=change(doc,'function init(){',extension+'\nfunction init(){')
+    doc=change(doc,'dossier(v));','reviewBlock(v)+dossier(v));')
     doc=change(doc,'function init(){','function init(){\n'+read(SITE/'study-init.js'))
     doc=change(doc,'\ninit();\n})();','\n'+read(SITE/'study-extension.js')+'\n'+read(SITE/'study-extension-list.js')+'\ninit();\n})();')
     doc=change(doc,'window.addEventListener(\'hashchange\',byhash);byhash();',

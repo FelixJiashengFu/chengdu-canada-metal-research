@@ -182,7 +182,7 @@ await test('Colleagues work on jobs. Only the owner manages people, money correc
   equal((await api('payment-void',{id:view.payments[0].id,reason:'录错'})).code,200);
   equal((await api('payment-void',{id:view.payments[0].id,reason:'录错'})).error,'stale');
   equal((await api('deals',{q:'天府广场'})).deals[0].paid,0);
-  equal((await api('member-save',{id:1,name:'付先生',active:false})).error,'owner_required');
+  equal((await api('member-save',{id:1,name:'付经理',active:false})).error,'owner_required');
   equal((await api('member-save',{id:link.id,name:'小陈',active:false})).code,200);
   equal((await as('chen',()=>api('status'))).code,401,'access ends at once');
   equal((await as('chen',()=>api('login',{code:staffCode}))).code,403);
@@ -356,11 +356,11 @@ await test('Refunds after a cancelled price, and never two currencies in one bal
   const {payments}=await api('deal',{number}),incoming=payments.find(p=>p.kind==='in'),refund=payments.find(p=>p.kind==='refund');
   equal(refund.currency,'CNY');
   equal((await api('payment-void',{id:incoming.id,reason:'x'})).error,'refund_first');
-  equal((await api('payment-void',{id:refund.id,reason:'x'})).error,'other_currency');
+  equal((await api('payment-void',{id:refund.id,reason:'x'})).error,'currency_changed');
   // The same holds while no price is agreed, and the next refund uses the currency that is held.
   equal((await api('payment-add',{...deposit,requestId:id()})).code,201);
   equal((await api('quote-move',{id:cad.id,version:3,state:'void',reason:'x'})).code,200);
-  equal((await api('payment-void',{id:refund.id,reason:'x'})).error,'other_currency');
+  equal((await api('payment-void',{id:refund.id,reason:'x'})).error,'currency_changed');
   equal((await api('payment-add',{...back,amount:'1500',requestId:id()})).code,201);
   const latest=(await api('deal',{number})).payments;
   deepEqual([latest[0].kind,latest[0].currency],['refund','CAD']);
@@ -467,11 +467,13 @@ await test('Contacts match across spellings, large records keep every contact, a
   const {api}=await opened(t);
   const save=(name,contacts,extra={})=>api('customer-save',{details:{...person(name),contacts},...extra});
   const toronto=await save('Alex',[{method:'phone',value:'+1 416 555 0101'}]);
-  equal((await save('Alex again',[{method:'phone',value:'416-555-0101'}])).id,toronto.id);
+  for(const value of ['416-555-0101','1-416-555-0101','1 (416) 555-0101','1.416.555.0101','001 416 555 0101']){equal((await save('Alex again',[{method:'phone',value}])).id,toronto.id,value);}
   equal((await save('Alex chat',[{method:'wechat',value:'4165550101'}])).id,toronto.id);
   for(const q of ['4165550101','+1 (416) 555-0101','0101']){equal((await api('customers',{q})).customers.length,1,q);}
   // A Chinese mobile also starts with 1. It is not a North American number with a country code.
   equal((await save('王女士',[{method:'phone',value:'+86 141 6555 0101'}])).code,201);
+  for(const value of ['138-0000-1234','138 0000 1234','13800001234']){assert([201,409].includes((await save('李女士',[{method:'phone',value}])).code));}
+  equal((await api('customers',{q:'138 0000 1234'})).customers.length,1);
   const many=Array.from({length:19},(_,i)=>({method:'phone',value:'1390000'+String(1000+i)})),busy=await save('大公司',many);
   const caller={requestId:id(),source:'phone',customer:busy.id,details:job('新来电')};
   const next=wechat=>({...person('小孙'),contacts:[many[0],{method:'wechat',value:wechat}]});
@@ -537,4 +539,36 @@ await test('Each new enquiry is emailed to the company mailbox once, in full, an
   await as('chen',()=>api('activate',{ticket:link.ticket,code:randomBytes(20).toString('hex')}));
   equal((await as('chen',()=>api('mail-switch',{on:false}))).code,403);
   equal(settings.messages.length,0,'WeChat never receives any of this');
+});
+
+await test('Quick enquiries: email with the file, conversion, and removal by either contact',async t=>{
+  const {api,db,settings}=await opened(t),{mails}=settings;
+  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const quick=(extra={})=>api('inquiries/quick',{name:'赵先生',email:'zhao@example.org',phone:'13600001111',notes:'想做一批雨棚\n下周量尺',website:'',consent:true,policy:'quick-2',
+    language:'zh',requestId:id(),token:'local-challenge',attachment:{type:'image/png',data:png},...extra});
+  const first=await quick();
+  equal(first.code,201,JSON.stringify(first));equal(mails.length,1);
+  const [mail]=mails;
+  equal(mail.replyTo,'zhao@example.org');match(mail.subject,/^新询价　赵先生　留言　LS-/);
+  deepEqual(mail.attachments,[{content:png,filename:first.reference+'.png',type:'image/png',disposition:'attachment'}]);
+  for(const part of ['13600001111','下周量尺',first.reference+'.png']){assert(mail.text.includes(part)&&mail.html.includes(part),part);}
+  assert(!mail.text.includes('产品清单'));
+  equal((await api('list')).orders[0].quick,1);
+  // The earlier quick form did not mention email or longer storage.
+  const old=await quick({policy:'quick-1',email:'other@example.org',phone:'',notes:'旧网页',attachment:undefined});
+  assert(!JSON.stringify(mails[1]).includes('旧网页')&&!mails[1].attachments);
+  equal((await api('convert',{reference:old.reference})).error,'consent_needed');
+  const made=await api('convert',{reference:first.reference});
+  equal(made.code,201);equal(made.attachment,true);
+  const view=await api('deal',{number:made.number});
+  deepEqual([view.deal.details.title,view.deal.details.notes,view.deal.details.rows],['想做一批雨棚','想做一批雨棚\n下周量尺',[]]);
+  deepEqual(view.customer.details.contacts.map(c=>c.value),['zhao@example.org','13600001111']);
+  assert(!JSON.stringify(view).includes(png));
+  // Found by email, by phone, and one that arrived before the contact digests existed.
+  const byMail=await quick({phone:'',notes:'二期',attachment:undefined}),byPhone=await quick({email:'new@example.org',notes:'三期',attachment:undefined}),before=await quick({notes:'四期'});
+  await db.prepare('DELETE FROM rfq_contact WHERE reference=?').bind(before.reference).run();
+  const erased=await api('customer-erase',{id:view.customer.id,confirm:true});
+  deepEqual(sorted(erased.references),sorted([first,byMail,byPhone,before].map(r=>r.reference)));
+  deepEqual((await api('list')).orders.map(o=>o.reference),[old.reference]);
+  deepEqual((await db.prepare('SELECT DISTINCT reference FROM rfq_contact').all()).results,[{reference:old.reference}]);
 });

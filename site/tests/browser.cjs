@@ -9,7 +9,7 @@ const {createServer}=require('node:http');
 const [publicPath,privatePath,channel='chrome']=process.argv.slice(2);
 const errors=[];
 const viewports=[320,390,768,1024,1440];
-const mime={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.pdf':'application/pdf','.csv':'text/csv'};
+const mime={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.pdf':'application/pdf','.csv':'text/csv'};
 const prefix='/chengdu-canada-metal-research/';
 async function serve(folder){
   const base=resolve(folder);
@@ -151,7 +151,9 @@ async function overview(browser,base){
     await p.locator('#lang').click();
     assert.match(await p.locator('.corporate').getAttribute('href'),/company\/(index.html)?$/);
     assert.equal(await p.locator('a[download]').count(),0);
-    assert.equal(await p.locator('#members a').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research');
+    assert.equal(await p.locator('#repo-link').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research');
+    assert.equal(await p.locator('#members .btn').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research/archive/refs/heads/main.zip');
+    assert.equal(await p.locator('#member-files details a').count(),7);
     if(width===1440)console.log('Overview header tree:',(await p.locator('header').ariaSnapshot()).slice(0,470));
     await p.close();
   }
@@ -208,11 +210,11 @@ async function company(browser,url){
     await p.locator('#plaque-frame[open]').waitFor();
     await p.keyboard.press('Escape');
     assert.deepEqual(await p.locator('.contact-lines a').evaluateAll(els=>els.map(a=>[a.getAttribute('href'),a.querySelector('strong').textContent])),
-      [['tel:+8618200475850','+86 182 0047 5850'],['tel:+14164573476','+1 416 457 3476']]);
+      [['tel:+8618200475850','+86 182 0047 5850'],['mailto:info@cdlishengmetal.com','info@cdlishengmetal.com']]);
     assert.equal(await p.locator('#estimate').count(),0);
     assert.equal(await p.locator('#wechat strong').textContent(),'18200475850');
     const card=await download(p,'#vcard');
-    assert(card.includes('TEL;TYPE=CELL,VOICE:+8618200475850')&&card.includes('TEL;TYPE=WORK,VOICE:+14164573476')&&card.includes('NOTE:WeChat 18200475850'));
+    assert(card.includes('TEL;TYPE=CELL,VOICE:+8618200475850')&&card.includes('EMAIL;TYPE=INTERNET,WORK:info@cdlishengmetal.com')&&card.match(/TEL;TYPE=/g).length===1&&card.includes('NOTE:WeChat 18200475850'));
     await p.locator('#view-card').click();
     await p.locator('#contact-card').evaluate(img=>img.decode());
     await fit(p,'Contact card '+width);

@@ -4,7 +4,9 @@ import {agrees,index,isPhone,lookup,phoneDigits} from './search.mjs';
 
 const label=id=>'customer:'+id;
 const normal=contact=>isPhone(contact)?'phone:'+phoneDigits(contact.value):contact.method+':'+contact.value.toLowerCase();
-const contactTag=(env,contact)=>tag(env,'contact',normal(contact));
+export const contactTag=(env,contact)=>tag(env,'contact',normal(contact));
+/** How the sender of a website enquiry can be reached. A quick enquiry can hold an email address and a phone number. */
+export const senderContacts=d=>[{method:d.method,value:d.contact},...(d.phone?[{method:'phone',value:d.phone}]:[])];
 
 const most=20;
 export function contactList(raw){
@@ -105,10 +107,16 @@ export async function saveCustomer(env,who,body){
 }
 /** Website enquiries from the same person, apart from those that belong to another customer's job. */
 async function ownEnquiries(env,id,contacts){
-  const mine=new Set(contacts.map(normal));
-  const rows=(await sql(env.DB,'SELECT reference,details FROM rfq WHERE test=0 AND reference NOT IN (SELECT inquiry FROM deal WHERE inquiry IS NOT NULL AND customer<>?)',id).all()).results;
-  const open=await Promise.all(rows.map(async row=>({reference:row.reference,d:await openSealed(env,'order:'+row.reference,row.details)})));
-  return open.filter(({d})=>mine.has(normal({method:d.method,value:d.contact}))).map(row=>row.reference);
+  const mine=new Set(contacts.map(normal)),tags=await Promise.all(contacts.map(c=>contactTag(env,c)));
+  const others='reference NOT IN (SELECT inquiry FROM deal WHERE inquiry IS NOT NULL AND customer<>?)';
+  const found=(await sql(env.DB,'SELECT DISTINCT reference FROM rfq_contact WHERE tag IN (SELECT value FROM json_each(?)) AND '+others,JSON.stringify(tags),id).all()).results.map(row=>row.reference);
+  // Enquiries received before the digests existed are opened one at a time, because each can hold a file.
+  const older=(await sql(env.DB,'SELECT reference FROM rfq WHERE test=0 AND reference NOT IN (SELECT reference FROM rfq_contact) AND '+others,id).all()).results;
+  for(const {reference} of older){
+    const row=await sql(env.DB,'SELECT details FROM rfq WHERE reference=?',reference).first();
+    if(row&&senderContacts(await openSealed(env,'order:'+reference,row.details)).some(c=>mine.has(normal(c)))){found.push(reference);}
+  }
+  return found;
 }
 /**
  * Remove a person on request. Jobs without an agreed price or payment disappear. The others keep
@@ -136,6 +144,7 @@ export async function eraseCustomer(env,who,body){
     sql(env.DB,"UPDATE quote SET details='-' WHERE deal IN "+mine,id),
     sql(env.DB,"UPDATE payment SET details='-' WHERE deal IN "+mine,id),
     audit(env,who,'customer_erased',id),
+    sql(env.DB,'DELETE FROM rfq_contact WHERE reference IN (SELECT value FROM json_each(?))',JSON.stringify(enquiries)),
     sql(env.DB,'DELETE FROM rfq WHERE reference IN (SELECT value FROM json_each(?)) RETURNING seq',JSON.stringify(enquiries)),
     sql(env.DB,'DELETE FROM deal WHERE '+unused+' RETURNING id',id),
     sql(env.DB,"UPDATE deal SET details='-',inquiry=NULL,due=NULL,updated=?,version=version+1 WHERE customer=? RETURNING id",now(),id)

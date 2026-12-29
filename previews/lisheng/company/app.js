@@ -224,7 +224,7 @@
     const photo=byId('contact-card');
     const src=stationPhotos.cards?.[key] || 'assets/'+key+'.png';
     photo.src=src;
-    photo.alt=t('立圣金属 · 付先生','Lisheng Metal · Mr. Fu')+' · +1 416 457 3476 · WeChat 18200475850';
+    photo.alt=t('立圣金属 · 付经理','Lisheng Metal · Mr. Fu')+' · +86 182 0047 5850 · info@cdlishengmetal.com · WeChat 18200475850';
     byId('download-card').href=src;
     byId('download-card').download=t('立圣金属-微信名片.png','Lisheng-Metal-Contact.png');
     byId('card').showModal();
@@ -237,7 +237,7 @@
       if(!document.execCommand('copy')){notify(t('微信号已选中，请手动复制。','WeChat ID selected. Copy it manually.'));return;}
       selection.removeAllRanges();
     }
-    notify(t('已复制付先生的微信号。','WeChat ID copied.'));
+    notify(t('已复制付经理的微信号。','WeChat ID copied.'));
   };
   function download(filename,mime,body) {
     const url=URL.createObjectURL(new Blob([body],{type:mime}));
@@ -245,11 +245,11 @@
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   byId('vcard').onclick=()=>{
-    const name=t('付先生','Mr. Fu'),org=t('成都立圣金属结构有限公司','Chengdu Lisheng Metal Structure Co., Ltd.');
+    const name=t('付经理','Mr. Fu'),org=t('成都立圣金属结构有限公司','Chengdu Lisheng Metal Structure Co., Ltd.');
     const phone=document.querySelector('.contact-lines a').getAttribute('href').slice(4);
     const wechat=byId('wechat').querySelector('strong').textContent;
-    const entries=['BEGIN:VCARD','VERSION:3.0','N:'+t('付','Fu')+';;;;','FN:'+name,
-      'ORG:'+org.replaceAll(',','\\,'),'TEL;TYPE=WORK,VOICE:'+phone,'NOTE:WeChat '+wechat,'END:VCARD',''];
+    const entries=['BEGIN:VCARD','VERSION:3.0','N:'+t('付','Fu')+';;;;','FN:'+name,'TITLE:'+t('经理','Manager'),
+      'ORG:'+org.replaceAll(',','\\,'),'TEL;TYPE=CELL,VOICE:'+phone,'EMAIL;TYPE=INTERNET,WORK:info@cdlishengmetal.com','NOTE:WeChat '+wechat,'END:VCARD',''];
     download('Lisheng-Fu.vcf','text/vcard;charset=utf-8',entries.join('\r\n'));
   };
   function draft() {
@@ -353,7 +353,7 @@
     const p=byId('printout'),info=draft().fields,brand=make('div',undefined,'print-brand');
     const company=make('div');
     company.append(make('b',t('成都立圣金属结构有限公司','Chengdu Lisheng Metal Structure Co., Ltd.')),
-      make('p',t('付先生　电话 ','Mr. Fu　Tel. ')+'+1 416 457 3476　'+t('微信 ','WeChat ')+'18200475850'));
+      make('p',t('付经理　电话 ','Mr. Fu　Tel. ')+'+86 182 0047 5850　info@cdlishengmetal.com　'+t('微信 ','WeChat ')+'18200475850'));
     brand.append(document.querySelector('.brand img').cloneNode(),company);
     const title=make('div',undefined,'print-title');
     title.append(make('h1',t('立圣金属 · 工程询价清单','Lisheng Metal · Request for quotation')),

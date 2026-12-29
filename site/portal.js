@@ -31,8 +31,9 @@
       }else{
         const name=document.querySelector('.region-link[data-prov="'+code+'"] strong').textContent;
         const desc=name+' · '+n+' 条分省记录';
-        region.setAttribute('aria-label',desc+'，查阅名单');
-        region.querySelector('title').textContent=desc;
+        region.removeAttribute('aria-label');
+        region.setAttribute('aria-description',desc+'，查阅名单');
+        region.querySelector('title').textContent=name+' '+n+' '+code;
         region.querySelector('.areaN').firstChild.data=n;
         region.querySelector('.land').setAttribute('fill',color);
         if(['ON','QC'].includes(code))region.querySelector('.areaName').setAttribute('fill',n/max>=.45?'#fff':'#102a46');
