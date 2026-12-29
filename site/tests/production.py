@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build import shared
 from tools.catalog import SITE
 from tools.guides import products
+from tools.chapters import ROUTES, CHAPTER_PATHS
 from tools.overview import public_map, validate_public
 from tools.production import BAIDU_FILE, BAIDU_ID, HOST, ORIGIN, PATHS, RESEARCH_PATHS, production_site
 
@@ -93,7 +94,7 @@ def verify_site(site):
         page = pages[filename] = Page(html,route in RESEARCH_PATHS)
         assert set(page.refs) <= page.ids, (route, set(page.refs)-page.ids)
         assert len(page.select('main')) == len(page.select('h1')) == 1, route
-        if '/products/' in route or route == '/404.html':
+        if ('/products/' in route and route not in ROUTES) or route == '/404.html':
             assert not page.select('link',rel='stylesheet')
             assert html.count('<style>'+guide_style+'</style>') == 1
         for script in page.select('script'):
@@ -142,7 +143,15 @@ def verify_site(site):
             a[4:] for a in page.links if a.startswith('tel:')} == {'+8618200475850'}
         assert {x['email'] for x in org['contactPoint']} == {
             a[7:] for a in page.links if a.startswith('mailto:')} == {org['email']} == {'info@cdlishengmetal.com'}
-        if '/products/' in route:
+        if route in ROUTES:
+            key = route.strip('/').split('/')[-1]
+            assert page.select('body',**{'data-page':key})
+            assert page.select('div',id='home-flow')[0].get('hidden','absent') is None
+            assert page.select('div',id='chapters') and 'chapter-fallback' in html
+            assert page.select('a', **{'aria-current':'page','data-page':key,'href':route})
+            assert any(a.get('src','').startswith('/company/chapters.js?v=') for a in page.select('script'))
+            assert 'id="continue-submit"' in html
+        elif '/products/' in route:
             policy = page.select('meta', **{'http-equiv':'Content-Security-Policy'})[0]['content']
             assert f"style-src 'self' 'sha256-{guide_hash}';" in policy
             assert "'unsafe-inline'" not in policy
@@ -150,6 +159,9 @@ def verify_site(site):
             assert len(page.select('a', **{'class':'guide-compare'})) == 1
         else:
             assert len(page.select('a', **{'data-guide':'railings'})) == 1
+            for key, pair in CHAPTER_PATHS.items():
+                assert len(page.select('a',href=pair[en],**{'data-page':key}))==(3 if key=='about' else 1)
+            assert 'data-chapter-script=' in html and 'data-chapter-style=' in html
             assert page.select('img', fetchpriority='high')
             assert 'id="continue-submit"' in html
             assert sum('defer' in attrs for attrs in page.select('script')) == 1

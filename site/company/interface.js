@@ -108,7 +108,10 @@ function installNavigation({ byId, all }) {
   const nav = byId('navigation');
   const toggle = byId('menu-toggle');
   const links = all('a', nav);
-  const sections = links.map(link => [link, byId(link.hash.slice(1))]);
+  const sections = links.map(link => [
+    link,
+    byId({ products: 'applications', about: 'about' }[link.dataset.page] || link.hash.slice(1))
+  ]);
   const compact = matchMedia('(max-width: 58.75em)');
   function menu(open) {
     nav.classList.toggle('open', open);
@@ -143,8 +146,9 @@ function installNavigation({ byId, all }) {
     }
   });
   for (const [link, target] of sections) {
-    link.addEventListener('click', () => {
+    link.addEventListener('click', event => {
       menu(false);
+      if (link.dataset.page || document.body.dataset.page || event.defaultPrevented) return;
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
     });
@@ -152,15 +156,18 @@ function installNavigation({ byId, all }) {
   let active;
   const mast = document.querySelector('.mast');
   function update() {
-    mast.classList.toggle('solid', window.scrollY > 24);
+    const page = document.body.dataset.page;
+    mast.classList.toggle('solid', !!page || window.scrollY > 24);
     const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
     const edge = mast.offsetHeight + 12;
-    const next = last
-      ? links.at(-1)
-      : sections.findLast(([, section]) => section.getBoundingClientRect().top <= edge)?.[0];
-    if (next === active) return;
+    const next = page
+      ? links.find(link => link.dataset.page === page)
+      : last
+        ? links.at(-1)
+        : sections.findLast(([, section]) => section.getBoundingClientRect().top <= edge)?.[0];
+    if (next === active && active?.getAttribute('aria-current') === (page ? 'page' : 'location')) return;
     for (const link of links) link.removeAttribute('aria-current');
-    next?.setAttribute('aria-current', 'location');
+    next?.setAttribute('aria-current', page ? 'page' : 'location');
     active = next;
   }
   let queued = false;

@@ -5,6 +5,7 @@ import json
 import re
 from .markets import assets, market_sections
 from .brief import brief
+from .chapters import ROUTES
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
 from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, CHINA_MAP, MAP_DIGEST, LEGACY_PHOTOS, without_references
@@ -58,6 +59,9 @@ def validate_public(out, *, production=False):
         r'SCT\d{1,16}TA-|TURNSTILE_SECRET|DATA_KEY|SETUP_HASH|RATE_KEY|#setup=|/api/admin/|'
         r'身份证|银行卡|开户许可|个人身份|内部审阅|内部预览|原片对照|不合格|esa_er_token|invite\.dpapi|inspection-original|(?:\b(?:QC|ON|NB|NS|PE|NL)-\d{3}\b)|'
         r'(?<![0-9])\d{17}[\dXx](?!\d)|research\.json|search-index|[<>]script[^>]*\bsrc="https?://)',re.I)
+    company_pages = {'company/index.html'}
+    if production:
+        company_pages.update({'index.html','en/index.html',*(url[1:]+'index.html' for url in ROUTES)})
     for name,body in out.items():
         if name == 'company/'+CHINA_MAP:
             if not isinstance(body,bytes) or sha256(body).hexdigest()!=MAP_DIGEST:
@@ -77,7 +81,7 @@ def validate_public(out, *, production=False):
             continue
         if isinstance(body,bytes): body=body.decode('utf-8')
         # Only the two exact public procurement links (C14 and C15) use 18-digit notice IDs.
-        if name=='company/index.html' or (production and name in ('index.html','en/index.html')):
+        if name in company_pages:
             for url in ('https://www.crccep.cn/findNotices?columnId=InquiryAnnouncement&amp;noticeId=548240645081313280',
                         'https://www.crccep.cn/findNotices?columnId=LetterOfAcceptance&amp;noticeId=552203783128485888'):
                 body=body.replace(url,'public-notice')

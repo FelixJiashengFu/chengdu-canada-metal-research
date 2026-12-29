@@ -365,6 +365,7 @@ async function fallbacks(browser) {
       await page.close();
     }
     await fallbacks(browser);
+    await require('./chapters.cjs')({ browser, fixture, check, origin, engine });
     await require('./company-profile.cjs')({ browser, fixture, check, origin });
     await require('./buyer-journey.cjs')({ browser, fixture, check, origin, engine });
     assert.deepEqual(errors, []);

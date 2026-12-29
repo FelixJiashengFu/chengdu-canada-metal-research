@@ -696,6 +696,8 @@ function installDetails({
     openProduct,
     openProject,
     openCatalogue,
+    openFamily: catalogue.openFamily,
+    openCredential,
     openComparison,
     refresh() {
       catalogue.refresh();
