@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="works.css">
   <link rel="stylesheet" href="details.css">
   <link rel="stylesheet" href="catalogue.css">
+  <link rel="stylesheet" href="chapters.css">
 </head>
 <body id="top">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -82,10 +83,10 @@
     <nav id="navigation" aria-label="主导航" data-label="Main navigation">
       <a href="#top" aria-current="location" data-en="Home">首页</a>
       <a href="#process" data-en="Services">服务能力</a>
-      <a href="#applications" data-en="Products">产品体系</a>
+      <a href="#applications" data-page="products" data-en="Products">产品体系</a>
       <a href="#showcase" data-en="On site">工程实景</a>
       <a href="#portfolio" data-en="Projects">工程项目</a>
-      <a href="#about" data-en="About">关于立圣</a>
+      <a href="#about" data-page="about" data-en="About">关于立圣</a>
       <a href="#projects" data-en="Notices">采购公示</a>
       <a href="#contact" data-en="Contact">联系我们</a>
     </nav>
@@ -97,6 +98,7 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
+<div id="home-flow">
   <section class="hero" id="hero" aria-labelledby="main-title">
     <div id="hero-frame" aria-hidden="true"><picture>
       <source media="(max-width: 850px)" type="image/avif" srcset="assets/previews/banner-small.avif">
@@ -129,7 +131,7 @@
   </section>
   <div class="wrap quick-strip">
     <div class="shortcuts">
-      <a href="#about"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span data-en="Founded in">成立于</span><b><i>2007</i><small data-en="">年</small></b></a>
+      <a href="#about" data-page="about"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span data-en="Founded in">成立于</span><b><i>2007</i><small data-en="">年</small></b></a>
       <a href="#about"><svg class="ic" aria-hidden="true"><use href="#i-capital"/></svg><span data-en="Registered capital">注册资本</span><b><i data-en="CNY 10M">1,000</i><small data-en="">万元</small></b></a>
       <button type="button" data-catalogue aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span data-en="Product types">产品目录</span><b><i id="product-total">37</i><small data-en="">种</small></b></button>
       <a href="#portfolio"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><span data-en="Listed projects">工程项目</span><b><i id="project-total">17</i><small data-en="">项</small></b></a>
@@ -283,8 +285,8 @@
         <a class="outline" href="#qualifications"><span data-en="Qualifications">查看资质与认证</span><svg class="ic" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <figure class="store-sign">
-        <img src="assets/works/storefront.webp" width="1304" height="1206" loading="lazy" alt="立圣金属门店，横招写有钣金、护栏、展柜，右侧竖牌为成都立圣金属结构有限公司" data-alt="Lisheng storefront with its company name on the vertical plaque to the right of the entrance">
-        <figcaption><span data-en="Storefront · AI-assisted front view">立圣金属门店 · AI 辅助正面示意</span>
+        <img src="assets/works/storefront.webp" width="1304" height="1210" loading="lazy" alt="立圣金属门店，横招写有钣金、护栏、展柜，右侧竖牌为成都立圣金属结构有限公司" data-alt="Lisheng storefront with its company name on the vertical plaque to the right of the entrance">
+        <figcaption><span data-en="Lisheng Metal storefront">立圣金属门店</span>
         <button type="button" class="link" id="sign-plaque" aria-haspopup="dialog" data-en="Enlarge plaque">放大查看竖牌</button></figcaption>
       </figure>
       <div class="registry">
@@ -436,6 +438,8 @@
       </div>
     </div>
   </section>
+</div>
+<div id="chapters" hidden></div>
 </main>
 <footer>
   <div class="wrap columns">
@@ -459,7 +463,7 @@
       <a href="#projects" data-en="Procurement notices">采购公示</a>
     </div>
     <div><h2 data-en="Company">公司</h2>
-      <a href="#about" data-en="About Lisheng">关于立圣</a>
+      <a href="#about" data-page="about" data-en="About Lisheng">关于立圣</a>
       <a href="#qualifications" data-en="Qualifications">资质与认证</a>
       <a href="#contact" data-en="Contact">联系我们</a>
     </div>
@@ -475,10 +479,10 @@
     <h2 id="plaque-title" data-en="Entrance plaque">门店入口竖牌</h2>
     <button data-close type="button" aria-label="关闭" data-label="Close"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button>
   </div>
-  <svg class="plaque-view" viewBox="1030 617 270 568" role="img" aria-labelledby="plaque-title">
-    <image id="plaque-image" width="1304" height="1206"/>
+  <svg class="plaque-view" viewBox="932 626 372 558" role="img" aria-labelledby="plaque-title">
+    <image id="plaque-image" width="1304" height="1210"/>
   </svg>
-  <p data-en="Detail of the AI-assisted storefront view">门店正面示意局部 · AI 辅助制作</p>
+  <p data-en="Chengdu Lisheng Metal Structure Co., Ltd.">成都立圣金属结构有限公司</p>
 </dialog>
 <aside class="contact-rail" aria-label="快捷联系" data-label="Contact shortcuts">
   <button type="button" data-code="wechat" aria-label="微信二维码" data-label="WeChat QR code" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#wechat-icon"/></svg></button>
@@ -486,14 +490,25 @@
   <a href="tel:+8618200475850" aria-label="致电付经理" data-label="Call Mr. Fu"><svg class="ic" aria-hidden="true"><use href="#phone"/></svg></a>
   <a href="mailto:info@cdlishengmetal.com" aria-label="发送邮件" data-label="Send an email"><svg class="ic" aria-hidden="true"><use href="#email-icon"/></svg></a>
 </aside>
-<dialog id="code-viewer" aria-labelledby="code-heading">
-  <div class="dialog-head"><h2 id="code-heading"></h2><button data-close type="button" aria-label="关闭二维码" data-label="Close QR code"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button></div>
-  <div class="dialog-body">
-    <img id="code-image" width="315" height="315" alt="">
-    <p id="code-hint"></p>
+<dialog id="code-viewer" aria-labelledby="code-heading" aria-describedby="code-hint">
+  <div class="code-head">
+    <div class="brand"><svg class="logo" viewBox="0 0 60 54" aria-hidden="true"><use href="#mark"/></svg><span lang="zh-Hans">立圣金属<small lang="en">LISHENG METAL</small></span></div>
+    <button data-close type="button" aria-label="关闭二维码" data-label="Close QR code"><svg class="ic" aria-hidden="true"><use href="#x"/></svg></button>
   </div>
-  <div class="dialog-foot">
-    <a id="save-code" class="outline" download><span data-en="Save QR code">保存二维码</span></a>
+  <div class="code-layout">
+    <div class="code-paper"><img id="code-image" width="315" height="315" alt=""></div>
+    <div class="code-info">
+      <h2><svg class="ic" aria-hidden="true"><use id="code-icon" href="#wechat-icon"/></svg><span id="code-heading"></span></h2>
+      <p class="code-rep" data-en="Mr. Fu · Sales enquiries">付经理 · 业务咨询</p>
+      <button type="button" id="code-copy">
+        <span class="visually-hidden" data-en="Copy">复制</span> <span id="code-kind"></span> <strong id="code-number"></strong>
+        <svg class="ic" aria-hidden="true"><use href="#copy-icon"/></svg>
+      </button>
+      <p id="code-hint"></p>
+    </div>
+  </div>
+  <div class="code-actions">
+    <a id="save-code" class="outline" download><svg class="ic" aria-hidden="true"><use href="#file"/></svg><span data-en="Save QR code">保存二维码</span></a>
     <a id="open-chat" class="primary" target="_blank" rel="noopener noreferrer"><span id="open-chat-title"></span><svg class="ic" aria-hidden="true"><use href="#ne"/></svg></a>
   </div>
 </dialog>
@@ -620,6 +635,8 @@
 <script src="notes.js" defer></script>
 <script src="catalogue.js" defer></script>
 <script src="details.js" defer></script>
+<script src="chapters.js" defer></script>
+<script src="pages.js" defer></script>
 <!-- ONLINE_SCRIPT -->
 <script src="app.js" defer></script>
 </body>

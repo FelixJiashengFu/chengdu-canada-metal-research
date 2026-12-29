@@ -314,7 +314,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
   function loadPreview(img) {
     if (!img.dataset.preview) return;
     if (img.dataset.responsive) {
-      img.sizes = 'auto, 360px';
+      if (!img.sizes) img.sizes = 'auto, 360px';
       img.srcset = img.dataset.responsive;
       delete img.dataset.responsive;
     }
@@ -370,7 +370,10 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
   });
   // The portable edition embeds its images. On the web, defer covers and
   // select a suitable source for the rendered width and device pixel ratio.
-  function preview(p, { thumbnail = false, hero = false, cover = false, full = false } = {}) {
+  function preview(
+    p,
+    { thumbnail = false, hero = false, cover = false, full = false, chapter = false } = {}
+  ) {
     const img = make('img');
     [img.width, img.height] = stationPhotos.images[p.file];
     img.alt = '';
@@ -399,6 +402,18 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
       if (!full && !thumbnail && p.file !== 'canopy') {
         const pixels = illustrations.has(p.file) ? (typeof p.file === 'number' ? 1536 : 1086) : img.width;
         img.dataset.responsive = size + ' 640w, ' + original + ' ' + pixels + 'w';
+      }
+      // The gallery still opens the full photo. For a half-page spread,
+      // use the existing guide crops instead of downloading 2,200px images.
+      if (chapter) {
+        img.loading = 'eager';
+        img.sizes = '(max-width: 760px) 90vw, (max-width: 1440px) 46vw, 660px';
+        if ([20, 33, 'grid'].includes(p.file)) {
+          img.dataset.responsive =
+            size + ' 640w, ' + prefix + 'assets/previews/' + p.file + '-guide.webp 1120w';
+        } else if (p.file === 13 && matchMedia('(max-width: 640px)').matches) {
+          delete img.dataset.responsive;
+        }
       }
       if (cover && nearViewport) nearViewport.observe(img);
       else loadPreview(img);
@@ -456,7 +471,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     heroIndex = (heroIndex + shift + slides.length) % slides.length;
     const slide = slides[heroIndex],
       frame = byId('hero-frame');
-    banner.querySelector('h1').textContent = t(...slide.copy[0]);
+    byId('main-title').textContent = t(...slide.copy[0]);
     banner.querySelector('p').textContent = t(...slide.copy[1]);
     byId('hero-caption').textContent = slide.title();
     all('#slide-steps button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === heroIndex)));
@@ -540,7 +555,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     open(shots, shots.indexOf(shots.find(p => p.file === slides[heroIndex].file)));
   // Paper copies always carry the main heading, whichever slide is showing.
   window.addEventListener('beforeprint', () => {
-    banner.querySelector('h1').textContent = t(...slides[0].copy[0]);
+    byId('main-title').textContent = t(...slides[0].copy[0]);
     banner.querySelector('p').textContent = t(...slides[0].copy[1]);
   });
   window.addEventListener('afterprint', () => showHero());

@@ -1,0 +1,5 @@
+// A local override can set DEVELOPMENT_TEAM, LS_BUNDLE_ID and the next build number.
+LS_BUNDLE_ID = com.cdlishengmetal.work
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+#include? "Local.xcconfig"

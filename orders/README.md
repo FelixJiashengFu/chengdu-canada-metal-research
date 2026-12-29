@@ -14,6 +14,8 @@
 
 ## 手机与考勤
 
+苹果设备另有 [SwiftUI 原生内测工程](apple/README.md)，支持免账号演示与 Xcode 模拟器测试。TestFlight 尚未分发，现有网页入口照常使用。
+
 <p align="center">
   <a href="APP.md#添加到手机桌面"><img src="../docs/images/app-install.webp" width="285" alt="从手机浏览器安装立圣业务系统或添加桌面快捷方式"></a>
   <a href="APP.md#员工上下班"><img src="../docs/images/app-attendance.webp" width="285" alt="核对打卡地点和当前班次后上下班打卡"></a>

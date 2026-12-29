@@ -1,0 +1,49 @@
+name: Lisheng iOS verification
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Device set (current iOS or iOS 18 with iPhone SE)'
+        type: choice
+        default: current
+        options:
+          - current
+          - compact
+
+run-name: Lisheng • ${{ inputs.profile }} • ${{ github.ref_name }}
+
+permissions:
+  contents: read
+
+jobs:
+  xcode:
+    runs-on: ${{ inputs.profile == 'compact' && 'macos-15' || 'macos-26' }}
+    timeout-minutes: 45
+    env:
+      LS_IOS_PROFILE: ${{ inputs.profile }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: orders/apple
+      - name: Select Xcode for iOS 18 compatibility tests
+        if: inputs.profile == 'compact'
+        run: |
+          test -x /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Build and inspect unsigned iOS Release package
+        id: build
+        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng" build
+      - name: Run iPhone tests
+        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng" iPhone
+      - name: Run iPad tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: bash orders/apple/Tools/verify-ios.sh "$RUNNER_TEMP/lisheng" iPad
+      - name: Retain simulator screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lisheng-simulator
+          path: ${{ runner.temp }}/lisheng/Results/
+          retention-days: 7
+          if-no-files-found: warn
