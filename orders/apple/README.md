@@ -1,12 +1,30 @@
 [立圣业务系统](../README.md)　/　苹果原生内测工程
 
-# 立圣业务 · iPhone 与 iPad
+<p align="center">
+  <img src="Lisheng/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="76" alt="立圣业务">
+</p>
+<h1 align="center">立圣业务 · iPhone 与 iPad</h1>
+<p align="center">
+  <strong>员工考勤　·　询价跟进　·　报价收款</strong><br>
+  SwiftUI　/　iOS 17 起　/　1.0.0（1）
+</p>
 
-**SwiftUI · iOS 17 或更高版本 · 1.0.0（1）**
+<p align="center">
+  <a href="Lisheng.xcodeproj">Xcode 工程</a>　·
+  <a href="TestFlight/README.md">员工内测清单</a>　·
+  <a href="TestFlight/BetaNotes.md">测试说明</a>　·
+  <a href="https://github.com/FelixJiashengFu/chengdu-canada-metal-research/actions/runs/52612948397">Xcode 验证记录</a>
+</p>
 
-[员工内测清单](TestFlight/README.md) · [测试重点与审核说明](TestFlight/BetaNotes.md) · [手动验证记录](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/actions/workflows/apple-check.yml)
+**当前为员工内测工程，尚未开放 TestFlight 邀请。** 日常办公可继续使用[在线业务系统](https://lisheng-rfq.molastria.workers.dev/admin/)和[手机主屏版](../APP.md)。
 
-这是员工内测用的 Xcode 工程。尚未签名分发或开放 TestFlight 邀请。现在需要办公可继续使用[在线业务系统](https://lisheng-rfq.molastria.workers.dev/admin/)和[手机主屏版](../APP.md)。
+<p align="center">
+  <a href="Screens/clock.png"><img src="Screens/clock.png" width="236" alt="员工在示例门店确认上班，打卡页显示回执"></a>
+  <a href="Screens/dashboard.png"><img src="Screens/dashboard.png" width="236" alt="负责人工作台显示待跟进、询价和待收款"></a>
+  <a href="Screens/site.png"><img src="Screens/site.png" width="236" alt="负责人新增打卡地点，初始半径 200 米"></a>
+</p>
+
+上图为 iPhone 17 模拟器实测截图，客户、金额和点位均为虚构样例。点击可查看原图。另可查看 [iPad 报价](Screens/quote-ipad.png)、[大字体与深色模式](Screens/large-text.png)及 [iPhone SE 横屏打卡](Screens/landscape.png)。
 
 ## 用三种身份试用
 
@@ -34,6 +52,19 @@
 - 仓库的 [iOS 手动校验](../../.github/workflows/apple-check.yml) 使用只读权限，按需运行。结果含模拟器截图和测试摘要，不上传至 Apple。
 - 在手动校验里选 `current` 运行常规机型，选 `compact` 检查 iOS 18 的第三代 iPhone SE 和 iPad。若在本机运行 `LS_IOS_PROFILE=compact bash Tools/verify-ios.sh`，请先在 Xcode 中安装相应模拟器。
 - Mac 只看演示时可运行 `bash Tools/make-mac-preview.sh`，再打开命令最后列出的应用。这个版本不提供正式登录，使用当前机器生成的本地签名，仅供本机演练。
+
+### 模拟器实测
+
+每款模拟设备运行相同的 36 项单元测试和 7 项界面测试，含横屏打卡、切回前台、深色大字体与权限隔离。四款设备共执行 **172 次，零失败、零跳过**。点击机型可查对应的 Xcode 记录。
+
+| 模拟设备 | 系统 / Xcode | 通过 |
+| --- | --- | ---: |
+| [iPhone 17](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/actions/runs/52612948397) | 26.5 / 26.6 | 43/43 |
+| [iPad mini（A17 Pro）](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/actions/runs/52612948397) | 26.5 / 26.6 | 43/43 |
+| [iPhone SE（第三代）](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/actions/runs/52612942902) | 18.6 / 26.3 | 43/43 |
+| [iPad（第十代）](https://github.com/FelixJiashengFu/chengdu-canada-metal-research/actions/runs/52612942902) | 18.6 / 26.3 | 43/43 |
+
+真机目标已用 Release 配置完成未签名构建。正式签名、真实 GPS 边界、面容或指纹登录及现场网络需按[真机清单](TestFlight/README.md#四真机验收)另行验证。
 
 ### 与后台联合验收
 
