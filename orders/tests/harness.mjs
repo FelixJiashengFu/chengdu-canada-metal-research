@@ -55,14 +55,14 @@ export async function setup(host=shop){
   }catch(error){await mf.dispose();throw error;}
   let cookie='';
   async function api(action,body={},auth=true){
-    const admin=action!=='inquiries';
-    const route=admin?'/api/admin/'+action:'/api/inquiries';
+    const admin=action!=='inquiries'&&action!=='inquiries/quick';
+    const route=admin?'/api/admin/'+action:'/api/'+action;
     const headers={'content-type':'application/json','origin':admin?origin:host,'x-lisheng-console':'1'};
     if(admin&&auth&&cookie){headers.cookie=cookie;}
     const r=await mf.dispatchFetch(origin+route,{method:'POST',headers,body:JSON.stringify(body)});
     if(r.headers.has('set-cookie')){cookie=r.headers.get('set-cookie').split(';')[0];}
     const data=await r.json();
-    if(['confirm','inquiries'].includes(action)&&data.ok && settings.messages.length>0){
+    if(['confirm','inquiries','inquiries/quick'].includes(action)&&data.ok && settings.messages.length>0){
       for(let i=0;i<20;i++){
         await new Promise(resolve=>{setTimeout(resolve,20);});
         const busy=await db.prepare("SELECT 1 AS pending FROM rfq WHERE notification IN ('waiting','sending')").first();

@@ -24,21 +24,23 @@ export async function handler(request,env,ctx) {
   const url=new URL(request.url);
   const path=url.pathname,method=request.method;
   const origin=request.headers.get('origin');
-  const publicForm=path==='/api/inquiries'&&origin===env.SHOP_ORIGIN;
+  const quick=path==='/api/inquiries/quick';
+  const intake=quick||path==='/api/inquiries';
+  const publicForm=intake&&origin===env.SHOP_ORIGIN;
   const cors={'access-control-allow-origin':env.SHOP_ORIGIN,'vary':'Origin'};
   let response;
   try{
     if(method==='GET'&&(path==='/'||path==='/admin')){return Response.redirect(url.origin+'/admin/',302);}
     if(method==='GET'&&pages.has(path)){return asset(...pages.get(path));}
-    if(method==='GET'&&path==='/api/health'){return json({status:'ok',version:1});}
+    if(method==='GET'&&path==='/api/health'){return json({status:'ok',version:1,quickEnquiry:true});}
     if(publicForm&&method==='OPTIONS'){
       return new Response(null,{status:204,headers:{...cors,'access-control-allow-methods':'POST',
         'access-control-allow-headers':'content-type','access-control-max-age':'600'}});
     }
     if(method!=='POST'){fail(404,'missing');}
-    if(path==='/api/inquiries'){
+    if(intake){
       if(!publicForm){fail(403,'origin');}
-      response=await receive(request,env,ctx);
+      response=await receive(request,env,ctx,quick);
     }else if(path.startsWith('/api/admin/')){
       if(origin!==url.origin || request.headers.get('x-lisheng-console')!=='1'){fail(403,'origin');}
       response=await manage(request,env,ctx,path.slice(11));

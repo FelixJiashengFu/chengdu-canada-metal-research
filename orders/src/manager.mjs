@@ -2,7 +2,7 @@ import {fail,json,now,openSealed,quota,readJSON,sql} from './common.mjs';
 import {authorized,login,logout,rotate} from './identity.mjs';
 import {beginPair,confirmPair,deliver,requestCheck} from './notify.mjs';
 
-const fields='seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at';
+const fields="seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at,consent_version='quick-1' AS quick";
 async function status(env){
   const config=await sql(env.DB,
     "SELECT confirmed,expiry,failures,(SELECT expires FROM limits WHERE label='provider_pause') AS pause, (SELECT state FROM notification_check WHERE binding=wechat.confirmed) AS testState FROM wechat WHERE id=1").first();

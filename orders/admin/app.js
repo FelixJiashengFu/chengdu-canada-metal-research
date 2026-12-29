@@ -144,7 +144,7 @@
     const row=make('button',undefined,'row');
     row.type='button';
     row.append(make('strong',order.reference),make('time',stamp(order.received)),
-      make('span',order.items+' 项'),make('span',states[order.state]),
+      make('span',order.quick?'留言':order.items+' 项'),make('span',states[order.state]),
       make('span',notes[order.notification],['queued','confirmed'].includes(order.notification)?'log':'pending'),
       make('span','→'));
     row.onclick=run(()=>detail(order.reference),row);
@@ -181,10 +181,33 @@
     $('reference').textContent=order.reference;
     $('order-state').value=order.state;
     const body=$('body'),table=make('dl');
-    const entries=[['收单时间',stamp(order.received)],['联系人',d.name],[channelNames[d.method],d.contact],
-      ['项目',d.project],['交货地点',d.location],['期望交期',d.delivery],['其他要求',d.notes]];
+    const entries=[['收单时间',stamp(order.received)],['联系人',d.name],[channelNames[d.method],d.contact]];
+    if(d.kind==='quick'){
+      entries.push(['联系电话',d.phone],['询价内容',d.notes]);
+    }else{
+      entries.push(['项目',d.project],['交货地点',d.location],['期望交期',d.delivery],['其他要求',d.notes]);
+    }
     for(const [k,v] of entries){table.append(make('dt',k),make('dd',v||'—'));}
-    body.replaceChildren(table,make('h2','询价明细 · '+order.items+' 项'));
+    body.replaceChildren(table);
+    if(d.attachment){
+      const file=d.attachment;
+      const suffix={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'}[file.type];
+      if(suffix){
+        const save=make('button','下载附件 · '+suffix.toUpperCase()+' · '+Math.ceil(file.size/1000)+' KB','outline');
+        save.type='button';
+        save.id='save-attachment';
+        save.onclick=()=>{
+          const bytes=Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
+          const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+          const link=make('a');
+          link.download=order.reference+'.'+suffix;link.href=url;
+          body.append(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),30_000);
+        };
+        body.append(save,make('p','附件来自客户，请核实来源并检查文件后再打开。'));
+      }
+    }
+    if(d.rows.length){body.append(make('h2','询价明细 · '+order.items+' 项'));}
     d.rows.forEach((item,i)=>{
       const line=make('div',undefined,'item'),name=make('div');
       name.append(make('strong',(i+1)+'. '+products[item.id]),make('p',item.spec||'规格待沟通'));
@@ -205,7 +228,9 @@
   const cell=v=>'"'+(/^\s*[=+@-]/.test(v)?"'":'')+String(v).replaceAll('"','""')+'"';
   on('save-csv',()=>{
     const d=current.details;
-    const lines=[['单号','收单时间','联系人','联系方式','联系信息','项目','交货地点','交期','产品','规格','数量','单位','其他要求'],
+    const lines=d.kind==='quick'?[['单号','收单时间','联系人','电子邮箱','联系电话','询价内容','附件类型'],
+      [current.reference,stamp(current.received),d.name,d.contact,d.phone,d.notes,d.attachment?.type||'']]:
+      [['单号','收单时间','联系人','联系方式','联系信息','项目','交货地点','交期','产品','规格','数量','单位','其他要求'],
       ...d.rows.map(r=>[current.reference,stamp(current.received),d.name,channelNames[d.method],d.contact,
         d.project,d.location,d.delivery,products[r.id],r.spec,r.quantity,units[r.unit],d.notes])];
     const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
