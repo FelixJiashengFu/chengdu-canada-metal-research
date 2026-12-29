@@ -3,11 +3,12 @@
   "private": true,
   "scripts": {
     "check": "node production.cjs",
-    "format:check": "prettier --check \"../company/{app,details,inquiry,interface,portfolio,station,submit}.js\" \"../company/*.css\""
+    "format:check": "prettier --check \"../company/{app,catalogue,details,drafts,inquiry,interface,portfolio,station,submit}.js\" \"../company/*.css\""
   },
   "devDependencies": {
     "axe-core": "4.14.1",
     "playwright": "1.66.1",
-    "prettier": "3.5.3"
+    "prettier": "3.5.3",
+    "sharp": "0.35.5"
   }
 }

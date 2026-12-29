@@ -4,7 +4,7 @@
 
 公司站收录 47 张实拍，分为 5 张建筑门窗与护栏照片、6 组共 42 张车站设施照片。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。店面图为 AI 辅助正面示意，单独标注，不计入实拍。
 
-`assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素首页及指南首图均从已有图片生成。更换原图后，用 libwebp 的 `cwebp` 在仓库根目录运行 `sh site/tools/previews.sh`。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。大图缩放与离线单文件使用原图。
+`assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素首页及指南首图均从已有图片生成。小屏首图优先使用 `hero.avif`，不支持 AVIF 时加载 `hero.webp`。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1 至 C3 使用自绘的产品示意图标。大图缩放与离线单文件使用原图。
 
 `site/company/assets/contact.png` 和 `site/company/assets/contact-en.png` 是中文、英文电子名片。二维码指向公司站相应语言入口。两版均在 1080、540、360 像素宽度下解码核验。变更联系方式或目标域名需更新名片，复核后再更新 `site/tools/company.py` 中对应校验值。
 

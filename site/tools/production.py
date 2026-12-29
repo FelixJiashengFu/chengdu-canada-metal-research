@@ -22,7 +22,8 @@ DESCRIPTIONS = (
     'Chengdu Lisheng supplies and installs stainless steel components, glass railings, doors, windows and transit fittings. Browse site photos, product guides and request a quote.')
 HOMES = ('/', '/en/')
 PATHS = (*HOMES, *(guide_path(slug, en) for slug in GUIDES for en in (False, True)))
-IMAGES = {lead_image(item[1]) for item in GUIDES.values()} | {'company/assets/previews/storefront.webp'}
+IMAGES = {lead_image(item[1]) for item in GUIDES.values()} | {
+    'company/assets/previews/storefront.webp', 'company/assets/previews/hero.avif'}
 EXTRAS = {'CNAME', BAIDU_FILE, 'research.html', '404.html', 'robots.txt', 'sitemap.xml',
           'company/guide.css', 'company/website.css', 'company/website.js',
           *IMAGES}
@@ -97,8 +98,8 @@ def english_html(html):
 
 
 def join_assets(out):
-    # Preserve the individual URLs for older cached pages; new visits request one
-    # stylesheet and one deferred script. Only the production edition bundles them.
+    # Keep existing asset URLs working for older clients. The landing page uses
+    # the same CSS inline and loads the script with defer.
     js = ['station', *SCRIPTS[:-1], 'submit', SCRIPTS[-1]]
     css = [*SHEETS, 'submit']
     for names, ext, separator in [(css, 'css', '\n'), (js, 'js', '\n;\n')]:
@@ -113,16 +114,24 @@ def home(template, out, en):
     # Announce the correct candidate before the blocking stylesheet and the app.
     desktop = '/company/' + PHOTOS['3']
     mobile = '/company/assets/previews/hero.webp'
-    preload = (f'<link rel="preload" as="image" fetchpriority="high" href="{mobile}" media="(max-width: 850px)">\n'
+    avif = '/company/assets/previews/hero.avif'
+    preload = (f'<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{avif}" media="(max-width: 850px)">\n'
                f'  <link rel="preload" as="image" fetchpriority="high" href="{desktop}" media="(min-width: 851px)">')
     html = html.replace('<meta name="theme-color"',preload+'\n  <meta name="theme-color"')
     original = f'<img width="2200" height="1467" src="{desktop}" alt="" fetchpriority="high">'
     if html.count(original) != 1:
         raise ValueError('Check the lead image and preload links')
-    html = html.replace(original, f'<picture><source media="(max-width: 850px)" srcset="{mobile}">{original}</picture>')
-    # Keep img.src pointing at the original: the plaque zoom needs its exact pixel coordinates.
-    html = html.replace('src="/company/assets/works/storefront.webp"',
-                        'src="/company/assets/works/storefront.webp" srcset="/company/assets/previews/storefront.webp"')
+    html = html.replace(original, f'<picture><source media="(max-width: 850px)" type="image/avif" srcset="{avif}">'
+                                  f'<source media="(max-width: 850px)" srcset="{mobile}">{original}</picture>')
+    # A native lazy image may be requested while the interactive sections above
+    # it are still empty. Reserve its box, and load the sign only as it nears view.
+    def storefront(match):
+        image = match[0].replace(' width=', ' srcset="/company/assets/previews/storefront.webp" width=', 1)
+        return ('<div class="store-view"><template id="store-template">' + image
+                + '</template><noscript>' + image + '</noscript></div>')
+    html, stores = re.subn(r'<img src="/company/assets/works/storefront\.webp"[^>]+>', storefront, html)
+    if stores != 1:
+        raise ValueError('Expected one storefront photograph')
     html = html.replace('<body id="top">','<body id="top" data-home data-assets="/company/">')
     html = re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n', '', html)
     html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,HOMES,TITLES[en],DESCRIPTIONS[en],'3'), html)
@@ -130,11 +139,13 @@ def home(template, out, en):
     html, nscripts = re.subn(r'<script src="[^"]+"></script>\n','',html)
     if nstyles != len(SHEETS)+1 or nscripts != len(SCRIPTS)+2:
         raise ValueError('Keep the asset inventory and company template in sync')
-    sheet = version('company/website.css',out['company/website.css'])
+    sheet = out['company/website.css'].replace('url(assets/', 'url(/company/assets/')
+    if '</style' in sheet.lower():
+        raise ValueError('Unexpected HTML in stylesheet')
     script = version('company/website.js',out['company/website.js'])
-    html = html.replace('</head>', f'  <link rel="stylesheet" href="{sheet}">\n  <script src="{script}" defer></script>\n</head>')
     if en:
         html = english_html(html)
+    html = html.replace('</head>', f'  <style>{sheet}</style>\n  <script src="{script}" defer></script>\n</head>')
     other = '<a href="/" lang="zh-Hans">中文</a>' if en else '<a href="/en/" lang="en">English</a>'
     return html.replace('<!-- LOCALE_LINK -->', '<noscript>'+other+'</noscript>')
 

@@ -8,7 +8,7 @@
 |`site/overview.html`、`site/public.js`|公开研究概览模板与中英文交互，地图展示按省、按方向汇总的档案数。|
 |`site/explore.js`、`explore-data.js`、`explore.css`|两个首页共用的互动部分：省份详情、幕墙拆解、章节柱图、通话时间、术语和小题。文字与链接在 `explore-data.js`，数量在构建时由研究数据汇总。|
 |`site/sections/`|两个首页共用的 HTML 片段。|
-|`site/company/`|公司站源码，可直接打开。`app.js` 负责初始化和切换语言，`interface.js` 负责导航、弹窗与复制，`inquiry.js` 处理清单、草稿和导出，`submit.js` 仅用于联网收单。|
+|`site/company/`|公司站源码，可直接打开。`app.js` 负责初始化和切换语言，`interface.js` 负责导航、弹窗与复制，`catalogue.js` 处理搜索、筛选和比较，`inquiry.js` 处理清单与导出，`drafts.js` 负责草稿校验和暂存，`submit.js` 仅用于联网收单。|
 |`site/portal.html`、`portal.js`、`search.js`|成员首页、筛选与本地搜索。跨页面链接会带到省份、产品、公司、章节、检查项或出处。|
 |`site/generated/`|交付时生成的成员页、完整搜索索引与阅读器。原始单文件报告及其校验值保持不变。|
 |`site/study-extension-list.js`、`guide-extension-tools.js`|阅读器的名单概况、档案前后翻页、术语提示、分章进度和现金曲线读数。|
@@ -44,10 +44,18 @@ python -B site/build.py --edition checkout --out ../repo-preview
 
 ## 更新公司内容
 
-- `company/products.js` 中的 JSON 数组供中英文产品目录、详情、清单和静态指南共用。保留产品编号，按中、英顺序填写 `label`、`hint`、`what`、`use` 和 `tip`，搜索别名放入 `aliases`。新增类别要在 `tools/guides.py` 分配指南，并在 `details.js` 添加筛选按钮。
+- `company/products.js` 中的 JSON 数组供中英文产品目录、详情、清单和静态指南共用。保留产品编号，按中、英顺序填写 `label`、`hint`、`what`、`use` 和 `tip`，搜索别名放入 `aliases`。新增类别要在 `tools/guides.py` 分配指南，并在 `company/catalogue.js` 的 `families` 中登记名称。没有实拍也不属于材料示意图的产品，可在模板放置 `drawing-编号` 矢量图标。
 - 项目和场景在 `company/portfolio.js`，背景资料、证书、标准和流程在 `company/notes.js`，相册及产品关系在 `company/station.js`。修改图片请参阅[图片与标识说明](ASSETS.md)。
 - 公司模板的 `data-en` 只用于纯文字节点。对应占位符、可访问名称、替代文字紧挨着 `data-ph`、`data-label`、`data-alt`。英文页由构建器直接生成，在浏览器中切换语言会保留已填写的清单。
-- 正式站只请求合并后的样式和脚本。新增文件须同时登记在 `tools/company.py` 的资源清单与模板，检查单文件离线版。直接编辑发布目录里的 `website.js` 或 `website.css` 会在下次构建时丢失。
+- 正式首页把合并后的 CSS 写入页面，延迟执行带版本标识的脚本。静态选型页单独加载 `guide.css`。新增文件须同时登记在 `tools/company.py` 的资源清单与模板，检查单文件离线版。直接编辑发布目录里的 `website.js` 或 `website.css` 会在下次构建时丢失。
+
+## 产品选型与询价
+
+- 首页搜索按空格分词，可组合中英文、用途与编号。完整编号和产品名排在前面。搜索与对比在浏览器中完成。切换分类或勾选“仅在线询价”不会清空已选产品。
+- [门窗对比示例](https://www.cdlishengmetal.com/#compare-D1,D2,D3)支持 2 至 3 个不同编号。分享只复制规范网址和编号片段，不含项目资料、数量、联系信息和来源参数。五类指南的常用对比在 `tools/guides.py` 的 `COMPARISONS` 中维护，每个编号必须出自相应分类。
+- 从对比加入清单会跳过已有产品。同一产品需要多种规格时，用“复制一行”再修改。批量添加前检查剩余容量，超过 100 行时整批不添加。数量按单位分别汇总，用整数处理六位小数，空白保留为待定。
+- 默认只保留当前页面内存中的清单。在官网主动勾选“在此标签页暂存清单”后，本标签页的 `sessionStorage` 会保存现有草稿格式中的四个项目字段和产品行。不会持久化联系表单、同意选项或验证信息。备注可能包含客户自行填写的敏感内容，共用设备请勿开启。
+- 取消勾选、清空清单或成功取得线上回执时删除暂存。微信复制没有线上收单回执，须自行清除。浏览器禁用存储时，仍可导入和下载 JSON 草稿。
 
 ## 验证
 
@@ -58,6 +66,7 @@ python -B site/tests/production.py ../company-release
 npm ci --prefix site/tests
 npm --prefix site/tests run format:check
 node site/tests/production.cjs ../company-release chrome
+node site/tests/mobile.cjs ../company-release
 node site/tests/quote-routes.cjs ../company-release chrome
 node site/tests/browser.cjs ../pages-preview ../member-portal
 node site/tests/browser.cjs - .
@@ -66,6 +75,23 @@ node site/tests/browser.cjs - .
 前两步分别检查研究数据、内部链接、所有检索目标、PDF 校验值、汇总统计、引用网址和公开文件范围，并确认公开首页没有企业名称。Linux 上先设 `LC_ALL=C.UTF-8`，否则中文下载名会变成 `download`。浏览器测试使用本机可用的 Node、Playwright 和 Chrome，可把 `msedge` 作为第三个参数。它逐一打开 34 种产品、17 项工程、7 类材料、17 章和 21 个术语，在回环地址或解压目录中运行，不提交询价、不访问第三方业务系统。
 
 发布校验检查正式目录、产品分组、域名、双语和规范链接、站点地图、结构化数据、内部跳转与收单来源。浏览器套件拦截所有请求，使用本地文件和模拟验证组件。要复测更多内核，可运行 `site/tests/node_modules/.bin/playwright install webkit firefox`，再把 `production.cjs` 最后的浏览器参数分别改为 `webkit`、`firefox`。Chrome 额外运行 axe。发布前还应使用读屏软件抽查动态状态、焦点返回和图片替代说明。
+
+`production.cjs` 同时运行 `buyer-journey.cjs`。它检查搜索词序、对比链接、不同单位、从详情加行、暂存与清除、存储不可用及 99 至 101 行边界。收单成功后清除暂存另由 `orders/tests/browser.cjs` 在生产构建副本和本机模拟库上检查。
+
+### 移动端性能复测
+
+`mobile.cjs` 在回环地址提供 gzip 静态文件，使用本机 Chrome、390 × 844 视口、2 倍像素密度、125 毫秒延迟、每秒下载 220000 字节、上传 125000 字节及 4 倍 CPU 降速。每次运行创建三个独立浏览上下文，输出首次内容绘制（FCP）、最大内容绘制（LCP）、累计布局偏移（CLS）、资源清单与传输量的中位数。对比版本时请保持环境一致，注意真实访客和其他网络条件下的表现会有差异。
+
+本轮在同一设备上对照测试，记录如下。各组来自功能相同的本地构建。
+
+|试验|LCP 中位数|结论|
+|---|---:|---|
+|新增功能后，沿用外部样式与 WebP 首图|716 ms|对照|
+|只改 AVIF 首图|840 ms|放弃单独替换|
+|仅内联首页样式|536 ms|保留|
+|内联首页样式并优先使用 AVIF|472 ms|保留两项，支持 WebP 回退|
+
+上轮正式版的本地对照为 672 ms。本轮完成门店照片按需加载、文字重排和浏览器回归后的最终构建为 440 ms。英文与中文首页的 HTML 会随内联样式变大。脚本和选型页样式仍按独立资源缓存。检查移动端传输量和布局稳定性时，以复测结果为准。
 
 ## 正式发布
 

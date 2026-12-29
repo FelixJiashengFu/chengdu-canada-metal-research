@@ -503,7 +503,11 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
       showHero();
       cards();
     },
-    pictureFor: id => preview(shots.find(p => p.file === id)),
+    pictureFor: (id, options) =>
+      preview(
+        shots.find(p => p.file === id),
+        options
+      ),
     openPhoto: id =>
       open(
         shots,

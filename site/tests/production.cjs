@@ -16,6 +16,7 @@ const types = {
   '.html': 'text/html',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.png': 'image/png',
   '.txt': 'text/plain',
   '.xml': 'application/xml'
@@ -24,7 +25,7 @@ const errors = [];
 const findings = [];
 let checks = 0;
 
-async function fixture(browser, width, { textSpacing = false, ...options } = {}) {
+async function fixture(browser, width, { textSpacing = false, textZoom = false, ...options } = {}) {
   const context = await browser.newContext({
     viewport: { width, height: width < 768 ? 844 : 940 },
     serviceWorkers: 'block',
@@ -52,6 +53,11 @@ async function fixture(browser, width, { textSpacing = false, ...options } = {})
       const file = path.resolve(root, '.' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''));
       assert(file.startsWith(root + path.sep));
       let body = await fs.readFile(file);
+      if (textZoom && file.endsWith('.html')) {
+        body = Buffer.from(
+          body.toString().replace('</head>', '<style>:root{font-size:200%!important}</style></head>')
+        );
+      }
       if (textSpacing && file.endsWith('.html')) {
         // Local-only override of the four text spacing settings in WCAG 1.4.12.
         const style =
@@ -233,6 +239,26 @@ async function journey(browser, width, en) {
 }
 
 async function fallbacks(browser) {
+  if (engine === 'chrome') {
+    const { page } = await fixture(browser, 320, { textZoom: true });
+    await page.goto(origin + '/en/');
+    for (const width of [320, 375, 768, 1200]) {
+      await page.setViewportSize({ width, height: 844 });
+      await check(page, 'zoom-' + width, false);
+      const good = await page.locator('.shortcuts > *').evaluateAll(links =>
+        links.every(link => {
+          const box = link.getBoundingClientRect();
+          const label = link.querySelector('span').getBoundingClientRect();
+          return label.left >= box.left - 1 && label.right <= box.right + 1;
+        })
+      );
+      assert(good, 'Quick links must not overlap at 200%');
+    }
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.locator('#compare-open').click();
+    await check(page, 'zoom-catalogue', false);
+    await page.close();
+  }
   const spaced = await fixture(browser, 320, { textSpacing: true });
   await spaced.page.goto(origin + '/en/');
   for (const width of [320, 393, 768, 1024]) {
@@ -279,6 +305,18 @@ async function fallbacks(browser) {
   await page.locator('#R1 .request-link').click();
   await page.locator('#sheet[open]').waitFor();
   assert.match(await page.locator('#sheet-title').innerText(), /不锈钢玻璃栏杆/);
+  await page.goto(origin + '/products/doors/');
+  await page.locator('.guide-compare').click();
+  await page.locator('#sheet[data-view=compare][open]').waitFor();
+  assert.equal(await page.locator('.comparison-product').count(), 3);
+  await page.locator('#sheet-actions .outline').click();
+  assert.equal(await page.locator('.catalogue-entry.selected').count(), 3);
+  await page.locator('#compare-picks button').first().click();
+  await page.locator('#compare-start').click();
+  await page.locator('.comparison-product').first().click();
+  await page.locator('#sheet-body .compare-toggle').click();
+  await page.locator('#sheet-back').click();
+  assert.equal(await page.locator('.catalogue-entry.selected').count(), 1);
   await page.close();
 }
 
@@ -310,6 +348,7 @@ async function fallbacks(browser) {
       await page.close();
     }
     await fallbacks(browser);
+    await require('./buyer-journey.cjs')({ browser, fixture, check, origin, engine });
     assert.deepEqual(errors, []);
     assert.deepEqual(findings, []);
     console.log(

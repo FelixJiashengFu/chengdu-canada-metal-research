@@ -22,8 +22,33 @@
       node.dataset[key]
     ]);
   });
+  const storeTemplate = byId('store-template');
+  const storeImage = storeTemplate?.content.querySelector('img') || document.querySelector('.store-sign img');
+  const loadStore = () => {
+    if (storeTemplate?.isConnected) storeTemplate.replaceWith(storeImage);
+  };
+  if (storeTemplate) {
+    translations.push([
+      storeImage,
+      'alt',
+      storeImage.dataset.zhAlt ?? storeImage.alt,
+      storeImage.dataset.alt
+    ]);
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        entries => {
+          if (!entries.some(entry => entry.isIntersecting)) return;
+          loadStore();
+          observer.disconnect();
+        },
+        { rootMargin: '540px' }
+      );
+      observer.observe(storeTemplate.parentNode);
+    } else loadStore();
+  }
   byId('sign-plaque').onclick = () => {
-    byId('plaque-image').setAttribute('href', document.querySelector('.store-sign img').src);
+    loadStore();
+    byId('plaque-image').setAttribute('href', storeImage.src);
     ui.show(byId('plaque-frame'));
   };
   const base = { byId, all, make, t };
@@ -64,7 +89,7 @@
     openProject: id => details.openProject(id)
   };
   const inquiry = installInquiry(actions);
-  const shared = { ...actions, add: inquiry.add, openList: inquiry.openList };
+  const shared = { ...actions, ...inquiry };
   const gallery = installGallery(shared);
   byId('product-total').textContent = products.size;
   byId('project-total').textContent = projectList.length;
@@ -164,6 +189,8 @@
       inquiry.openList();
     } else if (hash === 'catalogue') {
       details.openCatalogue();
+    } else if (hash.startsWith('compare-')) {
+      if (!details.openComparison(hash.slice(8).split(','))) return;
     } else if (hash.startsWith('product-') && product(hash.slice(8))) {
       details.openProduct(hash.slice(8));
     } else return;

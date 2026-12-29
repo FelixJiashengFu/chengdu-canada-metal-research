@@ -13,6 +13,7 @@ function installRequests({
   draft,
   product,
   description,
+  totals,
   reviewForWechat,
   complete
 }) {
@@ -241,6 +242,7 @@ function installRequests({
       if (row.spec) line.append(make('p', row.spec));
       box.append(line);
     }
+    if (count > 1) box.append(make('p', t('分单位合计　', 'Totals by unit　') + totals()));
     const [, location, date, notes] = snapshot.fields;
     if (location) box.append(make('p', t('交货地点　', 'Delivery location · ') + location));
     if (date) box.append(make('p', t('期望交期　', 'Requested date · ') + date));

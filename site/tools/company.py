@@ -22,8 +22,8 @@ PHOTOS = {
 PHOTOS['canopy'] = 'assets/station/canopy.webp'
 PHOTOS.update({key:f'assets/works/{key}.webp' for key in ('grid','folding','pair','retail','atrium')})
 STOREFRONT = 'assets/works/storefront.webp'
-SHEETS = ('style','station','profile','works','details')
-SCRIPTS = ('products','interface','inquiry','portfolio','notes','details','app')
+SHEETS = ('style','station','profile','works','details','catalogue')
+SCRIPTS = ('products','interface','drafts','inquiry','portfolio','notes','catalogue','details','app')
 PREVIEWS = tuple(f'assets/previews/{name}{suffix}.webp'
                  for name in PHOTOS for suffix in ('', '-small'))
 

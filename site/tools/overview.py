@@ -64,6 +64,10 @@ def validate_public(out, *, production=False):
             if body[:4]!=b'RIFF' or body[8:12]!=b'WEBP' or (body[12:16]==b'VP8X' and body[20]&0x2c):
                 raise ValueError('Invalid image or unexpected metadata: '+name)
             continue
+        if name.endswith('.avif'):
+            if body[4:12]!=b'ftypavif' or b'Exif' in body or b'http://ns.adobe.com/xap/' in body:
+                raise ValueError('Invalid AVIF or unexpected metadata: '+name)
+            continue
         if isinstance(body,bytes): body=body.decode('utf-8')
         # Only the two exact public procurement links (C14 and C15) use 18-digit notice IDs.
         if name=='company/index.html' or (production and name in ('index.html','en/index.html')):

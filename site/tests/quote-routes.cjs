@@ -6,7 +6,7 @@ const fs=require('node:fs/promises'),path=require('node:path');
 const [folder,channel='chrome',output]=process.argv.slice(2);
 const live=folder==='--live';
 const url='https://www.cdlishengmetal.com/company/';
-const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
+const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.webp':'image/webp','.avif':'image/avif','.svg':'image/svg+xml'};
 const ids=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+(i+1));
 const online=new Set([...ids('R',12),...ids('M',7)]);
 const wx=new Set([...ids('R',19).slice(12),...ids('D',5),...ids('C',3)]);

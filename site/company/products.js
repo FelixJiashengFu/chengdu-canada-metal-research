@@ -5,7 +5,7 @@ const productData = [
     "group": "rail",
     "unit": "m",
     "label": ["不锈钢玻璃栏杆","Glass and stainless steel railings"],
-    "aliases": ["玻璃护栏","玻璃栏板","玻璃围栏","glass railings","glass balustrade","glass guardrail"],
+    "aliases": ["玻璃护栏","不锈钢玻璃护栏","玻璃栏板","玻璃围栏","glass railings","glass balustrade","glass guardrail"],
     "hint": ["总长、栏杆高度、玻璃规格与固定方式","Length, height, glazing specification and fixing method"],
     "what": ["立柱承受人倚靠时的水平力，玻璃负责围挡，扶手把每一跨连成整体。","Posts take the sideways load when people lean, glass fills the opening and the handrail ties the bays together."],
     "use": ["站厅分区、楼梯侧边、中庭临空处","Concourse partitions, stair edges and atrium openings"],

@@ -48,12 +48,15 @@
 
 ```sh
 python -B site/build.py --edition public --out ../pages-preview
+python -B site/build.py --edition production --out ../company-release
 python -B site/tests/verify.py
 npm ci --prefix site/tests
 cd orders
 npm ci
 npm run check
 NODE_PATH=../site/tests/node_modules node tests/browser.cjs ../../pages-preview
+# 传入 production 构建以同时检查收到回执后清除本标签页暂存
+NODE_PATH=../site/tests/node_modules node tests/browser.cjs ../../company-release
 ```
 
 检查通过后还需在已登录并获授权的 Cloudflare 环境按正式配置部署。构建预演不改变线上流量。正式站检查使用未登录浏览器验证询价入口、验证组件与后台登录保护。与真实收件人确认微信消息前，请勿把本地模拟结果当作正式送达。

@@ -10,7 +10,7 @@ const api='https://lisheng-rfq.molastria.workers.dev';
 const dir=resolve(process.argv[2]||'../../pages-preview','company');
 const screens=resolve(process.argv[3]||'./.cloudflare/test-screens');
 const verifyFixture="window.turnstile={render(node,opts){node.textContent='✓ 本地验证测试';setTimeout(()=>opts.callback('local-challenge'),20);return 'demo'},remove(){}};";
-const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
+const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.svg':'image/svg+xml'};
 (async()=>{
  const {setup,ticket,applicationKey}=await import('./harness.mjs');
  const {mf,settings}=await setup(web);
@@ -116,6 +116,9 @@ const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.web
      await page.locator('#add-photo').click();
      await page.locator('#gallery [data-open-list]').click();
      await page.locator('#project').fill('Project '+width);
+     const temporaryDraft=page.locator('#keep-in-tab');
+     const usesTabDraft=await temporaryDraft.isVisible();
+     if(usesTabDraft){await temporaryDraft.check();}
      await shot(page,'rfq-items-'+width);
      await page.locator('#continue-submit').click();
      await page.locator('#checkout:visible').waitFor();
@@ -148,6 +151,14 @@ const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.web
      assert.match(ref,/^LS-\d{6}-[0-9A-F]{10}$/);
      await shot(page,'rfq-done-'+width);
      await page.locator('#finish').click();
+     if(usesTabDraft){
+       await page.reload();
+       await page.locator('header [data-open-list]').click();
+       assert.equal(await temporaryDraft.isChecked(),false);
+       assert.equal(await page.locator('#project').inputValue(),'');
+       assert.equal(await page.locator('.rfq-line').count(),0);
+       await page.keyboard.press('Escape');
+     }
      await manager.locator('#refresh').click();
      await manager.locator('#rows .row').filter({hasText:ref}).click();
      await manager.locator('#order[open] #body dd').first().waitFor();

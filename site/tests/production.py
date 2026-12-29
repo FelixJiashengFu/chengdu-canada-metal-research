@@ -86,6 +86,7 @@ def verify_site(site):
             a[4:] for a in page.links if a.startswith('tel:')}
         if '/products/' in route:
             printed[en].update(a['id'] for a in page.select('article'))
+            assert len(page.select('a', **{'class':'guide-compare'})) == 1
         else:
             assert len(page.select('a', **{'data-guide':'railings'})) == 1
             assert page.select('img', fetchpriority='high')
@@ -104,9 +105,17 @@ def verify_site(site):
                 continue
             if url.fragment.startswith('product-'):
                 assert url.fragment[8:] in catalogue
+            elif url.fragment.startswith('compare-'):
+                codes = url.fragment[8:].split(',')
+                assert 2 <= len(codes) <= 3 and len(set(codes)) == len(codes)
+                assert set(codes) <= page.ids & catalogue, (filename, link)
             else:
                 assert url.fragment in pages[target].ids, (filename, link)
     assert len(site['company/assets/previews/hero.webp']) < 65000
+    assert len(site['company/assets/previews/hero.avif']) < 24000
+    assert 'url(/company/assets/materials.webp)' in site['index.html']
+    assert 'data-home data-assets="/company/"' in site['en/index.html']
+    assert len(site['company/website.js']) < 205000
     # The deployment-specific extras must pass the same privacy checks as public_site.
     for filename, sample in [('en/index.html', 'ON-001'),('company/website.js','TURNSTILE_SECRET'),
                              ('company/guide.css','file.xlsx'),('orders/admin/app.js','test')]:

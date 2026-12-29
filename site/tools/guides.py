@@ -38,6 +38,16 @@ GUIDES = {
 }
 
 
+# Each example is a deliberate, editable starting point for a buyer.
+COMPARISONS = {
+    'railings': (('R1','R13','R14'), ('对比三种栏杆与扶手', 'Compare railings and handrails')),
+    'doors': (('D1','D2','D3'), ('对比平开门、地弹门与感应门', 'Compare three door systems')),
+    'transit': (('R6','R7'), ('对比分流隔离栏与伸缩带栏杆', 'Compare queue barriers')),
+    'custom': (('C1','C2'), ('对比定制构件与钣金件', 'Compare custom parts and sheet metal')),
+    'materials': (('M3','M5'), ('对比铝型材与铝单板', 'Compare aluminium profiles and panels')),
+}
+
+
 def products():
     source = (ROOT / 'products.js').read_text('utf-8')
     data = json.loads(source.split('const productData = ', 1)[1].rstrip(' ;\n'))
@@ -89,6 +99,9 @@ def guide_body(slug, en, data):
     items = [p for p in data if p['group'] in groups]
     if not items:
         raise ValueError('No products in ' + slug)
+    compare, compare_label = COMPARISONS[slug]
+    if not 2 <= len(set(compare)) == len(compare) <= 3 or not set(compare) <= {p['id'] for p in items}:
+        raise ValueError('Guide comparison must use two or three different products from ' + slug)
     jumps, rows = [], []
     for item in items:
         code = item['id']
@@ -117,7 +130,9 @@ def guide_body(slug, en, data):
     <nav class="crumb" aria-label="{t('当前位置','Breadcrumb')}"><a href="{home}">{t('首页','Home')}</a><span aria-hidden="true">/</span>
       <a href="{home}#guides-title">{t('产品选型指南','Product guides')}</a></nav>
     <div class="lead">
-      <div><h1>{title_text}</h1><p>{escape(intro[en])}</p></div>
+      <div><h1>{title_text}</h1><p>{escape(intro[en])}</p>
+        <a class="guide-compare" href="{home}#compare-{','.join(compare)}">{escape(compare_label[en])} <span aria-hidden="true">→</span></a>
+      </div>
       <img src="/{lead_image(photo)}" alt="{escape(alt[en])}" fetchpriority="high">
     </div>
     <nav class="jump" aria-label="{t('本页产品','On this page')}">{''.join(jumps)}</nav>

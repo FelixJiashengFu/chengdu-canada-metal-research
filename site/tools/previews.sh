@@ -21,3 +21,6 @@ for number in 10 20 33; do
     cwebp -quiet -metadata none -resize 1120 0 -q 78 "station/detail-$number.webp" -o "previews/$number-guide.webp"
 done
 cwebp -quiet -metadata none -resize 1120 0 -q 78 works/grid.webp -o previews/grid-guide.webp
+# Uses the pinned, development-only encoder. The ordinary build reads the committed output.
+cd ../../tests
+node -e "require('sharp')('../company/assets/station/detail-03.webp').resize({width:1120}).avif({quality:60,effort:6,chromaSubsampling:'4:2:0'}).toFile('../company/assets/previews/hero.avif').catch(error=>{console.error(error);process.exitCode=1})"
