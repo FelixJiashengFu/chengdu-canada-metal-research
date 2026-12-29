@@ -53,5 +53,6 @@ export async function lookup(env,kind,column,query){
 export function agrees(query,texts,contacts=[]){
   const words=plain(query),number=typedNumber(query);
   return texts.some(value=>plain(value||'').includes(words))||
-    contacts.some(contact=>number&&isPhone(contact)?phoneDigits(contact.value).includes(number):plain(contact.value).includes(words));
+    // Only the parts that are indexed. Matching any part would let someone work out a hidden number digit by digit.
+    contacts.some(contact=>ends(contact).includes('@'+(number??words)));
 }

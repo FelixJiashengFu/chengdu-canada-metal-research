@@ -12,13 +12,13 @@ const screens=resolve(process.argv[3]||'./.cloudflare/test-screens');
 const verifyFixture="window.turnstile={render(node,opts){node.textContent='✓ 本地验证测试';setTimeout(()=>opts.callback('local-challenge'),20);return 'demo'},remove(){}};";
 const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.jpg':'image/jpeg','.avif':'image/avif','.png':'image/png','.svg':'image/svg+xml'};
 (async()=>{
- const {setup,ticket,applicationKey}=await import('./harness.mjs');
+ const {setup,ticket,channel}=await import('./harness.mjs');
  const {mf,settings}=await setup(web);
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const errors=[];
  const context=await browser.newContext({viewport:{width:1280,height:850},reducedMotion:'reduce',serviceWorkers:'block'});
  context.setDefaultTimeout(6500);
- let appKeyFlow,posted=0,quickPosts=0,drop=false;
+ let posted=0,quickPosts=0,drop=false;
  try{
    await mkdir(screens,{recursive:true});
    await context.route('**/*',async route=>{
@@ -43,10 +43,6 @@ const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.web
          const reply=Object.fromEntries(res.headers);
          delete reply['content-length'];delete reply['transfer-encoding'];delete reply['content-encoding'];
          return route.fulfill({status:res.status,headers:reply,body:Buffer.from(await res.arrayBuffer())});
-       }
-       if(url.origin==='https://sct.ftqq.com'){
-         appKeyFlow=url;
-         return route.fulfill({contentType:'text/html',body:'<h1>模拟绑定</h1>'});
        }
        if(url.origin==='https://challenges.cloudflare.com'){
          assert(url.pathname.endsWith('/api.js'));
@@ -73,42 +69,43 @@ const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.web
    await manager.locator('#start').click();
    await manager.locator('#p-access:visible').waitFor();
    await manager.locator('#t-wechat').click();
-   await manager.locator('#connect').waitFor();
+   await manager.locator('#way-test').waitFor();
    await shot(manager,'rfq-config');
    await manager.locator('#back').click();
    await manager.locator('#orders:visible').waitFor();
    await manager.goto(api+'/admin/#wechat');
-   await manager.locator('#connect:visible').waitFor();
-   await manager.goto('about:blank');
-   await manager.goto(api+'/admin/#state=expired&appkey='+applicationKey);
-   await manager.locator('#manual:visible').waitFor();
-   assert.equal(await manager.locator('#send').isDisabled(),true);
-   assert.equal(await manager.locator('#manual').inputValue(),'');
-   assert(!manager.url().includes(applicationKey));
-   await manager.locator('#manual').fill('incomplete');
-   await manager.locator('#send').click();
-   await manager.locator('#pair-error').filter({hasText:'单独创建'}).waitFor();
+   await manager.locator('#way-test:visible').waitFor();
+   // The other way, and back. A wrong address is explained where it was typed.
+   await manager.locator('[name=way][value=group]').check();
+   assert(await manager.locator('#way-test').isHidden());
+   await manager.locator('#group-address').fill('https://example.org/hook');
+   await manager.locator('#way-group [type=submit]').click();
+   await manager.locator('#pair-error').filter({hasText:'qyapi.weixin.qq.com'}).waitFor();
+   await manager.locator('[name=way][value=test]').check();
+   await manager.locator('#wx-appid').fill(channel.appid);
+   await manager.locator('#wx-secret').fill('0'.repeat(32));
+   await manager.locator('#way-test [type=submit]').click();
+   await manager.locator('#pair-error').filter({hasText:'appsecret 不对'}).waitFor();
+   settings.followers=[];
+   await manager.locator('#wx-secret').fill(channel.secret);
+   await manager.locator('#way-test [type=submit]').click();
+   await manager.locator('#pair-error').filter({hasText:'还没有人关注'}).waitFor();
    assert.equal(settings.messages.length,0);
-   await manager.locator('#connect').click();
-   await manager.waitForURL('https://sct.ftqq.com/**');
-   assert(appKeyFlow.searchParams.get('url').startsWith(api+'/admin/#state='));
-   assert(!appKeyFlow.searchParams.has('ref'));
-   await manager.goto(appKeyFlow.searchParams.get('url').replace('{key}',applicationKey));
-   await manager.locator('#send:enabled').waitFor();
-   assert(!manager.url().includes(applicationKey));
-   await manager.locator('#send').click();
+   settings.followers=['openid-owner'];
+   await manager.locator('#way-test [type=submit]').click();
    await manager.locator('#pair-code').waitFor();
-   await manager.locator('#pair-code').fill(settings.messages[0].title.match(/\d{6}/)[0]);
+   assert.equal(await manager.locator('#wx-secret').inputValue(),'');
+   await manager.locator('#pair-code').fill(settings.messages[0].code);
    await manager.locator('#confirm-form button').click();
    await manager.locator('#connected:visible').waitFor();
-   await manager.locator('#send-test:visible').waitFor();
    assert.equal(settings.messages.length,1);
+   // A change of mind leads back to the present binding.
+   assert.equal(await manager.locator('#keep').isVisible(),false);
+   await manager.locator('#replace').click();await manager.locator('#way-test:visible').waitFor();await manager.locator('#keep').click();
    await manager.locator('#send-test').click();
-   await manager.locator('#check-note').filter({hasText:'已接受测试'}).waitFor();
+   await manager.locator('#notice',{hasText:'测试提醒已发出'}).waitFor();
    assert.equal(settings.messages.length,2);
-   assert.equal(await manager.locator('#send-test').isVisible(),false);
-   assert.match(settings.messages[1].title,/系统测试/);
-   await manager.locator('#check-status').click();
+   assert.equal(settings.messages[1].what,'测试提醒');
    await shot(manager,'rfq-test');
    await manager.locator('#back').click();
    await manager.locator('#rows .empty').waitFor();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setup, ticket, ownerCode, example, applicationKey} from './harness.mjs';
+import {setup, ticket, ownerCode, example, channel} from './harness.mjs';
 
 const route='inquiries/quick';
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -14,8 +14,8 @@ await test('Quick enquiry and optional file are private, time-limited and indepe
   const {api,db,mf,maintain,settings}=await setup();
   t.after(()=>mf.dispose());
   assert.equal((await api('activate',{ticket,code:ownerCode})).code,200);
-  assert.equal((await api('pair',{key:applicationKey})).code,200);
-  const proof=settings.messages.at(-1).title.match(/\d{6}/)[0];
+  assert.equal((await api('pair',channel)).code,200);
+  const proof=settings.messages.at(-1).code;
   assert.equal((await api('confirm',{code:proof})).code,200);
   const body=enquiry();
   const saved=await api(route,body);
@@ -28,7 +28,8 @@ await test('Quick enquiry and optional file are private, time-limited and indepe
   const row=await db.prepare('SELECT * FROM rfq').first();
   assert.equal(row.items,1);
   assert.equal(row.consent_version,'quick-1');
-  assert(settings.messages.at(-1).title.includes(saved.reference));
+  assert.equal(settings.messages.at(-1).code,saved.reference);
+  assert.equal(settings.messages.at(-1).what,'新的快捷询价');
   const list=(await api('list')).orders;
   assert.equal(list[0].quick,1);
   for(const field of [body.email,body.phone,body.name,png]){

@@ -165,3 +165,4 @@ progress::-webkit-progress-bar{background:#e1e9f2}progress::-webkit-progress-val
 }
 
 @media screen and (max-height:480px){.jump-deal{position:static}}
+.asked{margin-bottom:18px;border-left:4px solid var(--link)}.asked small.warn{color:var(--flame);font-weight:600}

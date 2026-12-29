@@ -114,10 +114,12 @@
       <button type="button" role="tab" id="t-access" aria-controls="p-access">账号与登录</button>
       <button type="button" role="tab" id="t-wechat" aria-controls="p-wechat">询价通知</button>
       <button type="button" role="tab" id="t-quotes" aria-controls="p-quotes">报价与单价</button>
+      <button type="button" role="tab" id="t-agents" aria-controls="p-agents">AI 助手</button>
       <button type="button" role="tab" id="t-data" aria-controls="p-data">备份与记录</button>
     </div>
     <div role="tabpanel" id="p-access" aria-labelledby="t-access" hidden></div>
     <div role="tabpanel" id="p-quotes" aria-labelledby="t-quotes" hidden></div>
+    <div role="tabpanel" id="p-agents" aria-labelledby="t-agents" hidden></div>
     <div role="tabpanel" id="p-data" aria-labelledby="t-data" hidden></div>
     <div role="tabpanel" id="p-wechat" aria-labelledby="t-wechat" hidden>
     <section class="box" id="mail-box" aria-labelledby="mail-title">
@@ -126,50 +128,46 @@
       <p class="note">邮件含联系人、联系方式、项目和产品清单。客户要求删除资料时，邮箱里的那份需要另外删除。</p>
       <div class="actions" id="mail-actions" hidden><button type="button" class="outline" id="mail-test">发送测试邮件</button><button type="button" class="text" id="mail-switch">停用邮件通知</button></div>
     </section>
-    <h2>微信提醒</h2>
-    <p class="note" id="wechat-staff" hidden>微信提醒由负责人绑定和更换，这里只显示当前状态。</p>
-    <div class="layout">
-      <div class="box">
-        <p class="status" id="channel-state" role="status"></p>
-        <div id="connect-ui">
-          <h2>1　用接收通知的微信扫码</h2>
-          <p>在电脑上打开 Server酱，请付经理用本人的微信扫码，按提示关注「方糖 Connect」。在电脑上点「生成」，再点「复制 Key，然后返回」。</p>
-          <a class="primary link" id="connect" rel="noreferrer">前往 Server酱 绑定微信 ↗</a>
-          <details id="fallback">
-            <summary>未能自动返回，手动填写 AppKey</summary>
-            <p>已点「复制 Key」可直接粘贴到下方。还没生成的，请在 Server酱「Key 与在线测试」中展开「应用子密钥」，为立圣新建一枚。不要粘贴账号主密钥或登录码。</p>
-            <label>专用 AppKey<input id="manual" type="password" autocomplete="off" maxlength="210" placeholder="应用子密钥"></label>
-            <a class="text" href="https://sct.ftqq.com/sendkey/" target="_blank" rel="noopener noreferrer">打开密钥管理页 ↗</a>
-          </details>
-          <h2>2　验证付经理能收到提醒</h2>
-          <p id="ready">回到这里后，点击发送微信验证码。验证码只填在本页，不要发给任何人。</p>
-          <button id="send" class="outline" disabled>发送微信验证码</button>
-          <p id="pair-error" class="pair-error" hidden role="alert"></p>
-          <form id="confirm-form" hidden>
-            <label>微信收到的 6 位数字<input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required pattern="[0-9]{6}" placeholder="10 分钟内有效"></label>
-            <button class="primary" type="submit">确认绑定并启用自动通知</button>
-          </form>
-        </div>
-        <div id="connected" hidden>
-          <p>新单入库后，系统会向已验证的微信服务号推送编号及条目数。点开消息里的后台链接，登录后查看详情。</p>
-          <div class="channel-test">
-            <h2>验证微信通知</h2>
-            <p id="check-note" role="status"></p>
-            <button id="send-test" class="outline" type="button">发送系统测试</button>
-            <button id="check-status" class="text" type="button">刷新测试状态</button>
-          </div>
-          <button id="replace" class="outline">更换接收微信</button>
-          <button class="text" id="disconnect">解除绑定</button>
-        </div>
+    <section class="box" id="wechat-box" aria-labelledby="wechat-title">
+      <h2 id="wechat-title">微信提醒</h2>
+      <p class="status" id="channel-state" role="status"></p>
+      <p class="note">微信只提醒单号、条目数和后台链接，不含客户资料。消息由本系统直接交给腾讯，不经过其他公司。</p>
+      <p class="note" id="wechat-staff" hidden>微信提醒由负责人绑定和更换，这里只显示当前状态。</p>
+      <div class="actions" id="connected" hidden><button id="send-test" class="outline" type="button">发送测试提醒</button><button id="replace" class="text" type="button">更换</button><button class="text" id="disconnect" type="button">解除绑定</button></div>
+      <div id="connect-ui" hidden>
+        <button id="keep" class="text" type="button" hidden>不换了，保留现在的绑定</button>
+        <fieldset class="ways"><legend>发到哪里</legend>
+          <label><input type="radio" name="way" value="test" checked><span><b>个人微信</b>用微信公众平台的测试号发送，免费，不用注册公众号</span></label>
+          <label><input type="radio" name="way" value="group"><span><b>企业微信群</b>已经在用企业微信时选这个，消息在企业微信里看</span></label>
+        </fieldset>
+        <form id="way-test">
+          <ol class="guide">
+            <li>在电脑上打开<a class="link" href="https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login" target="_blank" rel="noopener noreferrer">微信测试号页面 ↗</a>，用付经理的微信扫码登录。</li>
+            <li>在那个页面找到「测试号二维码」，再用微信扫一次，点关注。以后提醒就从这个号发来。</li>
+            <li>往下找到「模板消息接口」，点「新增测试模板」。标题填<b>立圣业务系统</b>，内容粘贴下面三行。
+              <pre id="template-text">{{what.DATA}}
+编号：{{code.DATA}}
+时间：{{time.DATA}}</pre><button type="button" class="text" id="copy-template">复制模板内容</button></li>
+            <li>把那个页面最上面的 appID 和 appsecret 填到这里。</li>
+          </ol>
+          <div class="pair"><label>appID<input id="wx-appid" autocomplete="off" maxlength="18" required placeholder="wx 开头"></label><label>appsecret<input id="wx-secret" type="password" autocomplete="off" maxlength="32" required></label></div>
+          <button class="primary" type="submit">发送微信验证码</button>
+        </form>
+        <form id="way-group" hidden>
+          <ol class="guide">
+            <li>在企业微信里打开一个内部群，点右上角「…」，选「消息推送」，再点「添加」。</li>
+            <li>添加后复制它的 Webhook 地址，粘贴到这里。这个地址谁拿到都能往群里发消息，不要转发。</li>
+          </ol>
+          <label>Webhook 地址<input id="group-address" type="password" autocomplete="off" maxlength="200" required placeholder="https://qyapi.weixin.qq.com/…"></label>
+          <button class="primary" type="submit">发送微信验证码</button>
+        </form>
+        <p id="pair-error" class="pair-error" hidden role="alert"></p>
+        <form id="confirm-form" hidden>
+          <label>收到的 6 位数字<input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required pattern="[0-9]{6}" placeholder="10 分钟内有效"></label>
+          <button class="primary" type="submit">确认绑定</button>
+        </form>
       </div>
-      <aside>
-        <h2>通知说明</h2>
-        <p>免费账户通常每天 5 次，验证也消耗额度。限额或渠道不可用时，询价仍会保存。可在「通知待处理」中跟进。</p>
-        <p>微信接口受理不代表本人已读。若消息被折叠，请在微信中查看「方糖 Connect」并检查免打扰设置。</p>
-        <p>更换微信须重新验证，确认前仍使用旧渠道。首次绑定完成后，系统也会处理之前待通知的订单。</p>
-        <a class="text" target="_blank" href="https://sct.ftqq.com/docs/getting-started/faq/" rel="noopener noreferrer">额度及常见问题 ↗</a>
-      </aside>
-    </div>
+    </section>
     </div>
   </section>
 </main>

@@ -271,3 +271,29 @@ CREATE TABLE IF NOT EXISTS customer_creation (
   member INTEGER NOT NULL REFERENCES member(id),
   customer INTEGER NOT NULL UNIQUE REFERENCES customer(id)
 );
+
+CREATE TABLE IF NOT EXISTS agent (
+  member INTEGER PRIMARY KEY,
+  digest TEXT NOT NULL UNIQUE,
+  level TEXT NOT NULL CHECK (level IN ('read','work')),
+  contacts INTEGER NOT NULL DEFAULT 0 CHECK (contacts IN (0,1)),
+  created INTEGER NOT NULL,
+  expires INTEGER NOT NULL,
+  used INTEGER
+);
+-- Steps an assistant asks for. Nothing happens until a signed-in person agrees.
+CREATE TABLE IF NOT EXISTS proposal (
+  id INTEGER PRIMARY KEY,
+  member INTEGER NOT NULL,
+  deal INTEGER NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('quote-move','deal-move','payment-add')),
+  details TEXT NOT NULL,
+  mark TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','done','declined')),
+  created INTEGER NOT NULL,
+  decided INTEGER,
+  decider INTEGER
+);
+CREATE INDEX IF NOT EXISTS proposal_open ON proposal(state,id);
+CREATE INDEX IF NOT EXISTS proposal_deal ON proposal(deal);
+CREATE UNIQUE INDEX IF NOT EXISTS proposal_once ON proposal(mark) WHERE state='open';

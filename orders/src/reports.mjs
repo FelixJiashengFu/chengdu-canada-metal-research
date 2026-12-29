@@ -68,7 +68,7 @@ export async function saveSettings(env,who,body){
 }
 export async function auditLog(env,who){
   ownerOnly(who);
-  const rows=await sql(env.DB,"SELECT audit.id,at,action,CASE WHEN action IN ('invited','member_changed','member_disabled') THEN (SELECT name FROM member WHERE id=audit.target) ELSE target END AS target,member.name AS by FROM audit LEFT JOIN member ON member.id=audit.member ORDER BY audit.id DESC LIMIT 60").all();
+  const rows=await sql(env.DB,"SELECT audit.id,at,action,CASE WHEN action IN ('invited','member_changed','member_disabled','agent_added','agent_ended') THEN (SELECT name FROM member WHERE id=audit.target) ELSE target END AS target,member.name AS by FROM audit LEFT JOIN member ON member.id=audit.member ORDER BY audit.id DESC LIMIT 60").all();
   return json({entries:rows.results});
 }
 

@@ -1,5 +1,5 @@
 import {always,claim,day,fail,json,now,openOr,openSealed,repeated,requestKey,seal,sql,text,today,whole} from './common.mjs';
-import {contactList,customerExists,customerFields,customerFromRow,customerMatches,joinCustomer,newCustomer,openCustomer,recognise,senderContacts} from './customers.mjs';
+import {contactList,customerExists,customerFields,customerFromRow,customerMatches,joinCustomer,newCustomer,openCustomer,recognise,sameContact,senderContacts} from './customers.mjs';
 import {ownerOnly} from './identity.mjs';
 import {decimal} from './money.mjs';
 import {products,units} from './products.mjs';
@@ -7,7 +7,7 @@ import {agrees,index,lookup,plain} from './search.mjs';
 
 const label=id=>'deal:'+id;
 const working=new Set(['preparing','making','shipping','installing','done']);
-const stages=new Set(['following','quoted',...working,'lost']);
+export const stages=new Set(['following','quoted',...working,'lost']);
 const sources=new Set(['web','wechat','phone','visit','referral','other']);
 const erased={title:'资料已删除',location:'',delivery:'',notes:'',rows:[],person:null};
 const numberFormat=/^YW\d{6}-\d{3,}$/;
@@ -56,9 +56,19 @@ export async function findDeal(env,number){
 export const syncInquiry=(env,reference,stage,[when,...args]=always)=>sql(env.DB,'UPDATE rfq SET state=? WHERE reference=? AND '+when,
   stage==='done'||stage==='lost'?'closed':stage==='following'?'following':'quoted',reference||'',...args);
 
+/** An assistant can enter a job, but a person looks after it. */
+const responsible=who=>who.level?null:who.id;
+/** A person may add a new contact to a known customer. An assistant only names who this job is with. */
+async function knownCustomer(env,who,id,fields){
+  if(!who.level){return joinCustomer(env,id,fields);}
+  const {erased:gone,details:d}=await openCustomer(env,id);
+  if(gone){fail(404,'missing');}
+  const added=fields.contacts.find(c=>!sameContact(d.contacts,c)),contact=added||fields.contacts[0]||{method:'phone',value:''};
+  return {id,steps:[],person:added||fields.name!==d.name?{name:fields.name,...contact}:null};
+}
 async function activeMember(env,id){
   if(id===null||id===undefined||id===''){return null;}
-  const row=await sql(env.DB,'SELECT id FROM member WHERE id=? AND active=1',Number(id)).first();
+  const row=await sql(env.DB,'SELECT id FROM member WHERE id=? AND active=1 AND id NOT IN (SELECT member FROM agent)',Number(id)).first();
   if(!row){fail(400,'member');}
   return row.id;
 }
@@ -90,9 +100,9 @@ export async function convert(env,who,body){
   if(before){return before;}
   const d=await openSealed(env,'order:'+reference,row.details),contacts=senderContacts(d);
   const fields={name:d.name,company:'',contacts,address:'',notes:'',language:d.language},match=await recognise(env,contacts);
-  const customer=match===null?await newCustomer(env,fields):await joinCustomer(env,match,fields);
+  const customer=match===null?await newCustomer(env,fields):await knownCustomer(env,who,match,fields);
   try{
-    const number=await insertDeal(env,who,{customer:customer.id,steps:customer.steps,inquiry:reference,source:'web',assignee:who.id,due:today(),
+    const number=await insertDeal(env,who,{customer:customer.id,steps:customer.steps,inquiry:reference,source:'web',assignee:responsible(who),due:today(),
       // A quick enquiry is one message. Its first line names the job until someone gives it a title.
       details:{title:d.project??d.notes.split('\n')[0].slice(0,40),location:d.location??'',delivery:d.delivery??'',notes:d.notes,rows:d.rows.map(r=>({...r,name:''})),person:customer.person||null}});
     return json({ok:true,number,returning:match!==null,attachment:Boolean(d.attachment)},201);
@@ -105,15 +115,17 @@ export async function convert(env,who,body){
 export async function createDeal(env,who,body){
   const key=requestKey(body.requestId);
   if(!sources.has(body.source)){fail(400,'invalid_fields');}
-  const details=dealFields(body.details),due=day(body.due??''),assignee=await activeMember(env,body.assignee===undefined?who.id:body.assignee);
+  const details=dealFields(body.details),due=day(body.due??''),assignee=await activeMember(env,body.assignee===undefined?responsible(who):body.assignee);
   const fields=body.customer&&!body.newCustomer?null:customerFields(body.newCustomer);
+  // Only one person with one contact fits on a job. Refusing the rest is better than losing it.
+  if(who.level&&body.customer&&fields&&(fields.contacts.length>1||fields.company||fields.address||fields.notes)){fail(400,'one_contact');}
   const existing=()=>sql(env.DB,'SELECT number FROM deal WHERE request_key=?',key).first();
   const before=await existing();
   if(before){return json({ok:true,number:before.number,repeated:true});}
   let customer;
   if(body.customer){
     const id=whole(body.customer);
-    if(fields){customer=await joinCustomer(env,id,fields);}
+    if(fields){customer=await knownCustomer(env,who,id,fields);}
     else if((await openCustomer(env,id)).erased){fail(404,'missing');}
     else{customer={id,steps:[]};}
   }else{
@@ -204,7 +216,9 @@ export async function dealView(env,body){
   const [project,person,events,quotes,payments]=await env.DB.batch([
     dealQuery(env,number),
     sql(env.DB,'SELECT id,details,created,updated,version,erased FROM customer WHERE id=(SELECT customer FROM deal WHERE number=?)',number),
-    sql(env.DB,'SELECT event.id,at,kind,body,member.name AS by FROM event LEFT JOIN member ON member.id=event.member WHERE deal='+job+' ORDER BY event.id DESC LIMIT 100',number),
+    sql(env.DB,'SELECT event.id,at,kind,body,member.name AS by FROM event LEFT JOIN member ON member.id=event.member WHERE deal='+job+
+      // Edits by assistants hold the earlier text, so later notes must not push them out of reach.
+      ' AND (event.id IN (SELECT id FROM event WHERE deal='+job+" ORDER BY id DESC LIMIT 100) OR (kind='edit' AND event.member IN (SELECT member FROM agent))) ORDER BY event.id DESC",number,number),
     sql(env.DB,'SELECT id,number,revision,state,currency,total,valid_until,updated,sent,decided,version FROM quote WHERE deal='+job+' ORDER BY revision DESC',number),
     sql(env.DB,'SELECT payment.id,kind,amount,currency,paid_on,details,payment.created,voided,member.name AS by FROM payment LEFT JOIN member ON member.id=payment.member WHERE deal='+job+' ORDER BY paid_on DESC,payment.id DESC',number)
   ]);
@@ -221,9 +235,13 @@ export async function dealView(env,body){
 }
 export async function saveDeal(env,who,body){
   const row=stillKnown(await findDeal(env,body.number)),details=dealFields(body.details),version=whole(body.version);
-  const same=['EXISTS(SELECT 1 FROM deal WHERE id=? AND version=?)',row.id,version];
-  const saved=(await env.DB.batch([...await dealIndex(env,row.id,details,same),await addEvent(env,row.id,who,'edit',{what:'details'},same),
-    sql(env.DB,'UPDATE deal SET details=?,updated=?,version=version+1 WHERE id=? AND version=? RETURNING version',
+  // What the customer agreed to is changed by people. Before that, an edit by an assistant keeps the earlier text.
+  const open=who.level?" AND NOT EXISTS(SELECT 1 FROM quote WHERE deal=deal.id AND state='accepted')":'';
+  if(who.level&&await sql(env.DB,"SELECT 1 FROM quote WHERE deal=? AND state='accepted'",row.id).first()){fail(409,'agreed_job');}
+  const {person:_person,...before}=who.level?await openSealed(env,label(row.id),row.details):{};
+  const same=['EXISTS(SELECT 1 FROM deal WHERE id=? AND version=?'+open+')',row.id,version];
+  const saved=(await env.DB.batch([...await dealIndex(env,row.id,details,same),await addEvent(env,row.id,who,'edit',who.level?{what:'details',before}:{what:'details'},same),
+    sql(env.DB,'UPDATE deal SET details=?,updated=?,version=version+1 WHERE id=? AND version=?'+open+' RETURNING version',
       await seal(env,label(row.id),details),now(),row.id,version)])).at(-1).results[0];
   if(saved){return json({ok:true,version:saved.version});}
   // The first answer may have been lost on the way. The same content again is not a conflict.
@@ -260,6 +278,7 @@ export async function moveDeal(env,who,body){
   const row=await findDeal(env,body.number),to=String(body.stage||''),typed=text(body.reason??'',300,to==='lost',true),reason=row.details==='-'?'':typed;
   if(!stages.has(to)){fail(400,'invalid_status');}
   if(to===row.stage){return json({ok:true});}
+  if(body.from&&body.from!==row.stage){fail(409,'stale');}
   // The agreed quotation decides which half of the process a job is in.
   const agreed=working.has(to),ends=to==='done'||to==='lost';
   const ready=["EXISTS(SELECT 1 FROM deal WHERE id=? AND stage=? AND EXISTS(SELECT 1 FROM quote WHERE deal=deal.id AND state='accepted')=?)",row.id,row.stage,Number(agreed)];
@@ -278,6 +297,7 @@ export async function deleteDeal(env,who,body){
   const unused=["EXISTS(SELECT 1 FROM deal WHERE id=? AND NOT EXISTS(SELECT 1 FROM payment WHERE deal=deal.id) AND NOT EXISTS(SELECT 1 FROM quote WHERE deal=deal.id AND state='accepted'))",row.id];
   const gone=(await env.DB.batch([
     sql(env.DB,'DELETE FROM event WHERE deal=? AND '+unused[0],row.id,row.id),
+    sql(env.DB,'DELETE FROM proposal WHERE deal=? AND '+unused[0],row.id,row.id),
     sql(env.DB,"DELETE FROM needle WHERE kind='deal' AND target=? AND "+unused[0],row.id,row.id),
     sql(env.DB,"INSERT INTO audit(at,member,action,target) SELECT ?,?,'deal_deleted',? WHERE "+unused[0],now(),who.id,row.number,row.id),
     sql(env.DB,'DELETE FROM quote WHERE deal=? AND '+unused[0],row.id,row.id),

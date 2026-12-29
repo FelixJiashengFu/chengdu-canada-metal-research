@@ -95,7 +95,8 @@ export async function rotate(env,who,body) {
 }
 
 export async function members(env,who){
-  const scope=who.attendanceOnly?' WHERE m.id=?':who.role==='owner'?'':' WHERE a.attendance_only=0';
+  // Assistants are managed on their own page.
+  const people='m.id NOT IN (SELECT member FROM agent)',scope=who.attendanceOnly?' WHERE m.id=?':' WHERE '+people+(who.role==='owner'?'':' AND a.attendance_only=0');
   const rows=await sql(env.DB,
     'SELECT m.id,m.name,m.role,a.active,m.created,m.seen,m.login_digest IS NOT NULL AS joined,a.attendance_only,'+
     '(SELECT COUNT(*) FROM passkey WHERE member=m.id) AS passkeys FROM member m JOIN attendance_access a ON a.id=m.id'+
@@ -117,13 +118,13 @@ export async function invite(env,who,body){
       ]);
       id=saved.results[0].id;
     }else{
-      const saved=await sql(env.DB,"INSERT INTO member(name,role,created) SELECT ?,'staff',? WHERE (SELECT COUNT(*) FROM member WHERE active=1)<20 RETURNING id",name,now()).first();
+      const saved=await sql(env.DB,"INSERT INTO member(name,role,created) SELECT ?,'staff',? WHERE (SELECT COUNT(*) FROM member WHERE active=1 AND id NOT IN (SELECT member FROM agent))<20 RETURNING id",name,now()).first();
       if(!saved){fail(409,'too_many_members');}
       id=saved.id;
     }
   }else{
     id=whole(id);
-    const member=await sql(env.DB,'SELECT attendance_only FROM attendance_access WHERE id=? AND active=1',id).first();
+    const member=await sql(env.DB,'SELECT attendance_only FROM attendance_access WHERE id=? AND active=1 AND id NOT IN (SELECT member FROM agent)',id).first();
     if(id===1||!member){fail(404,'missing');}
     attendanceOnly=Boolean(member.attendance_only);
   }
@@ -140,7 +141,7 @@ export async function invite(env,who,body){
 export async function changeMember(env,who,body){
   ownerOnly(who);
   const id=whole(body.id),name=text(body.name,30,true);
-  const member=await sql(env.DB,'SELECT attendance_only FROM attendance_access WHERE id=?',id).first();
+  const member=await sql(env.DB,'SELECT attendance_only FROM attendance_access WHERE id=? AND id NOT IN (SELECT member FROM agent)',id).first();
   if(!member){fail(404,'missing');}
   if(body.active===false){
     if(id===1){fail(409,'owner_required');}
@@ -159,7 +160,7 @@ export async function changeMember(env,who,body){
     ]);
     return json({ok:true,attendanceOnly:true});
   }
-  const saved=await sql(env.DB,'UPDATE member SET name=?,active=CASE WHEN ? THEN 1 ELSE active END WHERE id=? AND (active=1 OR ?=0 OR (SELECT COUNT(*) FROM member WHERE active=1)<20) RETURNING id',
+  const saved=await sql(env.DB,'UPDATE member SET name=?,active=CASE WHEN ? THEN 1 ELSE active END WHERE id=? AND (active=1 OR ?=0 OR (SELECT COUNT(*) FROM member WHERE active=1 AND id NOT IN (SELECT member FROM agent))<20) RETURNING id',
     name,Number(body.active===true),id,Number(body.active===true)).first();
   if(!saved){fail(409,'too_many_members');}
   await audit(env,who,'member_changed',id).run();

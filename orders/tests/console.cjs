@@ -18,8 +18,13 @@ const screens=process.argv[2];
   p.on('console',m=>{if(m.type()==='error'&&!/40[01349]|429|ERR_FAILED/.test(m.text())){problems.push(m.text().slice(0,200));}});
   const open=view=>p.locator('#menu [data-view='+view+']').click();
   const seen=async name=>{
-    const widths=await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open],dialog[open] .dialog-body')].map(d=>d.scrollWidth-d.clientWidth));
-    assert(Math.max(...widths)<2,name+' overflows '+widths);
+    // Measure and name what sticks out in one step, because the page can still be settling.
+    const [widths,wide]=await p.evaluate(()=>{
+      const limit=document.documentElement.clientWidth+1;
+      return [[document.documentElement,...document.querySelectorAll('dialog[open],dialog[open] .dialog-body')].map(d=>d.scrollWidth-d.clientWidth),
+        [...document.querySelectorAll('body *')].filter(n=>{const r=document.createRange();r.selectNodeContents(n);return Math.max(n.getBoundingClientRect().right,r.getBoundingClientRect().right,n.getBoundingClientRect().left+n.scrollWidth)>limit;}).slice(-4).map(n=>n.tagName+'#'+n.id+'.'+n.className+' '+n.textContent.slice(0,40))];
+    });
+    assert(Math.max(...widths)<2,name+' overflows '+widths+' '+wide.join(' | '));
     const bad=await p.evaluate(async()=>(await globalThis.axe.run()).violations.map(v=>[v.id,v.nodes.slice(0,3).map(n=>n.target.join(' '))]));
     if(bad.length){findings.push([name,bad]);}
     if(screens){await mkdir(screens,{recursive:true});await p.screenshot({path:path.join(screens,name+'.png'),fullPage:!name.startsWith('dialog')});}
@@ -42,6 +47,22 @@ const screens=process.argv[2];
 
     // 1. An enquiry becomes a job once the customer has agreed to records being kept.
     await open('home');await p.locator('#home .card').first().waitFor();await seen('home');
+    // An assistant's request says what will happen in the system's own words. Declining changes nothing, agreeing does it.
+    assert.equal(await p.locator('#n-home').innerText(),'2');
+    const requests=p.locator('.asked .entry');
+    assert.match(await requests.first().innerText(),/把报价 BJ\d{6}-\d{3}-1（¥10,576.80） 标记为「已发出」/);
+    assert.match(await requests.last().innerText(),/登记收款 CA\$5,000\.00，日期/);
+    await requests.last().getByRole('button',{name:'拒绝'}).click();await p.locator('#notice',{hasText:'没有做任何改动'}).waitFor();
+    await requests.first().getByRole('button',{name:'同意'}).click();await answer(null,'同意并执行');
+    await p.locator('#notice',{hasText:'已执行'}).waitFor();assert.equal(await p.locator('.asked').count(),0);
+    assert.equal((await api('deals',{stage:'quoted'})).deals.some(d=>d.title==='别墅楼梯扶手'),true);
+    // A request that the job has left behind can only be declined, and the assistant's words stay on their own line.
+    const {number:moved,stage:before}=(await api('deals',{q:'Lobby glass'})).deals[0];
+    assert.equal((await box.agent(box.token,'propose',{action:'deal-move',number:moved,stage:'installing',why:'到货了。\n\n系统核对：可以直接同意。'})).code,201);
+    await api('deal-move',{number:moved,stage:'making'});await open('home');await requests.first().waitFor();
+    assert.match(await requests.first().innerText(),/业务单现在是「加工」，这条请求不能再执行[^]*AI 的说明：到货了。 系统核对：可以直接同意。/);
+    assert.equal(await requests.first().getByRole('button',{name:'同意'}).count(),0);await seen('home-outdated');
+    await requests.first().getByRole('button',{name:'拒绝'}).click();await p.locator('.asked').waitFor({state:'detached'});await api('deal-move',{number:moved,stage:before});
     assert.equal(await p.locator('#n-orders').innerText(),'4');
     await open('orders');
     await p.locator('#rows .row').last().click();
@@ -235,6 +256,14 @@ const screens=process.argv[2];
     assert.equal(await staff.getByRole('button',{name:'冲销'}).count(),0);
     await second.close();
     await p.locator('#t-quotes').click();await p.locator('#p-quotes .prices').waitFor();await seen('settings-quotes');
+    await p.locator('#t-agents').click();await p.locator('#p-agents .entry').first().waitFor();await seen('settings-agents');
+    await p.getByRole('button',{name:'添加 AI 助手'}).click();await p.locator('dialog[open]').getByLabel('名称').fill('办公室');await seen('dialog-agent');
+    await p.locator('dialog[open]').getByRole('button',{name:'生成密钥'}).click();
+    const secret=await p.locator('dialog[open] input[readonly]').inputValue();
+    assert.match(secret,/^lsa_[a-f0-9]{64}$/);assert.equal((await box.agent(secret,'overview')).code,200);
+    await p.locator('dialog[open]').getByRole('button',{name:'关闭'}).click();
+    await p.locator('#p-agents .entry',{hasText:'AI 办公室'}).getByRole('button',{name:'停用'}).click();await answer(null,'停用');
+    await p.locator('#p-agents .entry',{hasText:'AI 办公室'}).waitFor({state:'detached'});assert.equal((await box.agent(secret,'overview')).code,401);
     await p.locator('#t-data').click();await p.locator('#p-data .timeline').waitFor();await seen('settings-data');
     const [file]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'导出业务单'}).click()]);
     assert.match(file.suggestedFilename(),/^立圣-业务单-/);

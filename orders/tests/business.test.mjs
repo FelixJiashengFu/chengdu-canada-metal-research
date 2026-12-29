@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
-import {setup,ticket,ownerCode,applicationKey,example,statements} from './harness.mjs';
+import {setup,ticket,ownerCode,channel,example,statements} from './harness.mjs';
 import {authenticator} from './authenticator.mjs';
 import {morningReminder} from '../src/notify.mjs';
 import {addPayment,moveQuote,voidPayment} from '../src/quotes.mjs';
@@ -48,12 +48,13 @@ async function agreed(api,number,details=offer(),currency='CNY'){
   return q;
 }
 
-await test('The upgrade keeps the login, open sessions, enquiries and WeChat binding, and matches a new install',async t=>{
+await test('The upgrade keeps the login, open sessions and enquiries, drops the relay key, and matches a new install',async t=>{
   const cookie=randomBytes(32).toString('hex'),stamp=Math.floor(Date.now()/1000);
   const box=await setup(undefined,{before:async db=>{
     await db.prepare('INSERT INTO owner(id,login_digest,created) VALUES(1,?,?)').bind(sha(ownerCode),stamp-5000).run();
     await db.prepare('INSERT INTO sessions(digest,expires) VALUES(?,?)').bind(sha(cookie),stamp+5000).run();
     await db.prepare("INSERT INTO rfq(reference,request_key,fingerprint,received,details,items,consent_version) VALUES('LS-261229-AAAAAAAAAA','k','f',?,'x',1,'rfq-1')").bind(stamp).run();
+    await db.prepare("UPDATE rfq SET notification='uncertain',signal='unconfirmed'").run();
     await db.prepare('UPDATE wechat SET active_key=?,confirmed=? WHERE id=1').bind('sealed',stamp).run();
   }});
   t.after(()=>box.mf.dispose());
@@ -63,7 +64,10 @@ await test('The upgrade keeps the login, open sessions, enquiries and WeChat bin
   equal(live.status,200);
   const state=await live.json();
   deepEqual(state.me,{id:1,name:'负责人',role:'owner'});
-  equal(state.total,1);equal(state.confirmed,stamp);
+  equal(state.total,1);equal(state.confirmed,null);
+  // States that only the relay used are settled.
+  equal((await db.prepare("SELECT notification FROM rfq").first()).notification,'confirmed');
+  equal((await db.prepare('SELECT active_key FROM wechat').first()).active_key,null);
   equal((await api('login',{code:ownerCode})).code,200);
   equal((await api('activate',{ticket,code:randomBytes(20).toString('hex')})).code,409);
   const fresh=await setup();t.after(()=>fresh.mf.dispose());
@@ -380,7 +384,7 @@ await test('Colleagues work on jobs. Only the owner manages people, money correc
   equal(view.payments[0].by,'小陈');
   const blocked={'invite':{name:'x'},'member-save':{id:1,name:'x'},'settings-save':{settings:{}},'audit':{},'export':{table:'deals'},
     'payment-void':{id:view.payments[0].id,reason:'x'},'quote-move':{id:view.quotes[0].id,version:3,state:'void',reason:'x'},
-    'deal-delete':{number,confirm:true},'customer-erase':{id:1,confirm:true},'inquiry-delete':{reference:'LS-261229-AAAAAAAAAA',confirm:true},'mail-switch':{on:false},'mail-test':{},'pair':{key:applicationKey},'unbind':{},'test':{confirm:true},'confirm':{code:'1'}};
+    'deal-delete':{number,confirm:true},'customer-erase':{id:1,confirm:true},'inquiry-delete':{reference:'LS-261229-AAAAAAAAAA',confirm:true},'mail-switch':{on:false},'mail-test':{},'pair':channel,'unbind':{},'test':{confirm:true},'confirm':{code:'1'}};
   for(const [action,body] of Object.entries(blocked)){
     const reply=await as('chen',()=>api(action,body));
     deepEqual([reply.code,reply.error],[403,'owner_only'],action);
@@ -486,16 +490,26 @@ await test('Settings and the optional morning reminder',async t=>{
   equal((await api('settings-save',{settings:{...chosen,rate:'101'}})).code,400);
   equal((await api('settings-save',{settings:chosen})).code,200);
   deepEqual((await api('settings')).settings.prices,{D3:'12800'});
-  await api('pair',{key:applicationKey});
-  await api('confirm',{code:settings.messages.at(-1).title.match(/\d{6}/)[0]});
+  await api('pair',channel);
+  await api('confirm',{code:settings.messages.at(-1).code});
   const env=await mf.getBindings(),before=settings.messages.length;
   const nine=Math.floor(Date.parse(day()+'T09:10:00+08:00')/1000);
   const original=globalThis.fetch,posts=[];
-  globalThis.fetch=async(url,init)=>{posts.push(Object.fromEntries(init.body));return Response.json({code:0,data:{}});};
+  globalThis.fetch=async(url,init)=>{
+    if(!String(url).includes('template/send')){return Response.json({access_token:'t',expires_in:7200});}
+    posts.push(JSON.parse(init.body));return Response.json({errcode:0});
+  };
   try{
     await morningReminder(env,nine-7200);equal(posts.length,0);
+    // WeChat does not answer at first: the next run within the hour sends it.
+    const answers=globalThis.fetch;globalThis.fetch=async()=>{throw new Error('offline');};
+    await morningReminder(env,nine-300);globalThis.fetch=answers;
     await morningReminder(env,nine);await morningReminder(env,nine+300);
-    equal(posts.length,1);match(posts[0].title,/待跟进 · 1项/);assert(!JSON.stringify(posts).includes('王经理'));
+    // An hour without any answer: three tries, not twelve.
+    let tries=0;globalThis.fetch=async()=>{tries++;throw new Error('offline');};
+    for(let i=0;i<10;i++){await morningReminder(env,nine+7*86_400+i*300);}
+    globalThis.fetch=answers;equal(tries,3);
+    equal(posts.length,1);match(posts[0].data.what.value,/待跟进 1 项/);match(posts[0].url,/#due$/);assert(!JSON.stringify(posts).includes('王经理'));
     await api('settings-save',{settings:{...chosen,reminder:false}});
     await morningReminder(env,nine+86_400);equal(posts.length,1);
   }finally{globalThis.fetch=original;}

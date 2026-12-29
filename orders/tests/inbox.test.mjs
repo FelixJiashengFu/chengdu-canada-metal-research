@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setup,ticket,ownerCode,applicationKey,example} from './harness.mjs';
+import {setup,ticket,ownerCode,channel,example} from './harness.mjs';
 
 await test('Full intake, activation, proof of receipt, deduplication, private retrieval and notifications',async t=>{
   const {mf,api,settings,db,maintain}=await setup();
@@ -25,33 +25,30 @@ await test('Full intake, activation, proof of receipt, deduplication, private re
   assert(!JSON.stringify(row).includes('example.org'));
   assert.equal((await api('detail',{reference:a.reference},false)).code,401);
   assert.equal((await api('detail',{reference:a.reference})).order.details.contact,first.contact);
-  assert.equal((await api('pair',{key:applicationKey})).code,200);
-  const code=settings.messages.at(-1).title.match(/\d{6}/)[0];
+  assert.equal((await api('pair',channel)).code,200);
+  const code=settings.messages.at(-1).code;
   assert.equal((await api('confirm',{code:'000000'})).code,400);
   assert.equal((await api('confirm',{code})).code,200);
   assert.equal((await api('confirm',{code})).code,400);
   assert.equal(settings.messages.length,2);
-  assert(!JSON.stringify(await db.prepare('SELECT * FROM wechat').first()).includes(applicationKey));
+  assert(!JSON.stringify(await db.prepare('SELECT * FROM wechat').first()).includes(channel.secret));
   const second={...example(),project:'second',name:'Jane Smith'};
   const res=await Promise.all([api('inquiries',second),api('inquiries',second)]);
   assert.equal(res[0].reference,res[1].reference);
   assert.equal(settings.messages.length,3);
   const msg=settings.messages.at(-1);
-  assert.equal(msg.channel,'9');assert.equal(msg.noip,'1');
-  assert(msg.title.includes(res[0].reference));
+  assert.deepEqual([msg.to,msg.template,msg.code,msg.key],['openid-owner','template-1',res[0].reference,res[0].reference]);
+  assert(msg.url.endsWith('/admin/#ref='+res[0].reference));
   assert(!/example.org|Jane Smith|Toronto|XR3/.test(JSON.stringify(msg)));
   assert.equal((await api('status')).fresh,2);
   assert.equal((await api('list',{state:'new'})).orders.length,2);
   assert.equal((await api('update',{reference:a.reference,state:'quoted'})).state,'quoted');
   assert.equal((await api('status')).fresh,1);
-  await db.prepare('UPDATE rfq SET next_try=0').run();
-  await maintain();
   assert.equal((await api('detail',{reference:a.reference})).order.notification,'confirmed');
   settings.mode='quota';
   const third=await api('inquiries',{...example(),name:'Test 3'});
   assert.equal(third.code,201);
   assert.equal((await api('detail',{reference:third.reference})).order.notification,'deferred');
-  assert.equal((await api('retry',{reference:third.reference})).code,429);
   assert.equal((await api('unbind')).code,200);
   assert.equal((await api('status')).confirmed,null);
   await db.prepare('UPDATE rfq SET received=1').run();await maintain();

@@ -1,22 +1,15 @@
 import {$,all,ask,button,call,channelNames,clearSearch,contactLink,explain,forget,guard,hooks,leave,make,messages,nextPage,notice,on,pagedList,passkeysWork,run,saveCSV,stamp,supportDialog,tell} from './kit.js';
 
 const states={new:'待跟进',following:'跟进中',quoted:'已报价',closed:'已结束'};
-const notes={waiting:'待通知',sending:'正在推送',queued:'服务已接受',confirmed:'微信接口已受理',
-  uncertain:'回执待核实',deferred:'稍后重试',failed:'推送失败'};
+/** Enquiries from before the binding were sent by email only. */
+const noticeText=order=>order.notification==='confirmed'&&!order.sent_at?order.mail==='sent'?'绑定前收到，看邮件':'绑定前收到，没有发提醒':notes[order.notification];
+const notes={waiting:'等待提醒',sending:'正在提醒',confirmed:'已提醒',deferred:'稍后重试',failed:'提醒没有发出'};
 const suffixes={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'};
 const mailNotes={off:'没有发送邮件',waiting:'邮件等待发送',sending:'邮件正在发送',sent:'已发到公司邮箱',failed:'邮件没有发出'};
-const checkNotes={
-  requested:'测试已登记，请稍后刷新状态。',sending:'正在发送测试，请稍后刷新状态。',
-  queued:'Server酱 已接受测试，请查看微信「方糖 Connect」。后台每 5 分钟查询一次回执。',
-  confirmed:'微信接口已受理。请向付经理确认是否看到「立圣收单台 · 系统测试」。',
-  failed:'测试未成功，请检查服务号关注状态和推送额度。本次不会自动重发。',
-  uncertain:'未取得明确回执，请直接查看「方糖 Connect」。本次不会自动重发。',
-  cancelled:'接收设置已变更或请求已过期，测试已取消。'
-};
 const randomCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const shownCode=()=>randomCode().match(/.{5}/g).join('-');
 const drawn=['home','deals','deal','quote','customers','customer','report','attendance'];
-let current,readyKey='',selectedRef='',ticket='',statusVersion=0,info,wanted='',turn=0;
+let current,changing=false,selectedRef='',ticket='',statusVersion=0,info,wanted='',turn=0;
 const returnTo=new Map();
 function remember(){
   const panel=document.querySelector('main>section:not([hidden])');
@@ -51,19 +44,19 @@ function show(view){
 }
 function clearPrivate(){
   statusVersion++;turn++;forget();nextPage();returnTo.clear();
-  current=null;info=null;readyKey='';selectedRef='';guard.dirty=false;guard.sheet=false;guard.copy=null;
+  current=null;info=null;changing=false;selectedRef='';guard.dirty=false;guard.sheet=false;guard.copy=null;
   $('filter').value='';$('notice').hidden=true;
   for(const d of all('dialog[open]')){d.close();}
-  for(const id of ['rows','body','paper',...drawn,'p-access','p-quotes','p-data']){$(id).replaceChildren();}
-  $('pair-error').hidden=true;$('fallback').open=false;
-  for(const id of ['manual','first-code','new-code','pair-code','login-code','ref']){$(id).value='';}
+  for(const id of ['rows','body','paper',...drawn,'p-access','p-quotes','p-agents','p-data']){$(id).replaceChildren();}
+  $('pair-error').hidden=true;
+  for(const id of ['wx-appid','wx-secret','group-address','first-code','new-code','pair-code','login-code','ref']){$(id).value='';}
   show('login');
 }
 hooks.signedOut=clearPrivate;
 hooks.failed=(error,node)=>{
   if(error.message==='already_set'&&ticket){ticket='';show('login');}
-  if($('settings').hidden||!(node?.id==='send'||node?.form?.id==='confirm-form')){return false;}
-  $('pair-error').hidden=false;$('pair-error').textContent=messages[error.message]||'操作未确认，请检查网络并重新加载。';
+  if($('settings').hidden||!node?.closest('#connect-ui')){return false;}
+  $('pair-error').hidden=false;$('pair-error').textContent=explain(error);
   $('pair-error').scrollIntoView({block:'nearest'});
   return true;
 };
@@ -87,10 +80,6 @@ all('dialog').forEach(d=>{
     if(d.contains($('notice'))){$('notice').hidden=true;}
   });
 });
-function lockSend(){
-  const locked=!readyKey&&!$('manual').value.trim();
-  $('send').disabled=locked;$('send').dataset.locked=locked?'1':'0';
-}
 async function status(){
   const request=++statusVersion,result=await call('status');
   if(request!==statusVersion){return;}
@@ -103,37 +92,33 @@ async function status(){
   }
   for(const key of ['total','fresh','attention']){$(key).textContent=info[key];}
   $('n-orders').textContent=info.fresh;$('n-orders').hidden=!info.fresh;
+  $('n-home').textContent=info.proposals;$('n-home').hidden=!info.proposals;
   const owner=info.me.role==='owner';
-  for(const id of ['t-quotes','t-data']){$(id).hidden=!owner;}
+  for(const id of ['t-quotes','t-agents','t-data']){$(id).hidden=!owner;}
   $('wechat-staff').hidden=owner;
   const {mail}=info;
   $('mail-state').textContent=mail?mail.on?'已启用。新询价的完整内容会发到 '+mail.to+'。':'已停用。新询价只保存在系统里。':'还没有接通。';
   $('mail-state').classList.toggle('ok',Boolean(mail?.on));
   $('mail-actions').hidden=!owner||!mail;$('mail-switch').textContent=mail?.on?'停用邮件通知':'启用邮件通知';
-  const text=info.pause?'渠道限额，暂停推送至 '+stamp(info.pause):info.confirmed?
-    '微信提醒已绑定 · '+stamp(info.confirmed):'微信尚未绑定，点击设置自动通知';
-  for(const id of ['channel','channel-state']){
-    $(id).textContent=text;$(id).classList.toggle('ok',!!info.confirmed&&!info.pause);
-  }
-  $('connect-ui').hidden=!owner||(!!info.confirmed&&!readyKey&&!info.pending);
-  $('connected').hidden=!owner||!info.confirmed||!!readyKey||!!info.pending;
-  $('send-test').hidden=!!info.testState||!!info.pause;
-  $('check-status').hidden=!info.testState;
-  $('check-note').textContent=checkNotes[info.testState]||(info.pause?'当前处于推送限额期，请稍后再试。':
-    '发送一条标有“系统测试”的微信提醒。占用一次推送额度，不生成询价单。同一绑定每 7 天可测试一次。');
+  const text=info.confirmed?(info.way==='group'?'已绑定企业微信群':'已绑定个人微信')+' · '+stamp(info.confirmed):'还没有绑定微信。新询价目前只发邮件。';
+  $('channel').textContent=info.confirmed?'微信提醒已开启':'微信提醒还没有绑定，点这里设置';
+  $('channel-state').textContent=info.pending?'验证码已发出，输入后才会生效。':text;
+  for(const id of ['channel','channel-state']){$(id).classList.toggle('ok',Boolean(info.confirmed)&&!info.pending);}
+  showBinding();
   $('confirm-form').hidden=!info.pending;
-  lockSend();
-  $('channel-state').textContent=readyKey?'已收到应用授权，还需验证微信。':info.pending?'已请求验证码，输入后才能启用提醒。':
-    info.confirmed?text:'还差两步。先完成 Server酱 授权，再回到本页验证微信。';
-  $('ready').textContent=readyKey?'点击下方按钮，向刚才扫码的微信发送一次验证码。':
-    info.pending?'请在微信的「方糖 Connect」中查看绑定码，并在本页确认。':'从授权页返回后，点击发送微信验证码。验证码只填在本页面。';
+}
+/** The form for a new binding, or what can be done with the present one. */
+function showBinding(){
+  const owner=info.me.role==='owner',bound=Boolean(info.confirmed),editing=!bound||changing||Boolean(info.pending);
+  $('connect-ui').hidden=!owner||!editing;$('connected').hidden=!owner||editing;
+  $('keep').hidden=!bound||Boolean(info.pending);
 }
 function rowButton(order){
   const row=make('button',undefined,'row');
   row.type='button';
   row.append(make('strong',order.reference),make('time',stamp(order.received)),
     make('span',order.quick?'留言':order.items+' 项'),make('span',order.state==='new'?'待跟进':states[order.state]),
-    order.mail==='failed'?make('span','邮件没有发出','pending'):make('span',notes[order.notification],['queued','confirmed'].includes(order.notification)?'log':'pending'),
+    order.mail==='failed'?make('span','邮件没有发出','pending'):!info.confirmed?make('span',order.mail==='sent'?'已发邮件':'','log'):make('span',noticeText(order),order.notification==='confirmed'?'log':'pending'),
     make('span','→'));
   row.onclick=run(()=>detail(order.reference),row);
   return row;
@@ -161,23 +146,25 @@ async function inbox(_,saved){
 }
 async function settings(tab){
   const n=turn;
-  const owner=info.me.role==='owner',names=owner?['access','wechat','quotes','data']:info.me.attendanceOnly?['access']:['access','wechat'];
+  const owner=info.me.role==='owner',names=owner?['access','wechat','quotes','agents','data']:info.me.attendanceOnly?['access']:['access','wechat'];
   const chosen=names.includes(tab)?tab:'access';
-  for(const name of ['access','wechat','quotes','data']){
+  for(const name of ['access','wechat','quotes','agents','data']){
     $('p-'+name).hidden=name!==chosen;
     $('t-'+name).setAttribute('aria-selected',String(name===chosen));$('t-'+name).tabIndex=name===chosen?0:-1;
   }
-  if(chosen!=='wechat'){
-    const {accessTab,dataTab,quotesTab}=await import('./access.js');
+  if(chosen==='wechat'){changing=false;showBinding();}
+  else{
+    const {accessTab,agentsTab,dataTab,quotesTab}=await import('./access.js');
     if(n!==turn){return;}
     if(chosen==='access'){await accessTab($('p-access'),info.me);}
     if(chosen==='quotes'){await quotesTab($('p-quotes'));}
+    if(chosen==='agents'){await agentsTab($('p-agents'));}
     if(chosen==='data'){await dataTab($('p-data'));}
   }
   if(n!==turn){return;}
   show('settings');
   $('t-'+chosen).scrollIntoView({block:'nearest',inline:'nearest'});
-  if(chosen==='wechat'){if(readyKey){$('send').focus();}else if(info.pending){$('pair-code').focus();}}
+  if(chosen==='wechat'&&info.pending){$('pair-code').focus();}
 }
 // Login, settings and the inbox don't need the job or quotation editors.
 const business=draw=>async (param,saved)=>{
@@ -237,7 +224,7 @@ async function open(saved){
     if(!info||known==='settings'||info.me.attendanceOnly){await counters;}
     if(n!==turn){return;}
     if(info.me.attendanceOnly&&known!=='attendance'&&known!=='settings'){
-      known='attendance';argument='';selectedRef='';readyKey='';
+      known='attendance';argument='';selectedRef='';
       history.replaceState({at:place},'','#/attendance');
     }
     await Promise.all([pages[known](argument,saved),counters]);
@@ -320,7 +307,7 @@ async function detail(ref){
     name.append(make('strong',(i+1)+'. '+productName(item)),make('p',item.spec||'规格待沟通'));
     line.append(name,make('span',(item.quantity||'待定')+' '+unitName(item.unit)));body.append(line);
   });
-  body.append(make('h2','通知'),make('p','微信　'+notes[order.notification]+'　'+(messages[order.signal]||'')));
+  body.append(make('h2','通知'),make('p','微信　'+(info.confirmed||order.notification==='confirmed'?noticeText(order)+(order.signal?'　'+(messages[order.signal]||''):''):'还没有绑定')));
   if(info.mail){
     body.append(make('p','邮件　'+mailNotes[order.mail]+(order.mail==='sent'?'　'+stamp(order.mail_at):'')+
       (order.mail==='failed'?'　自动重试已经结束，请排除原因后点「发送邮件」。':order.mail_note?'　系统会自动重试。':'')));
@@ -332,10 +319,9 @@ async function detail(ref){
       }));
     }
   }
-  if(['failed','deferred','uncertain','waiting'].includes(order.notification)&&info.confirmed){
+  if(['failed','deferred','waiting'].includes(order.notification)&&info.confirmed){
     const retry=make('button','重新通知','outline');retry.type='button';
     retry.onclick=run(async()=>{
-      if(!confirm('确认再次推送该单号？若先前回执不明，可能收到重复提醒。')){return;}
       await call('retry',{reference:ref});await detail(ref);await status();await loadRows();
     },retry);
     body.append(retry);
@@ -430,45 +416,31 @@ on('do-rotate',async()=>{
   $('rotate').close();await open();notice('新登录码已生效。');
 });
 
-// Use the official scoped AppKey flow. The key is returned in the fragment, never in the request URL.
-$('connect').href='https://sct.ftqq.com/appkey/create/forward';
-$('connect').onclick=e=>{
-  e.preventDefault();
-  const state=randomCode();
-  try{sessionStorage.setItem('ls.pair',JSON.stringify({state,expires:Date.now()+15*60_000}));}
-  catch{notice('浏览器禁止会话存储，请手动创建专用 AppKey。');return;}
-  const target=location.origin+'/admin/#state='+state+'&appkey={key}';
-  const params=new URLSearchParams({name:'立圣金属询价通知',url:target});
-  location.assign('https://sct.ftqq.com/appkey/create/forward?'+params);
-};
-$('manual').oninput=()=>{
-  readyKey='';lockSend();$('pair-error').hidden=true;
-  $('ready').textContent=$('send').disabled?'请先生成或粘贴专用 AppKey。':'点击下方按钮，向该 AppKey 对应的微信发送一次验证码。';
-};
-on('send',async()=>{
-  const key=readyKey||$('manual').value.trim();
-  if(!key){return;}
+const ways=all('[name=way]');
+function chooseWay(){
+  const {value}=ways.find(input=>input.checked);
+  $('way-test').hidden=value!=='test';$('way-group').hidden=value!=='group';$('pair-error').hidden=true;
+}
+for(const input of ways){input.onchange=chooseWay;}
+on('copy-template',async()=>{await navigator.clipboard.writeText($('template-text').textContent);notice('模板内容已复制。');});
+/** The account is sent once and kept sealed on the server. It never stays in the page. */
+const pair=read=>async()=>{
   $('pair-error').hidden=true;
-  await call('pair',{key});
-  readyKey='';$('manual').value='';$('pair-code').value='';
-  $('channel-state').textContent='已请求验证码，输入后才能启用提醒。';
-  $('ready').textContent='请检查「方糖 Connect」微信消息，输入收到的 6 位数字。';
-  $('confirm-form').hidden=false;
-  $('pair-code').focus();
-  notice('验证码请求已提交，请在本页确认。');
-});
+  await call('pair',read());
+  for(const id of ['wx-appid','wx-secret','group-address','pair-code']){$(id).value='';}
+  await status();$('pair-code').focus();
+  notice('验证码已发出，请看微信，把 6 位数字填到这里。');
+};
+$('way-test').onsubmit=run(pair(()=>({kind:'test',appid:$('wx-appid').value.trim(),secret:$('wx-secret').value.trim()})),$('way-test').querySelector('[type=submit]'));
+$('way-group').onsubmit=run(pair(()=>({kind:'group',address:$('group-address').value.trim()})),$('way-group').querySelector('[type=submit]'));
 $('confirm-form').onsubmit=run(async()=>{
   $('pair-error').hidden=true;
   await call('confirm',{code:$('pair-code').value});
-  $('pair-code').value='';await status();notice('微信接收已验证，自动通知已开启。');
+  $('pair-code').value='';changing=false;await status();notice('绑定成功，新询价会发微信提醒。');
 },$('confirm-form').querySelector('button'));
-on('replace',()=>{$('connect-ui').hidden=false;$('connected').hidden=true;});
-on('send-test',async()=>{
-  if(!confirm('向已验证的微信发送一条「系统测试」提醒？将使用一次推送额度。')){return;}
-  $('check-note').textContent='正在请求测试提醒…';
-  try{await call('test',{confirm:true});}finally{await status();}
-});
-on('check-status',status);
+on('replace',()=>{changing=true;showBinding();});
+on('keep',()=>{changing=false;showBinding();});
+on('send-test',async()=>{await call('test');notice('测试提醒已发出，请看微信。');});
 on('mail-test',async()=>{await call('mail-test');notice('测试邮件已发出，请到公司邮箱查收。没看到时请检查垃圾邮件。');});
 on('mail-switch',async()=>{
   const {on:active}=info.mail;
@@ -476,8 +448,8 @@ on('mail-switch',async()=>{
   await call('mail-switch',{on:!active});await status();notice(active?'邮件通知已停用。':'邮件通知已启用。');
 });
 on('disconnect',async()=>{
-  if(!confirm('解除后，新的询价只会保存在后台，直到重新绑定。确认解除？')){return;}
-  await call('unbind');readyKey='';$('manual').value='';await status();
+  if(!await ask({title:'解除微信绑定',text:'解除后，新询价不再发微信提醒，邮件通知不受影响。',action:'解除'})){return;}
+  await call('unbind');changing=false;await status();notice('已解除绑定。');
 });
 
 async function start(){
@@ -489,25 +461,14 @@ async function start(){
     ticket=invitation;$('first-code').value=shownCode();$('first-code').type='password';
     show('activate');return;
   }
-  if(args.has('wechat')||args.has('appkey')){wanted='settings/wechat';}
+  if(args.has('wechat')){wanted='settings/wechat';}
   if(args.has('due')){wanted='deals/due';}
   if(/^LS-\d{6}-[0-9A-F]{10}$/.test(args.get('ref')||'')){selectedRef=args.get('ref');wanted='orders';}
-  if(args.has('appkey')){
-    let pending;
-    try{pending=JSON.parse(sessionStorage.getItem('ls.pair'));sessionStorage.removeItem('ls.pair');}catch{pending=null;}
-    if(pending?.state && pending.state===args.get('state')&&pending.expires>Date.now()){
-      readyKey=args.get('appkey');
-    }else{
-      $('fallback').open=true;
-      $('pair-error').textContent='未能自动取回授权。若已复制应用子密钥，可粘贴到上方的专用 AppKey 栏，或重新发起扫码。';
-      $('pair-error').hidden=false;
-    }
-  }
-  const target=wanted||(location.hash.startsWith('#/')?location.hash.slice(2):'home'),requested=selectedRef,key=readyKey;
+  const target=wanted||(location.hash.startsWith('#/')?location.hash.slice(2):'home'),requested=selectedRef;
   wanted=target;
   try{history.replaceState({at:place},'','#/'+target);await open();wanted='';}
   catch(error){
-    if(error.message==='sign_in'){selectedRef=requested;wanted=target;readyKey=key;}
+    if(error.message==='sign_in'){selectedRef=requested;wanted=target;}
     else if(error.message==='missing'){show('home');await go('home');notice(messages.missing);}
     else{throw error;}
   }

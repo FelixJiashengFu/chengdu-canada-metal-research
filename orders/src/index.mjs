@@ -19,6 +19,7 @@ import apple from '../admin/apple-touch-icon.png?inline';
 import styles from '../admin/style.css?raw';
 import moneySource from './money.mjs?raw';
 import productSource from './products.mjs?raw';
+import {agentRequest} from './agents.mjs';
 import {fail,json,Problem} from './common.mjs';
 import {manage} from './manager.mjs';
 import {receive} from './intake.mjs';
@@ -69,6 +70,8 @@ export async function handler(request,env,ctx) {
     if(intake){
       if(!publicForm){fail(403,'origin');}
       response=await receive(request,env,ctx,quick);
+    }else if(path.startsWith('/api/agent/')){
+      response=await agentRequest(request,env,path.slice(11));
     }else if(path.startsWith('/api/admin/')){
       if(origin!==url.origin || request.headers.get('x-lisheng-console')!=='1'){fail(403,'origin');}
       response=await manage(request,env,ctx,path.slice(11));

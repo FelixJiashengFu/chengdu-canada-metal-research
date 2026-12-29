@@ -2,7 +2,7 @@
 // Nothing here reaches the live database, WeChat or the internet. Data disappears on exit.
 //   npm run demo        then open the printed address
 import {createServer} from 'node:http';
-import {applicationKey,example,ownerCode,setup,ticket} from '../tests/harness.mjs';
+import {channel,example,ownerCode,setup,ticket} from '../tests/harness.mjs';
 
 export async function demo({port=8799,seed=true}={}){
   // Let test runs reserve an ephemeral port before starting the local Worker.
@@ -10,14 +10,14 @@ export async function demo({port=8799,seed=true}={}){
   const server=createServer();
   await new Promise((resolve,reject)=>{server.once('error',reject).listen(port,'127.0.0.1',resolve);});
   const site='http://localhost:'+server.address().port;
-  let box;
+  let box,token=null;
   const close=async()=>{server.close();server.closeAllConnections();await box?.mf.dispose();};
   try{
     box=await setup(undefined,{bindings:{INBOX_ORIGIN:site}});
     const {api,db,settings}=box;
     await api('activate',{ticket,code:ownerCode});
     await api('member-save',{id:1,name:'付经理（演示）'});
-    if(seed){await fill(api,db,settings);}
+    if(seed){await fill(api,db,settings);token=await assist(api,box.agent);}
   }catch(error){
     await close();throw error;
   }
@@ -30,12 +30,12 @@ export async function demo({port=8799,seed=true}={}){
     response.writeHead(reply.status,headers);response.end(Buffer.from(await reply.arrayBuffer()));
   }
   server.on('request',(request,response)=>{relay(request,response).catch(()=>response.destroy());});
-  return {...box,site,code:ownerCode,close};
+  return {...box,site,code:ownerCode,token,close};
 }
 const day=offset=>new Date(Date.now()+28_800_000+offset*86_400_000).toISOString().slice(0,10);
 export async function fill(api,db,settings){
-  await api('pair',{key:applicationKey});
-  await api('confirm',{code:settings.messages.at(-1).title.match(/\d{6}/)[0]});
+  await api('pair',channel);
+  await api('confirm',{code:settings.messages.at(-1).code});
   const staff=await api('invite',{name:'小陈（演示）'});
   await api('settings-save',{settings:{rate:'13',validDays:15,leadTime:'图纸确认后 25 天',payment:'预付 30%，发货前付 50%，验收后付清',terms:'以双方确认的图纸为准。报价不含现场土建修补。',english:{leadTime:'25 days after drawings are approved',payment:'30% deposit, 50% before shipping, balance after acceptance',terms:'Approved drawings prevail. Site civil works are not included.'},reminder:false,prices:{R1:'680',R13:'420',D3:'12800',C2:'186'}}});
   const inquiries=[['示例客户甲','13800000001','示例大厦大堂','成都高新区',[['R1','38','立柱 304 拉丝，12 mm 夹胶','m'],['R4','6','门套厚 1.5 mm','set']]],
@@ -74,7 +74,18 @@ export async function fill(api,db,settings){
     }else if(stage==='lost'){await api('deal-move',{number,stage,reason:'预算超出'});}
   }
 }
+/** An assistant at work: a note, a draft and two requests that wait for a person. */
+async function assist(api,agent){
+  const {token}=await api('agent-new',{name:'演示助手',level:'work',days:30,contacts:false});
+  const {deals}=await agent(token,'deals',{stage:'following'}),{deals:[glass]}=await agent(token,'deals',{q:'Lobby glass'});
+  const number=deals.at(-1).number;
+  await agent(token,'deal-follow',{number,requestId:crypto.randomUUID(),note:'客户说周六下午可以量尺。'});
+  const draft=await agent(token,'quote-draft',{number,requestId:crypto.randomUUID(),currency:'CNY',validUntil:day(15),details:{rows:[{id:'R14',name:'',spec:'304 拉丝，圆管 50',quantity:'18',unit:'m',price:'520'}],discount:'',freight:'',tax:'added',rate:'13',language:'zh',leadTime:'图纸确认后 25 天',payment:'预付 30%',terms:''}});
+  await agent(token,'propose',{action:'quote-move',quote:draft.id,state:'sent',why:'客户在电话里要正式报价，单价按您昨天说的 520 元。'});
+  await agent(token,'propose',{action:'payment-add',number:glass.number,kind:'in',amount:'5000',date:day(0),method:'电汇',why:'客户发来第二笔汇款回单。'});
+  return token;
+}
 if(import.meta.main){
-  const {site,code}=await demo();
-  console.log('演示系统 '+site+'/admin/\n演示登录码 '+code.match(/.{5}/g).join('-')+'\n按 Ctrl+C 结束，演示数据随即清除。');
+  const {site,code,token}=await demo();
+  console.log('演示系统 '+site+'/admin/\n演示登录码 '+code.match(/.{5}/g).join('-')+'\n演示 AI 密钥 '+token+'\n按 Ctrl+C 结束，演示数据随即清除。');
 }

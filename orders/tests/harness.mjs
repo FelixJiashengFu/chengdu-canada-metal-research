@@ -1,4 +1,4 @@
-import { createHash,randomBytes } from 'node:crypto';
+import { createHash,randomBytes,randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions, Response as CFResponse } from 'miniflare';
 
@@ -6,7 +6,8 @@ export const origin='https://inbox.test';
 export const shop='https://shop.test';
 export const ticket=randomBytes(32).toString('hex');
 export const ownerCode=randomBytes(20).toString('hex');
-export const applicationKey='SCT55TA-'+randomBytes(20).toString('hex');
+export const channel={kind:'test',appid:'wx'+randomBytes(8).toString('hex'),secret:randomBytes(16).toString('hex')};
+export const groupKey='https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key='+randomUUID();
 
 export function example(){
   return {
@@ -19,11 +20,36 @@ export function example(){
 /** Statements from a schema or migration file, without comments. */
 export const statements=async path=>(await readFile(path,'utf8')).replaceAll(/^\s*--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
 
+/** Answers like the test account and the WeCom group push, and keeps what would have been shown. */
+async function tencent(url,req,settings){
+  const body=req.method==='POST'?await req.json():{},path=url.pathname.replace('/cgi-bin/','');
+  if(path==='stable_token'||path==='token'){
+    const given=path==='token'?Object.fromEntries(url.searchParams):body;
+    if(settings.mode==='offline'){return ['gateway error',{status:503}];}
+    if(given.appid!==channel.appid||given.secret!==channel.secret){return [{errcode:40_125,errmsg:'invalid appsecret'}];}
+    settings.tokens++;return [{access_token:'token-'+settings.tokens,expires_in:7200}];
+  }
+  if(url.hostname==='api.weixin.qq.com'&&!/^token-\d+$/.test(url.searchParams.get('access_token'))){return [{errcode:40_014}];}
+  if(path==='user/get'){return [{total:settings.followers.length,count:settings.followers.length,data:{openid:settings.followers}}];}
+  if(path==='template/get_all_private_template'){return [{template_list:[{template_id:'other',content:'{{first.DATA}}'},{template_id:'template-1',content:settings.template}]}];}
+  if(settings.mode==='offline'){return ['gateway error',{status:503}];}
+  if(settings.mode==='expired'){settings.mode='ok';return [{errcode:40_001,errmsg:'invalid credential'}];}
+  const failing={quota:45_009,unfollowed:43_004,removed:93_000}[settings.mode];
+  if(failing){return [{errcode:failing,errmsg:'refused'}];}
+  if(path==='webhook/send'){
+    const [what,code,time,link]=body.text.content.split('\n');
+    settings.messages.push({group:url.searchParams.get('key'),what,code,time,url:link});
+  }else{
+    if(settings.messages.some(m=>m.key&&m.key===body.client_msg_id&&m.to===body.touser)){return [{errcode:0}];}
+    settings.messages.push({to:body.touser,template:body.template_id,key:body.client_msg_id,url:body.url,...Object.fromEntries(Object.entries(body.data).map(([name,item])=>[name,item.value]))});
+  }
+  return [{errcode:0,errmsg:'ok'}];
+}
 export async function setup(host=shop,{before=null,bindings={},httpsPort=0}={}){
   // Optional real HTTPS loopback for mobile engines. Ordinary unit tests keep
   // using the existing in-process origin and do not require a fixed port.
   const inbox=httpsPort?'https://127.0.0.1:'+httpsPort:origin;
-  const settings={messages:[],mode:'ok',reply:0,mails:[],mail:'ok'};
+  const settings={messages:[],mode:'ok',followers:['openid-owner'],template:'{{what.DATA}}\n编号：{{code.DATA}}\n时间：{{time.DATA}}',tokens:0,mails:[],mail:'ok'};
   const mf=new Miniflare(convertV4MiniflareOptions({
     cf:false,...(httpsPort?{https:true,host:'127.0.0.1',port:httpsPort}:null),workers:[{
     name:'console',modules:true,scriptPath:'.cloudflare/output/v1/workers/default/bundle/index.js',
@@ -41,17 +67,7 @@ export async function setup(host=shop,{before=null,bindings={},httpsPort=0}={}){
         return CFResponse.json({success:form.get('response')==='local-challenge',
           action:'lisheng_rfq',hostname:new URL(host).hostname});
       }
-      if(url.hostname==='sctapi.ftqq.com'&&url.pathname==='/push'){
-        return CFResponse.json({data:{wxstatus:JSON.stringify({errcode:settings.reply})}});
-      }
-      if(url.hostname==='sctapi.ftqq.com'&&url.pathname==='/'+applicationKey+'.send'){
-        const form=Object.fromEntries(new URLSearchParams(await req.text()));settings.messages.push(form);
-        if(settings.mode==='quota'){return CFResponse.json({code:429,message:'限额'},{status:429});}
-        if(settings.mode==='offline'){return new CFResponse('gateway error',{status:503});}
-        if(settings.mode==='decline'){return CFResponse.json({code:400,message:'invalid'});}
-        if(settings.mode==='unknown'){return new CFResponse('incomplete');}
-        return CFResponse.json({code:0,data:{pushid:'offline',readkey:'example'}});
-      }
+      if(['api.weixin.qq.com','qyapi.weixin.qq.com'].includes(url.hostname)){return CFResponse.json(...await tencent(url,req,settings));}
       throw new Error('Unexpected outbound request');
     }
   },{
@@ -75,8 +91,7 @@ export async function setup(host=shop,{before=null,bindings={},httpsPort=0}={}){
     for(const s of await statements(before?'tests/schema-before.sql':'schema.sql')){await db.prepare(s).run();}
     if(before){
       await before(db);
-      for(const s of await statements('migrations/0002_business.sql')){await db.prepare(s).run();}
-      for(const name of ['0003_attendance.sql','0004_customer_creation.sql']){
+      for(const name of ['0002_business.sql','0003_attendance.sql','0004_customer_creation.sql','0005_agents.sql']){
         for(const s of await statements('migrations/'+name)){await db.prepare(s).run();}
       }
     }
@@ -102,7 +117,12 @@ export async function setup(host=shop,{before=null,bindings={},httpsPort=0}={}){
     }
     return {code:r.status,...data};
   }
+  /** A request as the command line tool sends it: a key, no cookie and no origin. */
+  async function agent(token,action,body={},headers={}){
+    const r=await mf.dispatchFetch(origin+'/api/agent/'+action,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:null),...headers},body:JSON.stringify(body)});
+    return {code:r.status,...await r.json()};
+  }
   async function maintain(){const worker=await mf.getWorker();await worker.scheduled({scheduledTime:Date.now(),cron:'*/5 * * * *'});}
   const as=async(name,run)=>{const last=person;person=name;try{return await run();}finally{person=last;}};
-  return {mf,db,api,as,maintain,settings};
+  return {mf,db,api,agent,as,maintain,settings};
 }

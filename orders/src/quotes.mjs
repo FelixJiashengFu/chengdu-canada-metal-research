@@ -129,13 +129,31 @@ export async function moveQuote(env,who,body){
 }
 
 /** Money in follows the agreed quotation. Money back only needs money that was received. */
-export async function addPayment(env,who,body){
+/** Kind, amount in cents and day of a payment, as typed. */
+export function paymentFields(body){
   if(body.kind!==undefined&&!['in','refund'].includes(body.kind)){fail(400,'invalid_fields');}
-  const deal=await findDeal(env,body.number),kind=body.kind==='refund'?'refund':'in',key=requestKey(body.requestId);
-  const cents=decimal(text(body.amount??'',20,true),2),date=day(body.date,true);
+  const kind=body.kind==='refund'?'refund':'in',cents=decimal(text(body.amount??'',20,true),2),date=day(body.date,true);
   if(cents===null||cents<=0n||cents>1_000_000_000_000n){fail(400,'amount');}
   if(date>today()){fail(400,'date');}
-  const details={method:text(body.method??'',60),note:text(body.note??'',300,false,true)},amount=Number(cents);
+  return {kind,amount:Number(cents),date};
+}
+/** The agreed price and the money held, which decide what may be booked and in which currency. */
+export const ledgerQueries=(env,deal)=>[
+  sql(env.DB,"SELECT id,currency,total FROM quote WHERE deal=? AND state='accepted'",deal),
+  sql(env.DB,'SELECT currency,'+net+' AS amount FROM payment WHERE deal=? AND voided IS NULL GROUP BY currency HAVING '+net+'<>0',deal)
+];
+export function paymentCurrency([agreement,balance],{kind,amount},{currency:meant,quoteId,confirm}={}){
+  const agreed=agreement.results[0],held=balance.results[0],currency=kind==='in'?agreed?.currency:held?.currency;
+  if(kind==='in'&&!agreed){fail(409,'needs_agreed_quote');}
+  // Whoever names a currency or a quotation means that one, even if another was agreed since.
+  if((meant!==undefined&&currency&&currency!==meant)||(kind==='in'&&quoteId!==undefined&&agreed.id!==quoteId)){fail(409,'payment_changed');}
+  if(kind==='refund'&&amount>(held?.amount||0)){fail(409,'refund_too_large');}
+  if(kind==='in'&&(held?.amount||0)+amount>agreed.total&&confirm!==true){fail(409,'overpaid');}
+  return {currency,agreed};
+}
+export async function addPayment(env,who,body){
+  const deal=await findDeal(env,body.number),key=requestKey(body.requestId),{kind,amount,date}=paymentFields(body);
+  const details={method:text(body.method??'',60),note:text(body.note??'',300,false,true)};
   const lookup=()=>sql(env.DB,'SELECT id,deal,kind,currency,amount,paid_on,details,voided FROM payment WHERE request_key=?',key);
   const existing=async row=>{
     if(!row){return null;}
@@ -147,19 +165,10 @@ export async function addPayment(env,who,body){
     }
     return json({ok:true});
   };
-  const accepted=()=>sql(env.DB,"SELECT id,currency,total FROM quote WHERE deal=? AND state='accepted'",deal.id);
-  const [prior,agreement,balance]=await env.DB.batch([
-    lookup(),accepted(),sql(env.DB,'SELECT currency,'+net+' AS amount FROM payment WHERE deal=? AND voided IS NULL GROUP BY currency HAVING '+net+'<>0',deal.id)
-  ]);
+  const [prior,...ledger]=await env.DB.batch([lookup(),...ledgerQueries(env,deal.id)]);
   const before=await existing(prior.results[0]);
   if(before){return before;}
-  const agreed=agreement.results[0],held=balance.results[0];
-  const currency=kind==='in'?agreed?.currency:held?.currency;
-  if(kind==='in'&&!agreed){fail(409,'needs_agreed_quote');}
-  if((body.currency!==undefined&&currency&&currency!==body.currency)||
-    (kind==='in'&&body.quoteId!==undefined&&agreed.id!==body.quoteId)){fail(409,'payment_changed');}
-  if(kind==='refund'&&amount>(held?.amount||0)){fail(409,'refund_too_large');}
-  if(kind==='in'&&(held?.amount||0)+amount>agreed.total&&body.confirm!==true){fail(409,'overpaid');}
+  const {currency,agreed}=paymentCurrency(ledger,{kind,amount},body);
   // The quoted price and the balance can change while this form is open or a
   // second device is writing. Recheck both inside the same batch as the ledger.
   const paid='(SELECT '+net+' FROM payment WHERE deal=? AND currency=? AND voided IS NULL)';
@@ -181,7 +190,7 @@ export async function addPayment(env,who,body){
       const other=await existing(await lookup().first());
       if(other){return other;}
       if(kind==='refund'){fail(409,'refund_too_large');}
-      const current=await accepted().first();
+      const current=await ledgerQueries(env,deal.id)[0].first();
       if(!current){fail(409,'needs_agreed_quote');}
       fail(409,current.id!==agreed.id?'payment_changed':'overpaid');
     }

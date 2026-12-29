@@ -1,5 +1,5 @@
 // People, sign-in methods, quotation defaults, backup and the activity log.
-import {$,ask,at,button,call,el,field,guard,notice,passkeysWork,run,saveCSV,sheet,stamp,today} from './kit.js';
+import {$,ask,at,button,call,el,field,guard,notice,passkeysWork,run,saveCSV,select,sheet,stamp,today} from './kit.js';
 import {products,units} from './products.js';
 
 const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -78,7 +78,7 @@ export async function quotesTab(root){
   const form=el('form',{},el('div',{class:'two'},
     el('section',{class:'box'},el('h2',{},'新报价的默认内容'),el('div',{class:'pair'},field('税率 %',rate),field('有效天数',days)),field('供货周期',lead),field('付款方式',payment),field('其他约定',terms),
       el('h3',{},'英文报价单'),el('p',{class:'note'},'报价单选英文时使用。选中英对照时，中文和英文都会带出。'),field('Lead time',leadEn),field('Payment terms',paymentEn),field('Other terms',termsEn),
-      el('label',{class:'check'},reminder,'每天上午九点，用微信提醒当天到期的跟进数量'),el('p',{class:'note'},'需要先绑定微信。每天最多一条，只含数量，会占用 Server酱 一次额度。')),
+      el('label',{class:'check'},reminder,'每天上午九点，用微信提醒当天到期的跟进数量'),el('p',{class:'note'},'需要先绑定微信。每天一条，只含数量。')),
     el('section',{class:'box'},el('h2',{},'参考单价（人民币）'),el('p',{class:'note'},'做人民币报价时自动带出，仍可逐行修改。加元和美元报价不会带出。'),el('div',{class:'prices'},prices.map(([id,input,zh,unit])=>el('label',{},el('span',{},el('b',{},id),' '+zh),input,el('small',{},'元/'+units[unit][0])))))),el('div',{class:'dialog-foot'},save));
   form.onsubmit=run(async()=>{
     await call('settings-save',{settings:{rate:rate.value,validDays:Number(days.value),leadTime:lead.value,payment:payment.value,terms:terms.value,english:{leadTime:leadEn.value,payment:paymentEn.value,terms:termsEn.value},reminder:reminder.checked,prices:Object.fromEntries(prices.map(([id,input])=>[id,input.value.trim()]))}});
@@ -88,7 +88,34 @@ export async function quotesTab(root){
   guard.dirty=false;form.oninput=()=>{guard.dirty=true;};form.onchange=form.oninput;
   root.replaceChildren(form);
 }
-const actionNames={access_reset:'用恢复链接重设了负责人登录',code_changed:'更换登录码',passkey_added:'绑定设备',passkey_removed:'移除设备',invited:'生成开通链接',member_changed:'修改账号',member_disabled:'停用账号',customer_erased:'删除客户资料',deal_deleted:'删除业务单',inquiry_deleted:'删除询价',agreed_quote_voided:'作废已确认的报价',payment_voided:'冲销收款',settings_changed:'修改设置',exported:'导出数据',mail_on:'启用邮件通知',mail_off:'停用邮件通知',wechat_bound:'绑定微信',wechat_unbound:'解除微信绑定'};
+const levels={read:'只能查看',work:'可以记录和起草'};
+function showKey({token,expires}){
+  const input=el('input',{readonly:true,value:token,'aria-label':'AI 助手密钥'});
+  sheet('AI 助手密钥',el('div',{},el('p',{},'密钥只显示这一次，'+stamp(expires).slice(0,10)+' 前有效。请在要使用 AI 助手的电脑上运行 lisheng login，把它粘贴进去。不要发到聊天、邮件或群里。'),input,
+    button('复制密钥','outline',async()=>{try{await navigator.clipboard.writeText(token);}catch{input.select();document.execCommand('copy');}notice('密钥已复制。');})));
+}
+export async function agentsTab(root){
+  const {agents}=await call('agents');
+  if(!at('settings/agents')){return;}
+  const again=()=>agentsTab(root);
+  const name=el('input',{maxlength:20,required:true,placeholder:'例如：办公室 Claude'}),level=select(Object.entries(levels),'work'),days=select([['30','30 天'],['90','90 天'],['365','一年']],'90'),contacts=el('input',{type:'checkbox'});
+  const add=()=>sheet('添加 AI 助手',el('div',{},field('名称',name),el('div',{class:'pair'},field('权限',level),field('有效期',days)),
+    el('label',{class:'check'},contacts,'允许查看客户姓名和完整的联系方式'),
+    el('p',{class:'note'},'AI 助手看到的内容会发给它背后的 AI 公司处理。不勾选时，姓名只露出第一个字，电话只露出末尾四位。需要勾选的话，请先在官网隐私说明里告诉客户。')),
+  {action:'生成密钥',submit:async()=>{
+    const made=await call('agent-new',{name:name.value,level:level.value,days:Number(days.value),contacts:contacts.checked});
+    await again();showKey(made);return true;
+  }});
+  root.replaceChildren(el('div',{class:'two'},
+    el('section',{class:'box'},el('div',{class:'between'},el('h2',{},'AI 助手'),button('添加 AI 助手','outline',add)),
+      agents.length?agents.map(a=>el('div',{class:'entry'},el('span',{class:'main'},el('strong',{},a.name),el('small',{},[levels[a.level],a.contacts?'能看姓名和联系方式':'姓名和联系方式已隐藏',a.expires*1000<Date.now()?'已过期':'有效期至 '+stamp(a.expires).slice(0,10),a.used?'最近使用 '+stamp(a.used):'还没用过'].join(' · '))),
+        button('停用','text danger',async()=>{if(await ask({title:'停用'+a.name,text:'密钥立刻失效，它提请的操作会一并撤回。以前的记录仍会显示名称。',action:'停用',danger:true})){await call('agent-end',{id:a.id});await again();}}))):el('p',{class:'note'},'还没有 AI 助手。')),
+    el('section',{class:'box'},el('h2',{},'AI 助手能做什么'),el('dl',{class:'can'},
+      el('div',{},el('dt',{},'直接做'),el('dd',{},'查询价、业务单、客户、报价和统计，记跟进，建业务单，把询价转为业务单或标为跟进中，起草报价，修改客户还没确认报价的业务单。改之前的内容会留在跟进记录里。')),
+      el('div',{},el('dt',{},'要您同意'),el('dd',{},'把报价标记为发出或确认，改业务单进度，登记收款和退款。请求会出现在工作台。')),
+      el('div',{},el('dt',{},'不能做'),el('dd',{},'删除资料、导出、改客户档案、改客户已确认报价的业务单、作废已确认的报价、冲销收款、改设置、管理账号、下载客户附件。'))))));
+}
+const actionNames={inquiry_taken:'把新询价标为跟进中',agent_added:'添加 AI 助手',agent_ended:'停用 AI 助手',proposal_agreed:'同意 AI 的请求',proposal_declined:'拒绝 AI 的请求',access_reset:'用恢复链接重设了负责人登录',code_changed:'更换登录码',passkey_added:'绑定设备',passkey_removed:'移除设备',invited:'生成开通链接',member_changed:'修改账号',member_disabled:'停用账号',customer_erased:'删除客户资料',deal_deleted:'删除业务单',inquiry_deleted:'删除询价',agreed_quote_voided:'作废已确认的报价',payment_voided:'冲销收款',settings_changed:'修改设置',exported:'导出数据',mail_on:'启用邮件通知',mail_off:'停用邮件通知',wechat_bound:'绑定微信',wechat_unbound:'解除微信绑定'};
 const columns={
   customers:['客户',r=>[r.id,r.details?.name,r.details?.company,r.details?.contacts.map(c=>c.value).join(' / '),r.details?.address,r.details?.notes,stamp(r.created)],['编号','称呼','公司','联系方式','地址','备注','建档时间']],
   deals:['业务单',r=>[r.number,r.customer,r.stage,r.source,r.details?.title,r.details?.location,r.details?.rows.map(x=>(x.name||products[x.id]?.[0])+' '+x.spec+' '+x.quantity+x.unit).join('；'),r.details?.notes,r.due,stamp(r.created),r.closed&&stamp(r.closed)],['单号','客户编号','阶段','来源','项目','地点','明细','要求','下次跟进','建立时间','结束时间']],

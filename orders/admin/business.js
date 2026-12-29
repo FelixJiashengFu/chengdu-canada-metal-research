@@ -25,8 +25,36 @@ function dealRow(deal){
 
 const card=(path,label,value,note,cls='')=>el('a',{class:'card '+cls,href:'#/'+path,onclick:e=>{e.preventDefault();go(path);}},el('span',{},label),el('b',{},value),el('small',{},note));
 const tile=(label,rows,unit)=>el('div',{class:'card'},el('span',{},label),el('b',{},amounts(rows)),el('small',{},rows.reduce((n,x)=>n+x.n,0)+' '+unit));
+/** What an assistant asks for, described from the step itself. Its own words are shown as such. */
+const tooMuch={title:'收款超过合同金额',text:'登记后，已收款会高于客户确认的报价。确定金额没有填错吗？',action:'金额没错，登记'};
+function proposalText({action,step,quote}){
+  if(action==='payment-add'){return (step.kind==='refund'?'登记退款 ':'登记收款 ')+money(step.cents,step.currency)+'，日期 '+step.date;}
+  if(action==='deal-move'){return '把进度从「'+stages[step.from]+'」改为「'+stages[step.stage]+'」';}
+  return '把报价 '+(quote?.number||'')+(quote?'（'+money(quote.total,quote.currency)+'）':'')+' 标记为「'+quoteStates[step.state]+'」';
+}
+/** What the assistant wrote itself. It is shown apart from the step, because it may be wrong. */
+const assistantSays=({why,step})=>[['说明',why],['填写的原因',step.reason],['填写的付款方式',step.method]].flatMap(([what,words])=>words?['AI '+(what==='说明'?'的说明':what)+'：'+words.replaceAll(/\s+/g,' ')]:[]);
+const warning=({action,stage,outdated,booked})=>outdated?(action==='deal-move'?'业务单现在是「'+stages[stage]+'」，':'报价或项目资料后来改过，')+'这条请求不能再执行，请拒绝。':booked?'注意：这一天已经登记过同样金额的款项，请先核对是不是同一笔。':'';
+/** Two steps ask once more, in the same words as when a person does them. */
+const sure=({action,step},error)=>error==='overpaid'?tooMuch:error==='quote_expired'&&action==='quote-move'&&step.state==='accepted'?{title:'报价已过有效期',text:'客户仍按这个价格确认吗？',action:'按原价确认'}:null;
+function proposalList(list,again){
+  const decide=(item,agree)=>async()=>{
+    if(agree&&!await ask({title:'确认执行',text:item.job+'\n'+proposalText(item)+'。\n\n'+(item.booked?warning(item)+'\n\n':'')+assistantSays(item).join('\n')+'\n\n执行后和您亲自操作一样，会记在您名下。',action:'同意并执行'})){return;}
+    try{await call('proposal-decide',{id:item.id,agree});}
+    catch(error){
+      const question=sure(item,error.message);
+      if(!question){throw error;}
+      if(!await ask(question)){return;}
+      await call('proposal-decide',{id:item.id,agree,confirm:true});
+    }
+    await again();notice(agree?'已执行。':'已拒绝，没有做任何改动。');
+  };
+  return el('section',{class:'box asked'},el('h2',{},'AI 助手提请您确认'),el('p',{class:'note'},'同意之前不会有任何改动。AI 的说明可能有误，请以每条加粗的操作内容为准。'),
+    list.map(item=>el('div',{class:'entry'},el('span',{class:'main'},el('strong',{},proposalText(item)),el('small',{},link(item.job,'deal/'+item.job),' · '+item.by+' · '+stamp(item.created)),warning(item)&&el('small',{class:'warn'},warning(item)),assistantSays(item).map(words=>el('small',{},words))),
+      el('span',{class:'actions'},button('拒绝','text',decide(item,false)),!item.outdated&&button('同意','outline',decide(item,true))))));
+}
 export async function home(root,me){
-  const active=onPage(),now=await call('overview',{preview:true});
+  const active=onPage(),[now,{proposals}]=await Promise.all([call('overview',{preview:true}),call('proposals')]);
   if(!active()){return;}
   // An open tab can be served by the previous Worker during a rollout.
   if(!Array.isArray(now.dueDeals)||!Array.isArray(now.recentDeals)){
@@ -41,6 +69,7 @@ export async function home(root,me){
   start.querySelector('.eyebrow').append(refresh);
   root.replaceChildren(
     start,
+    proposals.length?proposalList(proposals,()=>home(root,me)):'',
     el('div',{class:'cards'},
       card('orders','新询价',String(now.fresh),now.fresh?'官网提交，待处理':'没有未处理的询价',now.fresh?'hot':''),
       card('deals/due','今天要跟进',String(now.due.n),now.due.n?'其中我负责 '+now.due.mine+' 项':'今天没有到期的跟进',now.due.n?'hot':''),
@@ -219,7 +248,12 @@ const eventText=e=>{
   if(e.kind==='stage'){return b.from==='inquiry'?'由官网询价转入': Object.keys(sources).includes(b.from)?'建立业务单，来源 '+sources[b.from]:stages[b.from]+' → '+stages[b.to]+(b.reason?'\n原因　'+b.reason:'');}
   if(e.kind==='quote'){return '报价 '+b.number+'　'+(b.to==='draft'?'新建':quoteStates[b.to])+'　'+money(b.total,b.currency)+(b.reason?'\n原因　'+b.reason:'');}
   if(e.kind==='payment'){return ({in:'收款',refund:'退款',void:'冲销一笔款项'})[b.to]+'　'+money(b.amount,b.currency)+(b.date?'　'+b.date:'')+(b.reason?'\n原因　'+b.reason:'');}
-  return '修改了项目资料';
+  if(!b.before){return '修改了项目资料';}
+  // An assistant's edit keeps what was there, so a person can put it back.
+  const {title,location,delivery,notes,rows}=b.before;
+  const earlier=[title&&'项目　'+title,location&&'交货地点　'+location,delivery&&'期望交期　'+delivery,notes&&'其他要求　'+notes,
+    ...rows.map((row,i)=>(i+1)+'. '+[productName(row),row.spec,row.quantity&&row.quantity+' '+unitName(row.unit)].filter(Boolean).join('　'))].filter(Boolean);
+  return ['修改了项目资料。'+(earlier.length?'修改前：':'修改前没有内容。'),...earlier].join('\n');
 };
 /** `typed` is follow-up text that was not saved yet. It survives when another action redraws the page. */
 export async function dealPage(root,number,me,typed=null){
@@ -297,7 +331,7 @@ export async function dealPage(root,number,me,typed=null){
       try{await act('payment-add',body);}
       catch(error){
         if(error.message!=='overpaid'){throw error;}
-        if(!await ask({title:'收款超过合同金额',text:'登记后，已收款会高于客户确认的报价。确定金额没有填错吗？',action:'金额没错，登记'})){return false;}
+        if(!await ask(tooMuch)){return false;}
         await act('payment-add',{...body,confirm:true});
       }
       await again();notice('已登记。');

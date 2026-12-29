@@ -4,6 +4,7 @@ import {agrees,index,isPhone,lookup,phoneDigits} from './search.mjs';
 
 const label=id=>'customer:'+id;
 const normal=contact=>isPhone(contact)?'phone:'+phoneDigits(contact.value):contact.method+':'+contact.value.toLowerCase();
+export const sameContact=(list,contact)=>list.some(c=>normal(c)===normal(contact));
 export const contactTag=(env,contact)=>tag(env,'contact',normal(contact));
 /** How the sender of a website enquiry can be reached. A quick enquiry can hold an email address and a phone number. */
 export const senderContacts=d=>[{method:d.method,value:d.contact},...(d.phone?[{method:'phone',value:d.phone}]:[])];
@@ -159,6 +160,7 @@ export async function eraseCustomer(env,who,body){
     sql(env.DB,'DELETE FROM contact WHERE customer=?',id),
     sql(env.DB,"DELETE FROM needle WHERE (kind='customer' AND target=?) OR (kind='deal' AND target IN "+mine+')',id,id),
     sql(env.DB,'DELETE FROM event WHERE deal IN '+mine,id),
+    sql(env.DB,'DELETE FROM proposal WHERE deal IN '+mine,id),
     sql(env.DB,"DELETE FROM quote WHERE state<>'accepted' AND deal IN "+mine,id),
     sql(env.DB,"UPDATE quote SET details='-' WHERE deal IN "+mine,id),
     sql(env.DB,"UPDATE payment SET details='-' WHERE deal IN "+mine,id),
