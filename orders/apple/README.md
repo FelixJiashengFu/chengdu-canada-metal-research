@@ -32,6 +32,7 @@
 - 在 Xcode 按 ⌘U 运行 XCTest 与 XCUITest。测试使用内存样例，覆盖登录状态、角色隔离、考勤、重试、询价、业务单、报价及收款。
 - 在本目录运行 `bash Tools/verify-ios.sh`，用本机可用的 iPhone 和 iPad 模拟器运行测试，并构建未签名的 iOS Release 版本。终端会列出结果目录。模拟器应用仅供模拟器使用。
 - 仓库的 [iOS 手动校验](../../.github/workflows/apple-check.yml) 使用只读权限，按需运行。结果含模拟器截图和测试摘要，不上传至 Apple。
+- 在手动校验里选 `current` 运行常规机型，选 `compact` 检查 iOS 18 的第三代 iPhone SE 和 iPad。若在本机运行 `LS_IOS_PROFILE=compact bash Tools/verify-ios.sh`，请先在 Xcode 中安装相应模拟器。
 - Mac 只看演示时可运行 `bash Tools/make-mac-preview.sh`，再打开命令最后列出的应用。这个版本不提供正式登录，使用当前机器生成的本地签名，仅供本机演练。
 
 ### 与后台联合验收

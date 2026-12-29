@@ -47,14 +47,20 @@ plutil -extract CFBundleShortVersionString raw "$release/Info.plist" | tee -a "$
 plutil -extract CFBundleVersion raw "$release/Info.plist" | tee -a "$out/versions.txt"
 xcrun simctl list devices available -j > "$root/devices.json"
 python3 - "$root/devices.json" > "$root/selected.txt" <<'PY'
-import json,sys,re
+import json,sys,re,os
 devices=json.load(open(sys.argv[1]))["devices"]
 def version(key):
     return tuple(map(int,re.findall(r'\d+',key.split("iOS-")[-1])))
 runtimes=sorted((k for k in devices if ".iOS-" in k and version(k)>=(17,)),key=version,reverse=True)
-for family, preferred in [("iPhone",["iPhone 17","iPhone 16","iPhone 15"]),("iPad",["iPad mini (A17 Pro)","iPad (A16)"])]:
+compact=os.getenv('LS_IOS_PROFILE')=='compact'
+choices={"iPhone":["iPhone 17","iPhone 16","iPhone 15"],"iPad":["iPad mini (A17 Pro)","iPad (A16)"]}
+if compact:
+    runtimes=[k for k in runtimes if version(k)[0]==18]
+    choices={"iPhone":["iPhone SE (3rd generation)"],"iPad":["iPad (10th generation)","iPad (A16)"]}
+for family, preferred in choices.items():
     for runtime in runtimes:
         models = [m for m in devices[runtime] if m["name"].startswith(family) and m.get("isAvailable",True)]
+        if compact: models = [m for m in models if m["name"] in preferred]
         if not models: continue
         device = min(models,key=lambda m:preferred.index(m["name"]) if m["name"] in preferred else len(preferred))
         print(family,device["udid"],runtime.split(".")[-1],device["name"])
