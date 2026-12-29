@@ -1,7 +1,7 @@
 """Indexable, script-free product guides, backed by the same data as the RFQ."""
 from html import escape
 import json
-from .company import ROOT, PHOTOS
+from .company import ROOT
 
 # Slugs are public URLs. Keep published paths stable when a category label changes.
 GUIDES = {
@@ -55,6 +55,11 @@ def products():
 
 def guide_path(slug, en):
     return ('/en/' if en else '/') + 'products/' + slug + '/'
+
+
+def lead_image(photo):
+    stem = 'hero' if photo == '3' else photo + '-guide'
+    return f'company/assets/previews/{stem}.webp'
 
 
 def guide_links(en, active=None):
@@ -113,7 +118,7 @@ def guide_body(slug, en, data):
       <a href="{home}#guides-title">{t('产品选型指南','Product guides')}</a></nav>
     <div class="lead">
       <div><h1>{title_text}</h1><p>{escape(intro[en])}</p></div>
-      <img src="/company/{PHOTOS[photo]}" alt="{escape(alt[en])}" fetchpriority="high">
+      <img src="/{lead_image(photo)}" alt="{escape(alt[en])}" fetchpriority="high">
     </div>
     <nav class="jump" aria-label="{t('本页产品','On this page')}">{''.join(jumps)}</nav>
     {''.join(rows)}

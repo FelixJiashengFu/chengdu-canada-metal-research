@@ -24,7 +24,7 @@ const errors = [];
 const findings = [];
 let checks = 0;
 
-async function fixture(browser, width, options = {}) {
+async function fixture(browser, width, { textSpacing = false, ...options } = {}) {
   const context = await browser.newContext({
     viewport: { width, height: width < 768 ? 844 : 940 },
     serviceWorkers: 'block',
@@ -51,7 +51,13 @@ async function fixture(browser, width, options = {}) {
       assert.equal(url.origin, origin);
       const file = path.resolve(root, '.' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''));
       assert(file.startsWith(root + path.sep));
-      const body = await fs.readFile(file);
+      let body = await fs.readFile(file);
+      if (textSpacing && file.endsWith('.html')) {
+        // Local-only override of the four text spacing settings in WCAG 1.4.12.
+        const style =
+          '<style>body :is(p,button,h1,h2,h3,span,strong,b,a,dd,dt,input,label,summary){line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}</style>';
+        body = Buffer.from(body.toString().replace('</head>', style + '</head>'));
+      }
       resources.push({ name: url.pathname, bytes: body.length });
       return route.fulfill({ body, contentType: types[path.extname(file)] });
     } catch (e) {
@@ -227,6 +233,17 @@ async function journey(browser, width, en) {
 }
 
 async function fallbacks(browser) {
+  const spaced = await fixture(browser, 320, { textSpacing: true });
+  await spaced.page.goto(origin + '/en/');
+  for (const width of [320, 393, 768, 1024]) {
+    await spaced.page.setViewportSize({ width, height: 840 });
+    const contact = spaced.page.locator('#contact');
+    await contact.scrollIntoViewIfNeeded();
+    await check(spaced.page, 'spacing-' + width, false);
+    const bounds = await spaced.page.locator('#tel-china .ic').boundingBox();
+    assert(bounds && bounds.x + bounds.width <= width, 'Phone icon off screen');
+  }
+  await spaced.page.close();
   for (const en of [false, true]) {
     const { page } = await fixture(browser, 390, { javaScriptEnabled: false });
     const start = en ? '/en/' : '/';

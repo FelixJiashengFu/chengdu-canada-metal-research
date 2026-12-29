@@ -16,3 +16,8 @@ for path in station/detail-*.webp station/canopy.webp works/*.webp; do
     cwebp -quiet -metadata none "$@" -resize 160 0 -q 68 "$path" -o "previews/$name-small.webp"
 done
 cwebp -quiet -metadata none -resize 1120 0 -q 81 station/detail-03.webp -o previews/hero.webp
+cwebp -quiet -metadata none -resize 720 0 -q 79 works/storefront.webp -o previews/storefront.webp
+for number in 10 20 33; do
+    cwebp -quiet -metadata none -resize 1120 0 -q 78 "station/detail-$number.webp" -o "previews/$number-guide.webp"
+done
+cwebp -quiet -metadata none -resize 1120 0 -q 78 works/grid.webp -o previews/grid-guide.webp

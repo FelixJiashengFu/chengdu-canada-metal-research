@@ -6,7 +6,7 @@ import re
 
 from .catalog import SITE, read
 from .company import ROOT, PHOTOS, SHEETS, SCRIPTS
-from .guides import GUIDES, products, guide_nav, guide_path, guide_body
+from .guides import GUIDES, products, guide_nav, guide_path, guide_body, lead_image
 from .overview import PUBLIC_PATHS, public_site, validate_public
 
 DOMAIN = SITE / 'domain'
@@ -22,9 +22,10 @@ DESCRIPTIONS = (
     'Chengdu Lisheng supplies and installs stainless steel components, glass railings, doors, windows and transit fittings. Browse site photos, product guides and request a quote.')
 HOMES = ('/', '/en/')
 PATHS = (*HOMES, *(guide_path(slug, en) for slug in GUIDES for en in (False, True)))
+IMAGES = {lead_image(item[1]) for item in GUIDES.values()} | {'company/assets/previews/storefront.webp'}
 EXTRAS = {'CNAME', BAIDU_FILE, 'research.html', '404.html', 'robots.txt', 'sitemap.xml',
           'company/guide.css', 'company/website.css', 'company/website.js',
-          'company/assets/previews/hero.webp'}
+          *IMAGES}
 PRODUCTION_PATHS = PUBLIC_PATHS | EXTRAS | {url[1:]+'index.html' for url in PATHS}
 
 
@@ -119,6 +120,9 @@ def home(template, out, en):
     if html.count(original) != 1:
         raise ValueError('Check the lead image and preload links')
     html = html.replace(original, f'<picture><source media="(max-width: 850px)" srcset="{mobile}">{original}</picture>')
+    # Keep img.src pointing at the original: the plaque zoom needs its exact pixel coordinates.
+    html = html.replace('src="/company/assets/works/storefront.webp"',
+                        'src="/company/assets/works/storefront.webp" srcset="/company/assets/previews/storefront.webp"')
     html = html.replace('<body id="top">','<body id="top" data-home data-assets="/company/">')
     html = re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n', '', html)
     html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,HOMES,TITLES[en],DESCRIPTIONS[en],'3'), html)
@@ -146,7 +150,7 @@ def guide(out, slug, en, data):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   {meta(en, paths, title, descriptions[en], photo)}
   <link rel="icon" href="/company/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="{sheet}">
@@ -158,7 +162,8 @@ def production_site(shared):
     if HOST != 'www.cdlishengmetal.com' or ORIGIN not in read(ROOT/'submit.js'):
         raise ValueError('Confirm the production host and RFQ integration')
     out = public_site(shared)
-    out['company/assets/previews/hero.webp'] = (ROOT/'assets/previews/hero.webp').read_bytes()
+    for name in IMAGES:
+        out[name] = (SITE/name).read_bytes()
     join_assets(out)
     out['research.html'] = out.pop('index.html')
     out['CNAME'] = (DOMAIN/'CNAME').read_bytes()
