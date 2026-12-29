@@ -2,7 +2,7 @@ import { AppModel } from '../AppModel';
 import { explain } from '../data/Api';
 import { chengdu } from '../data/Attendance';
 import { Files, SavedFile } from '../data/Files';
-import { Card, Hint, IconButton, Ink, Title } from './Theme';
+import { Card, Hint, Ink, Title } from './Theme';
 
 function size(bytes: number): string {
   if (bytes < 1000) {
@@ -33,7 +33,7 @@ export struct FilesPage {
 
   private async remove(file: SavedFile): Promise<void> {
     if (await this.model.ask('删除这个文件？', `${file.name} 会从本机删除，无法恢复。业务系统里的记录不受影响。`, '删除')) {
-      this.files?.remove(file);
+      await this.attempt(async (files: Files) => files.remove(file));
       this.list = this.files?.list() ?? [];
     }
   }
@@ -101,8 +101,17 @@ export struct FilesPage {
               .layoutWeight(1)
               .constraintSize({ minHeight: 48 })
               .onClick(() => { this.attempt((files: Files) => files.open(file)); })
-              IconButton({ icon: $r('app.media.ic_more'), words: `${file.name} 的操作` })
-                .bindMenu(this.actions(file))
+              // An IconButton would take the tap for itself, and the menu would stay shut.
+              Button({ type: ButtonType.Normal }) {
+                Image($r('app.media.ic_more'))
+                  .width(22)
+                  .height(22)
+              }
+              .width(48)
+              .height(48)
+              .backgroundColor(Color.Transparent)
+              .accessibilityText(`${file.name} 的操作`)
+              .bindMenu(this.actions(file))
             }
             .width('100%')
           }

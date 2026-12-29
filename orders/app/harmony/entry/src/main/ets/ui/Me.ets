@@ -10,12 +10,18 @@ import { Card, Hint, Ink, QuietButton, Title } from './Theme';
 
 @ComponentV2
 export struct MePage {
-  private model: AppModel = AppModel.current;
-  private support: Support = AppModel.current.deviceKey.support;
+  @Local model: AppModel = AppModel.current;
+  @Local support: Support = AppModel.current.deviceKey.support;
   private version: string = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
   @Local busy: boolean = false;
   @Local fingerprint: boolean = this.mine();
   @Local notices: boolean = AppModel.current.store.workNotices;
+
+  /** The person may come back from the system settings with a new fingerprint. */
+  @Monitor('model.visible')
+  returned(): void {
+    this.support = this.model.deviceKey.support;
+  }
 
   private person(): Person | undefined {
     return this.model.session?.person;

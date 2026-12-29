@@ -126,27 +126,31 @@ struct Shell {
       .layoutWeight(1)
       .width('100%')
 
-      Row() {
-        ForEach(this.places(), (place: Place) => {
-          Column({ space: 4 }) {
-            Image(this.model.tab === place.tab ? place.chosen : place.icon)
-              .width(22)
-              .height(22)
-            Text(place.name)
-              .fontSize(12)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.model.tab === place.tab ? Ink.link : Ink.soft)
-          }
-          .layoutWeight(1)
-          .height('100%')
-          .justifyContent(FlexAlign.Center)
-          .accessibilityGroup(true)
-          .accessibilityText(this.model.tab === place.tab ? place.name + '，已选中' : place.name)
-          .onClick(() => this.model.select(place.tab))
-        }, (place: Place) => place.name)
+      // Only a part without a fixed height can reach under the gesture bar.
+      Column() {
+        Row() {
+          ForEach(this.places(), (place: Place) => {
+            Column({ space: 4 }) {
+              Image(this.model.tab === place.tab ? place.chosen : place.icon)
+                .width(22)
+                .height(22)
+              Text(place.name)
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.model.tab === place.tab ? Ink.link : Ink.soft)
+            }
+            .layoutWeight(1)
+            .height('100%')
+            .justifyContent(FlexAlign.Center)
+            .accessibilityGroup(true)
+            .accessibilityText(this.model.tab === place.tab ? place.name + '，已选中' : place.name)
+            .onClick(() => this.model.select(place.tab))
+          }, (place: Place) => place.name)
+        }
+        .width('100%')
+        .height(64)
       }
       .width('100%')
-      .height(64)
       .backgroundColor(Color.White)
       .border({ width: { top: 1 }, color: Ink.line })
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
