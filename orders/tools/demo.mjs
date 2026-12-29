@@ -5,26 +5,35 @@ import {createServer} from 'node:http';
 import {applicationKey,example,ownerCode,setup,ticket} from '../tests/harness.mjs';
 
 export async function demo({port=8799,seed=true}={}){
-  const site='http://localhost:'+port;
-  const box=await setup(undefined,{bindings:{INBOX_ORIGIN:site}});
-  const {api,db,mf,settings}=box;
-  await api('activate',{ticket,code:ownerCode});
-  await api('member-save',{id:1,name:'付经理（演示）'});
-  if(seed){await fill(api,db,settings);}
+  // Let test runs reserve an ephemeral port before starting the local Worker.
+  // A busy demo port must not leave an orphaned database runtime behind.
+  const server=createServer();
+  await new Promise((resolve,reject)=>{server.once('error',reject).listen(port,'127.0.0.1',resolve);});
+  const site='http://localhost:'+server.address().port;
+  let box;
+  const close=async()=>{server.close();server.closeAllConnections();await box?.mf.dispose();};
+  try{
+    box=await setup(undefined,{bindings:{INBOX_ORIGIN:site}});
+    const {api,db,settings}=box;
+    await api('activate',{ticket,code:ownerCode});
+    await api('member-save',{id:1,name:'付经理（演示）'});
+    if(seed){await fill(api,db,settings);}
+  }catch(error){
+    await close();throw error;
+  }
   async function relay(request,response){
     const chunks=[];
     for await(const chunk of request){chunks.push(chunk);}
-    const reply=await mf.dispatchFetch(site+request.url,{method:request.method,headers:request.headers,redirect:'manual',body:chunks.length?Buffer.concat(chunks):undefined});
+    const reply=await box.mf.dispatchFetch(site+request.url,{method:request.method,headers:request.headers,redirect:'manual',body:chunks.length?Buffer.concat(chunks):undefined});
     const headers=Object.fromEntries(reply.headers);
     delete headers['content-encoding'];delete headers['content-length'];
     response.writeHead(reply.status,headers);response.end(Buffer.from(await reply.arrayBuffer()));
   }
-  const server=createServer((request,response)=>{relay(request,response).catch(()=>response.destroy());});
-  await new Promise((resolve,reject)=>{server.once('error',reject).listen(port,'127.0.0.1',resolve);});
-  return {...box,site,code:ownerCode,close:async()=>{server.close();server.closeAllConnections();await mf.dispose();}};
+  server.on('request',(request,response)=>{relay(request,response).catch(()=>response.destroy());});
+  return {...box,site,code:ownerCode,close};
 }
 const day=offset=>new Date(Date.now()+28_800_000+offset*86_400_000).toISOString().slice(0,10);
-async function fill(api,db,settings){
+export async function fill(api,db,settings){
   await api('pair',{key:applicationKey});
   await api('confirm',{code:settings.messages.at(-1).title.match(/\d{6}/)[0]});
   const staff=await api('invite',{name:'小陈（演示）'});

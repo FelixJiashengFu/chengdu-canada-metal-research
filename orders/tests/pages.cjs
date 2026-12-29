@@ -11,12 +11,12 @@ const root = path.resolve(__dirname, '..');
 async function test() {
   const browser = engine === 'chrome' ? await engines.chromium.launch({ channel: 'chrome' }) : await engines[engine].launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     page.setDefaultTimeout(4000);
     const errors = [],
       assets = [],
       calls = [];
-    let signedIn = false,
+    let signedIn = false, failOnce = '',
       release,
       slowRequest;
     page.on('pageerror', (error) => errors.push(error.message));
@@ -30,7 +30,7 @@ async function test() {
         const file = url.pathname.slice(7) || 'index.html';
         assert.match(
           file,
-          /^(?:index\.html|style\.css|(?:app|kit|access|business|quote|products|money)\.js)$/
+          /^(?:index\.html|(?:style|business|attendance|quote)\.css|manifest\.webmanifest|icon\.svg|(?:apple-touch-icon|icon-192|icon-512)\.png|(?:app|kit|install|attendance|access|business|quote|products|money)\.js)$/
         );
         assets.push(file);
         const asset = ['products.js', 'money.js'].includes(file)
@@ -41,6 +41,10 @@ async function test() {
       const op = url.pathname.slice('/api/admin/'.length);
       const input = req.postDataJSON();
       calls.push({ op, ...input });
+      if(failOnce===op){
+        failOnce='';
+        return route.fulfill({status:503,json:{error:'unavailable'}});
+      }
       if (!signedIn) {
         return route.fulfill({ status: 401, json: { error: 'sign_in' } });
       }
@@ -77,9 +81,9 @@ async function test() {
           sources: [],
           sent: [],
           agreed: [],
-          received: [],
+          received: [{currency:'CNY',amount:-7000,n:1}],
           agreedMonths: [],
-          paidMonths: [],
+          paidMonths: [{month:input.from.slice(0,7),currency:'CNY',amount:-7000}],
           lost: 0
         };
       } else {
@@ -91,6 +95,9 @@ async function test() {
     await page.locator('#login:visible').waitFor();
     assert.equal(assets.includes('quote.js'), false, 'quotation editor loaded on sign-in page');
     assert.equal(assets.includes('business.js'), false, 'business module loaded on sign-in page');
+    for (const lazy of ['quote.css','business.css','attendance.css','attendance.js','access.js','money.js','products.js']) {
+      assert.equal(assets.includes(lazy),false,'unexpected login dependency '+lazy);
+    }
     signedIn = true;
     calls.length = 0;
     await page.goto('about:blank');
@@ -126,6 +133,14 @@ async function test() {
       assert.equal(calls.filter((r) => r.op === op && (r.q || r.ref) === 'WXYZ').length, 1);
       await search.fill('');
       await page.locator(row).filter({ hasText: 'initial' }).first().waitFor();
+      // A failed refresh cannot retain a cursor pointing past the first page.
+      failOnce=op;
+      await search.press('Enter');
+      await page.locator('#'+view+' .list-error').waitFor();
+      assert(await page.locator(more).isHidden());
+      await page.getByRole('button',{name:'重新加载列表'}).click();
+      await page.locator(row).first().waitFor();
+      assert.equal(calls.filter(r=>r.op===op).at(-1).before,start);
     }
     await page.locator('[data-view=report]').click();
     const previous = page.getByRole('button', { name: '上月', exact: true });
@@ -143,6 +158,16 @@ async function test() {
     await (await late).finished();
     await page.waitForLoadState('networkidle');
     assert.equal(await current.getAttribute('aria-pressed'), 'true', 'stale report replaced current range');
+    const bar=page.locator('#report .chart .refund').first();
+    const axis=page.locator('#report .chart .axis').first();
+    assert.equal(await bar.getAttribute('y'),await axis.getAttribute('y1'));
+    assert(Number(await bar.getAttribute('height'))>0,'missing refund bar');
+    assert.match(await page.locator('#report .cards').innerText(),/−¥70\.00/);
+    const currentPeriod=await page.locator('.report-period').innerText();
+    failOnce='report';
+    await previous.click();
+    await page.getByText(/本次查询失败/).waitFor();
+    assert.equal(await page.locator('.report-period').innerText(),currentPeriod);
     assert.deepEqual(errors, []);
     console.log(
       'PASS sign-in payload, one status read, 3 filtered lists, pagination, Enter and delayed reports'

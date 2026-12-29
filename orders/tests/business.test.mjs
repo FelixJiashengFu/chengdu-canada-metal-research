@@ -4,6 +4,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {setup,ticket,ownerCode,applicationKey,example,statements} from './harness.mjs';
 import {authenticator} from './authenticator.mjs';
 import {morningReminder} from '../src/notify.mjs';
+import {addPayment,moveQuote,voidPayment} from '../src/quotes.mjs';
 import {tag} from '../src/common.mjs';
 
 const {equal,match,deepEqual}=assert;
@@ -68,6 +69,13 @@ await test('The upgrade keeps the login, open sessions, enquiries and WeChat bin
   const fresh=await setup();t.after(()=>fresh.mf.dispose());
   deepEqual(await shape(db),await shape(fresh.db));
   equal((await statements('migrations/0002_business.sql')).filter(s=>/drop|delete/i.test(s)).length,0);
+  const [creation]=await statements('migrations/0004_customer_creation.sql');
+  assert.match(creation,/^CREATE TABLE IF NOT EXISTS customer_creation/i);
+  await db.prepare(creation).run();
+  const additions=await statements('migrations/0003_attendance.sql');
+  assert(additions.every(s=>/^CREATE (UNIQUE )?(TABLE|INDEX|VIEW) IF NOT EXISTS attendance_/i.test(s)));
+  for(const s of additions){await db.prepare(s).run();}
+  deepEqual(await shape(db),await shape(fresh.db));
   // Going back: the previous program treats every session as the owner and reads the old table.
   const changed=randomBytes(20).toString('hex');
   equal((await api('rotate',{code:changed})).code,200);
@@ -76,6 +84,208 @@ await test('The upgrade keeps the login, open sessions, enquiries and WeChat bin
   for(const s of await statements('tools/rollback.sql')){await db.prepare(s).run();}
   deepEqual((await db.prepare('SELECT DISTINCT member FROM sessions').all()).results,[{member:1}]);
   equal((await db.prepare('SELECT login_digest FROM owner').first()).login_digest,sha(changed));
+});
+
+const brief=({total:_total,currency:_currency,offered:_offered,offer_currency:_offerCurrency,paid:_paid,...row})=>row;
+await test('Workbench preview matches the first eight rows and keeps the original summary API',async t=>{
+  const {api}=await opened(t);
+  const check=async()=>{
+    const plain=await api('overview'),preview=await api('overview',{preview:true});
+    const {dueDeals,recentDeals,dueMore,recentMore,...totals}=preview;
+    deepEqual(totals,plain);
+    for(const [options,rows,more] of [[{due:true},dueDeals,dueMore],[{stage:'open'},recentDeals,recentMore]]){
+      const {deals}=await api('deals',options);
+      deepEqual(rows,deals.slice(0,8).map(brief));
+      equal(more,deals.length>8);
+    }
+  };
+  await check();
+  const first=await newDeal(api),{customer}=await api('deal',{number:first});
+  await agreed(api,first);
+  for(let i=0;i<7;i++){
+    equal((await api('deal-new',{requestId:id(),source:'phone',customer:customer.id,details:job('二期'+i),due:day(-(i%3))})).code,201);
+  }
+  await check();
+  const future=await newDeal(api,'李工','13912345678','新项目');
+  await api('deal-follow',{number:future,requestId:id(),due:day(1)});
+  await check();
+  const last=await newDeal(api,'本单联系人','13800138000','本日上门');
+  await check();
+  equal((await api('overview',{preview:true})).recentDeals[0].name,'本单联系人');
+  await api('deal-move',{number:last,stage:'lost',reason:'暂不做'});
+  await api('deal-move',{number:first,stage:'done'});
+  await check();
+});
+
+// Reproduce a second device saving between the first device's reads and the
+// transaction with its history entry. No timer or scheduler assumptions.
+async function interleave({db,mf},beforeWrite){
+  let writing=false;
+  return {...await mf.getBindings(),DB:{
+    prepare(query){if(query.startsWith('INSERT INTO event(')){writing=true;}return db.prepare(query);},
+    async batch(steps){
+      if(writing){writing=false;await beforeWrite();}
+      return db.batch(steps);
+    }
+  }};
+}
+
+await test('Concurrent payments cannot cross the confirmed total without explicit confirmation',async t=>{
+  const box=await opened(t),{api}=box;
+  const number=await newDeal(api),q=await agreed(api,number);
+  const pay={number,quoteId:q.id,currency:'CNY',amount:'20000',date:day(),method:'支票',requestId:id()};
+  const env=await interleave(box,async()=>equal((await api('payment-add',{...pay,requestId:id()})).code,201));
+  await assert.rejects(addPayment(env,{id:1},pay),{message:'overpaid',status:409});
+  const view=await api('deal',{number});
+  equal(view.payments.length,1);
+  equal(view.events.filter(e=>e.kind==='payment').length,1);
+  deepEqual((await api('overview')).owing,[{currency:'CNY',amount:q.total-2_000_000,n:1}]);
+  equal((await api('payment-add',{...pay,confirm:true})).code,201);
+  equal((await api('payment-add',pay)).code,200);
+  equal((await api('payment-add',{...pay,method:'现金'})).error,'already_recorded');
+  equal((await api('deal',{number})).payments.length,2);
+});
+
+await test('Sending a delayed draft never rewinds a job after a colleague agrees a different revision',async t=>{
+  const box=await opened(t),{api}=box;
+  const number=await newDeal(api);
+  const draft=await api('quote-save',{number,requestId:id(),currency:'CNY',validUntil:day(15),details:offer()});
+  const env=await interleave(box,()=>agreed(api,number,offer('10000')));
+  await assert.rejects(moveQuote(env,{id:1},{id:draft.id,state:'sent',version:1}),{message:'stale',status:409});
+  const view=await api('deal',{number});
+  equal(view.deal.stage,'preparing');
+  equal(view.quotes.find(q=>q.id===draft.id).state,'draft');
+  equal(view.quotes.filter(q=>q.state==='accepted').length,1);
+  equal(view.events.filter(e=>e.kind==='quote'&&e.body.to==='sent').length,1);
+});
+
+await test('Sending a quote checks the customer and project together before freezing the address block',async t=>{
+  const box=await opened(t),{api}=box;
+  const number=await newDeal(api);
+  const draft=await api('quote-save',{number,requestId:id(),currency:'CNY',validUntil:day(15),details:offer()});
+  const {customer,deal}=await api('deal',{number});
+  const moved={id:draft.id,state:'sent',version:1};
+  const changePerson=await interleave(box,async()=>{
+    equal((await api('customer-save',{id:customer.id,version:customer.version,details:{...customer.details,name:'陈经理'}})).code,200);
+  });
+  await assert.rejects(moveQuote(changePerson,{id:1},moved),{message:'stale',status:409});
+  const changeProject=await interleave(box,async()=>{
+    equal((await api('deal-save',{number,version:deal.version,details:{...deal.details,title:'新项目'}})).code,200);
+  });
+  await assert.rejects(moveQuote(changeProject,{id:1},moved),{message:'stale',status:409});
+  equal((await api('quote-move',{...moved,customerVersion:customer.version})).error,'stale');
+  equal((await api('quote-move',{...moved,dealVersion:deal.version})).error,'stale');
+  const latest=await api('deal',{number});
+  const send={...moved,customerVersion:latest.customer.version,dealVersion:latest.deal.version};
+  equal((await api('quote-move',send)).code,200);
+  equal((await api('quote-move',send)).repeated,true);
+  const {to}=(await api('quote',{id:draft.id})).quote.details;
+  deepEqual([to.name,to.title],['陈经理','新项目']);
+});
+
+await test('Retrying the same accepted revision does not add events or undo later work',async t=>{
+  const box=await opened(t),{api}=box,number=await newDeal(api);
+  const draft=await api('quote-save',{number,requestId:id(),currency:'CNY',validUntil:day(15),details:offer()});
+  const send={id:draft.id,state:'sent',version:1},accept={id:draft.id,state:'accepted',version:2};
+  const other=await interleave(box,async()=>equal((await api('quote-move',send)).code,200));
+  equal((await (await moveQuote(other,{id:1},send)).json()).repeated,true);
+  equal((await api('quote-move',accept)).code,200);
+  equal((await api('deal-move',{number,stage:'shipping'})).code,200);
+  const retry=await api('quote-move',accept);
+  deepEqual([retry.code,retry.stage,retry.repeated],[200,'shipping',true]);
+  const view=await api('deal',{number});
+  equal(view.events.filter(e=>e.kind==='quote'&&e.body.to==='accepted').length,1);
+  equal(view.deal.stage,'shipping');
+  equal((await api('quote-move',{id:draft.id,state:'void',version:3,reason:'改期'})).code,200);
+  equal((await api('quote-move',accept)).error,'stale');
+});
+
+await test('Reports use Chengdu midnight, leap days and signed monthly totals after refunds and reversals',async t=>{
+  const {api,db}=await opened(t),number=await newDeal(api),q=await agreed(api,number);
+  const midnight=Date.parse('2024-03-01T00:00:00+08:00')/1000;
+  await db.prepare('UPDATE quote SET sent=?,decided=? WHERE id=?').bind(midnight-1,midnight,q.id).run();
+  const payment=(amount,date,kind='in')=>({number,requestId:id(),amount,date,kind});
+  const first=payment('120.03','2024-02-29'),second=payment('50.04','2024-03-01'),back=payment('130.06','2024-03-01','refund');
+  const incoming=await api('payment-add',first);
+  equal(incoming.code,201);
+  equal((await api('payment-add',second)).code,201);
+  const refund=await api('payment-add',back);
+  equal(refund.code,201);
+  equal((await api('payment-add',back)).code,200);
+  equal((await api('payment-add',payment('0.01','2025-02-29'))).error,'date');
+  equal((await api('payment-add',payment('1','2024-02-29','invalid'))).code,400);
+  const daily=date=>api('report',{from:date,to:date});
+  const feb=await daily('2024-02-29'),mar=await daily('2024-03-01');
+  deepEqual([feb.sent[0].amount,feb.agreed.length,mar.sent.length,mar.agreed[0].amount],[q.total,0,0,q.total]);
+  deepEqual([feb.received[0].amount,mar.received[0].amount],[12_003,-8002]);
+  const report=await api('report',{from:'2024-02-29',to:'2024-03-01'});
+  deepEqual(report.received,[{currency:'CNY',n:3,amount:4001}]);
+  deepEqual(report.paidMonths,[{month:'2024-02',currency:'CNY',amount:12_003},{month:'2024-03',currency:'CNY',amount:-8002}]);
+  equal((await api('payment-void',{id:incoming.id,reason:'误录'})).error,'refund_first');
+  equal((await api('payment-void',{id:refund.id,reason:'金额有误'})).code,200);
+  equal((await api('payment-void',{id:refund.id,reason:'金额有误'})).error,'stale');
+  equal((await api('payment-add',back)).error,'already_recorded');
+  equal((await daily('2024-03-01')).received[0].amount,5004);
+  deepEqual((await api('overview')).owing,[{currency:'CNY',amount:q.total-17_007,n:1}]);
+});
+
+await test('A payment dialog cannot charge a replacement quotation or the wrong currency',async t=>{
+  const {api}=await opened(t);
+  const number=await newDeal(api),first=await agreed(api,number);
+  const deposit={number,amount:'100',date:day(),quoteId:first.id,currency:'CNY',requestId:id()};
+  equal((await api('payment-add',deposit)).code,201);
+  equal((await api('quote-move',{id:first.id,version:3,state:'void',reason:'重报'})).code,200);
+  deepEqual((await api('overview')).owing,[]);
+  equal((await api('payment-add',{...deposit,requestId:id()})).error,'needs_agreed_quote');
+  const next=await agreed(api,number,offer('8000'));
+  deepEqual((await api('overview')).owing,[{currency:'CNY',amount:next.total-10_000,n:1}]);
+  equal((await api('payment-add',{...deposit,requestId:id(),confirm:true})).error,'payment_changed');
+  equal((await api('payment-add',{...deposit,requestId:id(),quoteId:next.id,currency:'CAD'})).error,'payment_changed');
+  equal((await api('payment-add',{...deposit,requestId:id(),kind:'refund',currency:'USD'})).error,'payment_changed');
+  equal((await api('payment-add',{...deposit,requestId:id(),kind:'refund'})).code,201);
+  const {payments}=await api('deal',{number});
+  equal(payments.length,2);
+  deepEqual((await api('overview')).owing,[{currency:'CNY',amount:next.total,n:1}]);
+  equal((await api('report',{from:day(),to:day()})).received[0].amount,0);
+});
+
+await test('Concurrent duplicate payments and reversals affect the history and balance once',async t=>{
+  const box=await opened(t),{api}=box,number=await newDeal(api),q=await agreed(api,number);
+  const owner={id:1,role:'owner'};
+  const incoming={number,requestId:id(),amount:'31640',date:day(),quoteId:q.id,currency:'CNY'};
+  const pay=await interleave(box,async()=>equal((await api('payment-add',incoming)).code,201));
+  equal((await addPayment(pay,owner,incoming)).status,200);
+  const {payments}=await api('deal',{number});
+  equal(payments.length,1);
+  const change={id:payments[0].id,reason:'误录'};
+  const reverse=await interleave(box,async()=>equal((await api('payment-void',change)).code,200));
+  await assert.rejects(voidPayment(reverse,owner,change),{message:'stale',status:409});
+  const view=await api('deal',{number});
+  equal(view.events.filter(e=>e.kind==='payment').length,2);
+  equal((await api('audit')).entries.filter(e=>e.action==='payment_voided').length,1);
+  deepEqual((await api('overview')).owing,[{currency:'CNY',amount:q.total,n:1}]);
+});
+
+await test('Full Chinese contact records and 100 custom lines fit the same limits as the UI',async t=>{
+  const {api}=await opened(t);
+  const contacts=Array.from({length:20},(_,i)=>({method:'email',value:'采购部'+i+'@'+('金'.repeat(18)+'.').repeat(4)+'example.org'}));
+  const customer={name:'名'.repeat(60),company:'企'.repeat(100),address:'址'.repeat(200),notes:'记'.repeat(1000),language:'zh',contacts};
+  const rows=Array.from({length:100},()=>({id:'',name:'件'.repeat(80),spec:'规'.repeat(300),quantity:'1000000.123456',unit:'m²'}));
+  const order={requestId:id(),source:'phone',newCustomer:customer,details:{title:'单'.repeat(100),location:'地'.repeat(130),notes:'项'.repeat(2000),rows}};
+  const made=await api('deal-new',order);
+  equal(made.code,201);
+  const record=await api('deal',{number:made.number});
+  deepEqual(record.deal.details.rows,rows);
+  equal((await api('customer-save',{id:record.customer.id,version:record.customer.version,details:customer})).code,200);
+  const proposal={number:made.number,requestId:id(),currency:'CNY',validUntil:day(5),details:{
+    ...offer(),leadTime:'周'.repeat(200),payment:'款'.repeat(400),terms:'约'.repeat(2000),rows:rows.map(row=>({...row,price:'1234.1234'}))
+  }};
+  const draft=await api('quote-save',proposal);
+  equal(draft.code,201);
+  deepEqual((await api('quote',{id:draft.id})).quote.details.rows,proposal.details.rows);
+  proposal.details.rows.push(proposal.details.rows[0]);
+  equal((await api('quote-save',proposal)).error,'items');
+  equal((await api('customer-save',{details:{...customer,notes:'记'.repeat(1001)}})).code,400);
 });
 
 await test('From website enquiry to agreed price, payment and completion',async t=>{
@@ -589,4 +799,16 @@ await test('Quick enquiries: email with the file, conversion, and removal by eit
   deepEqual(sorted(erased.references),sorted([first,byMail,byPhone,before].map(r=>r.reference)));
   deepEqual((await api('list')).orders.map(o=>o.reference),[old.reference]);
   deepEqual((await db.prepare('SELECT DISTINCT reference FROM rfq_contact').all()).results,[{reference:old.reference}]);
+});
+
+await test('A retried customer form without contact details creates only one record',async t=>{
+  const {api,db}=await opened(t);
+  const body={requestId:id(),details:{...person(),contacts:[]}};
+  const [a,b]=await Promise.all([api('customer-save',body),api('customer-save',body)]);
+  deepEqual([a.code,b.code].sort((x,y)=>x-y),[200,201]);
+  equal(a.id,b.id);
+  const retried=await api('customer-save',{...body,details:{...body.details,name:'新备注'}});
+  equal(retried.id,a.id);equal(retried.repeated,true);
+  equal((await db.prepare('SELECT COUNT(*) n FROM customer').first()).n,1);
+  equal((await api('customer',{id:a.id})).customer.details.name,body.details.name);
 });

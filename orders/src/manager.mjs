@@ -2,16 +2,18 @@ import {audit,fail,json,now,openSealed,quota,readJSON,sql} from './common.mjs';
 import {customerView,eraseCustomer,listCustomers,saveCustomer} from './customers.mjs';
 import {convert,createDeal,dealView,deleteDeal,followUp,listDeals,moveDeal,saveDeal} from './deals.mjs';
 import {authorized,changeMember,invite,login,logout,members,ownerOnly,rotate} from './identity.mjs';
-import {mailStatus,sendAgain,switchMail,testMail} from './mail.mjs';
+import {mailOn,mailStatus,sendAgain,switchMail,testMail} from './mail.mjs';
 import {beginPair,confirmPair,deliver,requestCheck} from './notify.mjs';
 import {passkeys,register,registerOptions,removePasskey,signin,signinOptions} from './passkey.mjs';
 import {addPayment,moveQuote,quoteView,saveQuote,voidPayment} from './quotes.mjs';
 import {auditLog,exportPage,overview,readSettings,report,saveSettings} from './reports.mjs';
+import {attendance,attendanceStatus,punch,saveSite} from './attendance.mjs';
 
 // Everything here needs a signed-in person. Handlers that only the owner may use check it themselves.
 const actions={
-  'overview':(env,who)=>overview(env,who),
-  'members':env=>members(env),
+  overview,
+  attendance,'attendance-status':attendanceStatus,'attendance-punch':punch,'attendance-site-save':saveSite,
+  members,
   invite,'member-save':changeMember,
   'passkeys':(env,who)=>passkeys(env,who),'passkey-options':(env,who)=>registerOptions(env,who),
   'passkey-add':register,'passkey-remove':removePasskey,
@@ -25,17 +27,26 @@ const actions={
   report,'settings':async env=>json({settings:await readSettings(env)}),'settings-save':saveSettings,
   'audit':(env,who)=>auditLog(env,who),'export':exportPage
 };
-const large=new Set(['deal-new','deal-save','quote-save','settings-save']);
+// Form lengths count characters. A full Chinese job can exceed 128 KiB on the
+// wire even within all 100 line, 20 contact and individual field limits.
+const formKiB=new Map([['deal-new',160],['deal-save',160],['quote-save',160],['settings-save',128],['customer-save',16]]);
+// New business actions are not implicitly available to attendance-only staff.
+const personal=new Set(['status','members','logout','rotate','passkeys','passkey-options','passkey-add','passkey-remove',
+  'attendance-status','attendance','attendance-punch']);
 
 const fields='seq,reference,received,items,state,notification,signal,attempts,next_try,sent_at,mail,mail_note,mail_at,consent_version IN (\'quick-1\',\'quick-2\') AS quick';
 const attention="(notification IN ('waiting','deferred','failed','uncertain') OR mail='failed')";
 async function status(env,who){
+  if(who.attendanceOnly){return json({ok:true,me:{id:who.id,name:who.name,role:who.role,attendanceOnly:true}});}
+  // The navigation bar refreshes on every screen. Read all three values in one trip.
   const config=await sql(env.DB,
-    "SELECT confirmed,expiry,failures,(SELECT expires FROM limits WHERE label='provider_pause') AS pause, (SELECT state FROM notification_check WHERE binding=wechat.confirmed) AS testState FROM wechat WHERE id=1").first();
-  const counts=await sql(env.DB,
-    "SELECT COUNT(*) AS total, COALESCE(SUM(state='new'),0) AS fresh,COALESCE(SUM("+attention+"),0) AS attention FROM rfq WHERE test=0").first();
+    "SELECT confirmed,expiry,failures,(SELECT expires FROM limits WHERE label='provider_pause') AS pause,"+
+    " (SELECT state FROM notification_check WHERE binding=wechat.confirmed) AS testState,"+mailOn+" AS mail,counts.*"+
+    " FROM wechat CROSS JOIN (SELECT COUNT(*) AS total, COALESCE(SUM(state='new'),0) AS fresh,"+
+    "COALESCE(SUM("+attention+"),0) AS attention FROM rfq WHERE test=0) counts WHERE wechat.id=1").first();
   return json({ok:true,me:{id:who.id,name:who.name,role:who.role},confirmed:config.confirmed,pending:config.expiry>now()&&config.failures<5?config.expiry:null,
-    pause:config.pause>now()?config.pause:null,testState:config.testState,mail:await mailStatus(env),...counts});
+    pause:config.pause>now()?config.pause:null,testState:config.testState,mail:await mailStatus(env,config.mail),
+    total:config.total,fresh:config.fresh,attention:config.attention});
 }
 async function list(env,body){
   const clauses=['test=0'],args=[];
@@ -52,11 +63,12 @@ async function list(env,body){
   return json({orders:rows.results.slice(0,20),more:rows.results.length>20});
 }
 export async function manage(req,env,ctx,action){
-  const data=await readJSON(req,large.has(action)?131_072:8192);
+  const data=await readJSON(req,(formKiB.get(action)??8)*1024);
   if(action==='activate'||action==='login'){return login(req,env,action,data);}
   if(action==='passkey-challenge'){return signinOptions(req,env);}
   if(action==='passkey-login'){return signin(req,env,data);}
   const who=await authorized(req,env);
+  if(who.attendanceOnly&&!personal.has(action)){fail(403,'attendance_only');}
   if(Object.hasOwn(actions,action)){return actions[action](env,who,data);}
   const origin=new URL(req.url).origin;
   switch(action){

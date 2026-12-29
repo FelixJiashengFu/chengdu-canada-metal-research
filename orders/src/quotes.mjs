@@ -29,12 +29,12 @@ function quoteFields(data){
   return {fields,total:totals.total};
 }
 async function findQuote(env,id){
-  const row=await sql(env.DB,'SELECT quote.*,deal.number AS job,deal.stage,deal.inquiry,deal.customer,deal.details AS project FROM quote JOIN deal ON deal.id=quote.deal WHERE quote.id=?',whole(id)).first();
+  const row=await sql(env.DB,'SELECT quote.*,deal.number AS job,deal.stage,deal.inquiry,deal.customer,deal.details AS project,deal.version AS project_version FROM quote JOIN deal ON deal.id=quote.deal WHERE quote.id=?',whole(id)).first();
   if(!row){fail(404,'missing');}
   return row;
 }
 export async function quoteView(env,body){
-  const {details,inquiry:_inquiry,project:_project,request_key:_key,...row}=await findQuote(env,body.id);
+  const {details,inquiry:_inquiry,project:_project,project_version:_version,request_key:_key,...row}=await findQuote(env,body.id);
   return json({quote:{...row,details:await openOr(env,label(row.id),details,{erased:true})}});
 }
 async function updateDraft(env,{id,version},{fields,total,currency,until}){
@@ -84,22 +84,32 @@ export async function moveQuote(env,who,body){
   const row=await findQuote(env,body.id),to=String(body.state||''),version=whole(body.version);
   if(!Object.hasOwn(moves,to)){fail(400,'invalid_status');}
   const undo=to==='void'&&row.state==='accepted',live=to==='sent'||to==='accepted';
+  // A lost response is not a conflicting edit. Only acknowledge the exact next
+  // version in the requested state. A voided or superseded result stays stale.
+  const replay=latest=>live&&latest.state===to&&latest.version===version+1?
+    json({ok:true,stage:latest.stage,repeated:true}):fail(409,'stale');
   if(undo){ownerOnly(who);}
   const typed=text(body.reason??'',300,undo,true),reason=row.project==='-'?'':typed;
-  if(!moves[to].includes(row.state)||version!==row.version){fail(409,'stale');}
+  if(!moves[to].includes(row.state)||version!==row.version){return replay(row);}
   if(to==='sent'&&row.total<=0){fail(400,'amount');}
   if(to==='sent'&&row.valid_until<today()){fail(409,'quote_expired');}
   if(to==='accepted'&&row.valid_until<today()&&body.confirm!==true){fail(409,'quote_expired');}
   if(live&&['lost','done'].includes(row.stage)){fail(409,'deal_closed');}
   if(to==='accepted'&&(await sql(env.DB,'SELECT '+otherMoney+' AS held FROM quote WHERE id=?',row.id).first()).held){fail(409,'other_currency');}
   let {details}=row;
+  const ready=['EXISTS(SELECT 1 FROM quote WHERE id=? AND state=? AND version=?'+(live?" AND NOT EXISTS(SELECT 1 FROM deal WHERE id=quote.deal AND stage IN ('done','lost'))":'')+(to==='accepted'?' AND NOT '+otherMoney:'')+')',row.id,row.state,version];
+  const stage=to==='accepted'?'preparing':undo?'quoted':to==='sent'&&row.stage==='following'?'quoted':null;
   if(to==='sent'){
     // From here on the page shows the customer and project as they were when it was sent.
     const [fields,project,customer]=await Promise.all([openSealed(env,label(row.id),details),openSealed(env,'deal:'+row.deal,row.project),openCustomer(env,row.customer)]);
+    if((body.dealVersion!==undefined&&body.dealVersion!==row.project_version)||
+      (body.customerVersion!==undefined&&body.customerVersion!==customer.version)){fail(409,'stale');}
+    // Check the exact inputs used for the address block. The batch itself may
+    // move following to quoted, but must never rewind a different agreed job.
+    ready[0]+=' AND EXISTS(SELECT 1 FROM deal d JOIN customer c ON c.id=d.customer WHERE d.id=? AND d.version=? AND c.version=? AND d.stage IN (?,?))';
+    ready.push(row.deal,row.project_version,customer.version,row.stage,stage||row.stage);
     details=await seal(env,label(row.id),{...fields,to:addressee(customer.details,project)});
   }
-  const ready=['EXISTS(SELECT 1 FROM quote WHERE id=? AND state=? AND version=?'+(live?" AND NOT EXISTS(SELECT 1 FROM deal WHERE id=quote.deal AND stage IN ('done','lost'))":'')+(to==='accepted'?' AND NOT '+otherMoney:'')+')',row.id,row.state,version];
-  const stage=to==='accepted'?'preparing':undo?'quoted':to==='sent'&&row.stage==='following'?'quoted':null;
   const steps=[await addEvent(env,row.deal,who,'quote',{number:row.number,to,total:row.total,currency:row.currency,reason},ready)];
   if(stage){
     steps.push(sql(env.DB,'UPDATE deal SET stage=?,updated=?,closed=NULL WHERE id=? AND '+ready[0],stage,now(),row.deal,...ready.slice(1)),syncInquiry(env,row.inquiry,stage,ready));
@@ -114,43 +124,69 @@ export async function moveQuote(env,who,body){
     if(repeated(error)){fail(409,'already_accepted');}
     throw error;
   }
-  if(!done.at(-1).results.length){fail(409,'stale');}
+  if(!done.at(-1).results.length){return replay(await findQuote(env,row.id));}
   return json({ok:true,stage:stage||row.stage});
 }
 
 /** Money in follows the agreed quotation. Money back only needs money that was received. */
 export async function addPayment(env,who,body){
+  if(body.kind!==undefined&&!['in','refund'].includes(body.kind)){fail(400,'invalid_fields');}
   const deal=await findDeal(env,body.number),kind=body.kind==='refund'?'refund':'in',key=requestKey(body.requestId);
   const cents=decimal(text(body.amount??'',20,true),2),date=day(body.date,true);
   if(cents===null||cents<=0n||cents>1_000_000_000_000n){fail(400,'amount');}
   if(date>today()){fail(400,'date');}
   const details={method:text(body.method??'',60),note:text(body.note??'',300,false,true)},amount=Number(cents);
-  const existing=async()=>{
-    const row=await sql(env.DB,'SELECT deal,kind,amount,paid_on FROM payment WHERE request_key=?',key).first();
-    if(row&&(row.deal!==deal.id||row.kind!==kind||row.amount!==amount||row.paid_on!==date)){fail(409,'already_recorded');}
-    return row&&json({ok:true});
+  const lookup=()=>sql(env.DB,'SELECT id,deal,kind,currency,amount,paid_on,details,voided FROM payment WHERE request_key=?',key);
+  const existing=async row=>{
+    if(!row){return null;}
+    if(row.voided!==null||row.deal!==deal.id||row.kind!==kind||row.amount!==amount||row.paid_on!==date||
+      (body.currency!==undefined&&row.currency!==body.currency)){fail(409,'already_recorded');}
+    if(row.details!=='-'){
+      const saved=await openSealed(env,'payment:'+row.id,row.details);
+      if(saved.method!==details.method||saved.note!==details.note){fail(409,'already_recorded');}
+    }
+    return json({ok:true});
   };
-  const before=await existing();
+  const accepted=()=>sql(env.DB,"SELECT id,currency,total FROM quote WHERE deal=? AND state='accepted'",deal.id);
+  const [prior,agreement,balance]=await env.DB.batch([
+    lookup(),accepted(),sql(env.DB,'SELECT currency,'+net+' AS amount FROM payment WHERE deal=? AND voided IS NULL GROUP BY currency HAVING '+net+'<>0',deal.id)
+  ]);
+  const before=await existing(prior.results[0]);
   if(before){return before;}
-  const agreed=await sql(env.DB,"SELECT currency,total FROM quote WHERE deal=? AND state='accepted'",deal.id).first();
-  const held=await sql(env.DB,'SELECT currency,'+net+' AS amount FROM payment WHERE deal=? AND voided IS NULL GROUP BY currency HAVING '+net+'<>0',deal.id).first();
+  const agreed=agreement.results[0],held=balance.results[0];
   const currency=kind==='in'?agreed?.currency:held?.currency;
   if(kind==='in'&&!agreed){fail(409,'needs_agreed_quote');}
+  if((body.currency!==undefined&&currency&&currency!==body.currency)||
+    (kind==='in'&&body.quoteId!==undefined&&agreed.id!==body.quoteId)){fail(409,'payment_changed');}
   if(kind==='refund'&&amount>(held?.amount||0)){fail(409,'refund_too_large');}
   if(kind==='in'&&(held?.amount||0)+amount>agreed.total&&body.confirm!==true){fail(409,'overpaid');}
-  const allowed=kind==='in'?["EXISTS(SELECT 1 FROM quote WHERE deal=? AND state='accepted' AND currency=?)",deal.id,currency]:
-    ['(SELECT '+net+' FROM payment WHERE deal=? AND currency=? AND voided IS NULL)>=?',deal.id,currency,amount];
+  // The quoted price and the balance can change while this form is open or a
+  // second device is writing. Recheck both inside the same batch as the ledger.
+  const paid='(SELECT '+net+' FROM payment WHERE deal=? AND currency=? AND voided IS NULL)';
+  const allowed=kind==='in'?["EXISTS(SELECT 1 FROM quote WHERE id=? AND deal=? AND state='accepted' AND currency=?)",agreed.id,deal.id,currency]:
+    [paid+'>=?',deal.id,currency,amount];
+  if(kind==='in'&&body.confirm!==true){
+    allowed[0]+=' AND '+paid+'<=?';
+    allowed.push(deal.id,currency,agreed.total-amount);
+  }
   const [id]=await claim(env,'payment');
   try{
     const saved=(await env.DB.batch([
       await addEvent(env,deal.id,who,'payment',{to:kind,amount,currency,date},allowed),
-      sql(env.DB,'INSERT INTO payment(id,deal,request_key,kind,amount,currency,paid_on,details,member,created) SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+allowed[0]+' RETURNING id',
+      sql(env.DB,"INSERT INTO payment(id,deal,request_key,kind,amount,currency,paid_on,details,member,created) SELECT ?,id,?,?,?,?,?,CASE WHEN details='-' THEN '-' ELSE ? END,?,? FROM deal WHERE id=? AND "+allowed[0]+' RETURNING id',
         // Nothing personal is written into jobs whose customer asked for removal.
-        id,deal.id,key,kind,amount,currency,date,deal.details==='-'?'-':await seal(env,'payment:'+id,details),who.id,now(),...allowed.slice(1))
+        id,key,kind,amount,currency,date,deal.details==='-'?'-':await seal(env,'payment:'+id,details),who.id,now(),deal.id,...allowed.slice(1))
     ])).at(-1).results[0];
-    if(!saved){fail(409,kind==='in'?'needs_agreed_quote':'refund_too_large');}
+    if(!saved){
+      const other=await existing(await lookup().first());
+      if(other){return other;}
+      if(kind==='refund'){fail(409,'refund_too_large');}
+      const current=await accepted().first();
+      if(!current){fail(409,'needs_agreed_quote');}
+      fail(409,current.id!==agreed.id?'payment_changed':'overpaid');
+    }
   }catch(error){
-    const other=repeated(error)&&await existing();
+    const other=repeated(error)&&await existing(await lookup().first());
     if(other){return other;}
     throw error;
   }
@@ -172,6 +208,12 @@ export async function voidPayment(env,who,body){
     sql(env.DB,"INSERT INTO audit(at,member,action,target) SELECT ?,?,'payment_voided',? WHERE "+allowed[0],now(),who.id,String(id),...allowed.slice(1)),
     sql(env.DB,'UPDATE payment SET voided=? WHERE id=? AND '+allowed[0]+' RETURNING id',now(),id,...allowed.slice(1))
   ])).at(-1).results[0];
-  if(!saved){fail(409,row.kind==='in'?'refund_first':'currency_changed');}
+  if(!saved){
+    // A different device may already have reversed this entry. Ask the client
+    // to reload, rather than suggesting a further refund or currency change.
+    const current=await sql(env.DB,'SELECT id FROM payment WHERE id=? AND voided IS NULL',id).first();
+    if(!current){fail(409,'stale');}
+    fail(409,row.kind==='in'?'refund_first':'currency_changed');
+  }
   return json({ok:true});
 }

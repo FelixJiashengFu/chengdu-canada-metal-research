@@ -1,5 +1,5 @@
 import {always,claim,day,fail,json,now,openOr,openSealed,repeated,requestKey,seal,sql,text,today,whole} from './common.mjs';
-import {contactList,customerExists,customerFields,customerMatches,joinCustomer,newCustomer,openCustomer,recognise,senderContacts} from './customers.mjs';
+import {contactList,customerExists,customerFields,customerFromRow,customerMatches,joinCustomer,newCustomer,openCustomer,recognise,senderContacts} from './customers.mjs';
 import {ownerOnly} from './identity.mjs';
 import {decimal} from './money.mjs';
 import {products,units} from './products.mjs';
@@ -43,9 +43,12 @@ export async function addEvent(env,deal,who,kind,body,[when,...args]=always,key=
 }
 /** After a customer asked for removal, nothing new is written into the jobs kept for the accounts. */
 export const stillKnown=deal=>{if(deal.details==='-'){fail(409,'already_erased');}return deal;};
-export async function findDeal(env,number){
+function dealQuery(env,number){
   if(!numberFormat.test(String(number||''))){fail(400,'reference');}
-  const row=await sql(env.DB,'SELECT * FROM deal WHERE number=?',number).first();
+  return sql(env.DB,'SELECT * FROM deal WHERE number=?',number);
+}
+export async function findDeal(env,number){
+  const row=await dealQuery(env,number).first();
   if(!row){fail(404,'missing');}
   return row;
 }
@@ -129,6 +132,33 @@ export async function createDeal(env,who,body){
 }
 /** Money received less money returned. Payments that were crossed out do not count. */
 export const net="COALESCE(SUM(CASE payment.kind WHEN 'in' THEN payment.amount ELSE -payment.amount END),0)";
+export const openStages="stage NOT IN ('done','lost')";
+const dueNow='due IS NOT NULL AND due<=? AND '+openStages;
+const briefColumns='deal.id,number,deal.customer,stage,assignee,due,deal.created,deal.details,customer.details AS person';
+const joinCustomerRow=' FROM deal JOIN customer ON customer.id=deal.customer';
+/** Only decode each customer once, even with several jobs for the same customer. */
+async function briefRows(env,rows,accept){
+  const customers=new Map();
+  const result=await Promise.all(rows.map(async({details,person,...row})=>{
+    if(!customers.has(row.customer)){customers.set(row.customer,openSealed(env,'customer:'+row.customer,person));}
+    const [d,c]=await Promise.all([openOr(env,label(row.id),details,erased),customers.get(row.customer)]);
+    if(accept&&!accept(row,d,c)){return null;}
+    return {...row,title:d.title,location:d.location,items:d.rows.length,name:d.person?.name||c.name,company:c.company};
+  }));
+  return result.filter(Boolean);
+}
+const previewSize=8;
+/** Union the two index-ordered shortlists before reading details. No line prices or payment sums are needed on the home screen. */
+export function previewQuery(env,date){
+  return sql(env.DB,'WITH due_jobs AS (SELECT id FROM deal WHERE '+dueNow+' ORDER BY due,id LIMIT '+previewSize+'), '+
+    'recent_jobs AS (SELECT id FROM deal WHERE '+openStages+' ORDER BY id DESC LIMIT '+previewSize+') '+
+    'SELECT '+briefColumns+joinCustomerRow+' WHERE deal.id IN (SELECT id FROM due_jobs UNION SELECT id FROM recent_jobs) ORDER BY deal.id DESC',date);
+}
+export async function previewLists(env,rows,date,dueCount,openCount){
+  const list=await briefRows(env,rows);
+  const due=list.filter(row=>row.due&&row.due<=date).sort((a,b)=>a.due===b.due?a.id-b.id:a.due<b.due?-1:1);
+  return {dueDeals:due.slice(0,previewSize),recentDeals:list.slice(0,previewSize),dueMore:dueCount>previewSize,recentMore:openCount>previewSize};
+}
 const amounts="(SELECT total FROM quote WHERE deal=deal.id AND state='accepted') AS total,"+
   "(SELECT currency FROM quote WHERE deal=deal.id AND state='accepted') AS currency,"+
   "(SELECT total FROM quote WHERE deal=deal.id AND state='sent' ORDER BY revision DESC LIMIT 1) AS offered,"+
@@ -138,10 +168,10 @@ export async function listDeals(env,who,body){
   const clauses=[],args=[],query=text(body.q??'',60),byDate=body.due===true;
   const add=(clause,...values)=>{clauses.push(clause);args.push(...values);};
   if(stages.has(body.stage)){add('stage=?',body.stage);}
-  else if(body.stage==='open'){add("stage NOT IN ('done','lost')");}
+  else if(body.stage==='open'){add(openStages);}
   else if(body.stage==='working'){add("stage IN ('preparing','making','shipping','installing')");}
   if(body.mine===true){add('assignee=?',who.id);}
-  if(byDate){add("due IS NOT NULL AND due<=? AND stage NOT IN ('done','lost')",today());}
+  if(byDate){add(dueNow,today());}
   if(body.owing===true){add("COALESCE((SELECT total FROM quote WHERE deal=deal.id AND state='accepted'),0)>(SELECT "+net+" FROM payment WHERE deal=deal.id AND voided IS NULL)");}
   const normalized=plain(query),code=/^[a-z0-9]{2,16}$/.test(normalized)?normalized:'';
   // A short numeric lookup is a serial suffix. Keep the date separator so
@@ -158,30 +188,36 @@ export async function listDeals(env,who,body){
     if(byDate){const due=day(body.before.due,true);add('(due>? OR (due=? AND deal.id>?))',due,due,whole(body.before.id));}
     else{add('deal.id<?',whole(body.before));}
   }
-  const rows=(await sql(env.DB,'SELECT deal.id,number,deal.customer,stage,assignee,due,deal.created,deal.details,customer.details AS person,'+amounts+
-    ' FROM deal JOIN customer ON customer.id=deal.customer'+(clauses.length?' WHERE '+clauses.join(' AND '):'')+' ORDER BY '+(byDate?'due,deal.id':'deal.id DESC')+' LIMIT 21',...args).all()).results;
-  const list=await Promise.all(rows.slice(0,20).map(async({details,person,...row})=>{
-    const [d,c]=await Promise.all([openOr(env,label(row.id),details,erased),openSealed(env,'customer:'+row.customer,person)]);
+  const rows=(await sql(env.DB,'SELECT '+briefColumns+','+amounts+joinCustomerRow+
+    (clauses.length?' WHERE '+clauses.join(' AND '):'')+' ORDER BY '+(byDate?'due,deal.id':'deal.id DESC')+' LIMIT 21',...args).all()).results;
+  const list=await briefRows(env,rows.slice(0,20),(row,d,c)=>{
     const byNumber=code&&(suffix?row.number.endsWith(code):plain(row.number).includes(code));
-    const found=!query||byNumber||dealMatches(query,d)||customerMatches(query,c);
-    return found?[{...row,title:d.title,location:d.location,items:d.rows.length,name:d.person?.name||c.name,company:c.company}]:[];
-  }));
+    return !query||byNumber||dealMatches(query,d)||customerMatches(query,c);
+  });
   // The cursor is the last row that was read, also when the closer check left it out.
   const last=rows.length>20?rows[19]:null;
-  return json({deals:list.flat(),next:last&&(byDate?{due:last.due,id:last.id}:last.id)});
+  return json({deals:list,next:last&&(byDate?{due:last.due,id:last.id}:last.id)});
 }
 export async function dealView(env,body){
-  const row=await findDeal(env,body.number);
-  const [details,customer,events,quotes,payments]=await Promise.all([
-    openOr(env,label(row.id),row.details,erased),openCustomer(env,row.customer),
-    sql(env.DB,'SELECT event.id,at,kind,body,member.name AS by FROM event LEFT JOIN member ON member.id=event.member WHERE deal=? ORDER BY event.id DESC LIMIT 100',row.id).all(),
-    sql(env.DB,'SELECT id,number,revision,state,currency,total,valid_until,updated,sent,decided,version FROM quote WHERE deal=? ORDER BY revision DESC',row.id).all(),
-    sql(env.DB,'SELECT payment.id,kind,amount,currency,paid_on,details,payment.created,voided,member.name AS by FROM payment LEFT JOIN member ON member.id=payment.member WHERE deal=? ORDER BY paid_on DESC,payment.id DESC',row.id).all()
+  // A simultaneous payment or quote change must not mix different snapshots on one screen.
+  const {number}=body,job='(SELECT id FROM deal WHERE number=?)';
+  const [project,person,events,quotes,payments]=await env.DB.batch([
+    dealQuery(env,number),
+    sql(env.DB,'SELECT id,details,created,updated,version,erased FROM customer WHERE id=(SELECT customer FROM deal WHERE number=?)',number),
+    sql(env.DB,'SELECT event.id,at,kind,body,member.name AS by FROM event LEFT JOIN member ON member.id=event.member WHERE deal='+job+' ORDER BY event.id DESC LIMIT 100',number),
+    sql(env.DB,'SELECT id,number,revision,state,currency,total,valid_until,updated,sent,decided,version FROM quote WHERE deal='+job+' ORDER BY revision DESC',number),
+    sql(env.DB,'SELECT payment.id,kind,amount,currency,paid_on,details,payment.created,voided,member.name AS by FROM payment LEFT JOIN member ON member.id=payment.member WHERE deal='+job+' ORDER BY paid_on DESC,payment.id DESC',number)
+  ]);
+  const row=project.results[0];
+  if(!row){fail(404,'missing');}
+  const [details,customer,history,ledger]=await Promise.all([
+    openOr(env,label(row.id),row.details,erased),customerFromRow(env,person.results[0]),
+    Promise.all(events.results.map(async e=>({...e,body:await openSealed(env,'event:'+row.id,e.body)}))),
+    Promise.all(payments.results.map(async p=>({...p,details:await openOr(env,'payment:'+p.id,p.details,{method:'',note:''})})))
   ]);
   const {request_key:_key,...deal}=row;
   return json({deal:{...deal,details},customer,to:addressee(customer.details,details),quotes:quotes.results,
-    events:await Promise.all(events.results.map(async e=>({...e,body:await openSealed(env,'event:'+row.id,e.body)}))),
-    payments:await Promise.all(payments.results.map(async p=>({...p,details:await openOr(env,'payment:'+p.id,p.details,{method:'',note:''})})))});
+    events:history,payments:ledger});
 }
 export async function saveDeal(env,who,body){
   const row=stillKnown(await findDeal(env,body.number)),details=dealFields(body.details),version=whole(body.version);

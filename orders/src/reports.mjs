@@ -1,21 +1,25 @@
 import {audit,BEIJING,day,fail,json,now,openOr,openSealed,seal,sql,text,today} from './common.mjs';
-import {net} from './deals.mjs';
+import {net,openStages,previewLists,previewQuery} from './deals.mjs';
 import {ownerOnly} from './identity.mjs';
 import {decimal} from './money.mjs';
 import {products} from './products.mjs';
 
 const month=column=>"strftime('%Y-%m',"+column+'+'+BEIJING+",'unixepoch')";
-const open="stage NOT IN ('done','lost')";
 /** The first screen: what needs attention now. */
-export async function overview(env,who){
-  const date=today();
-  const [counts,due,owing,fresh]=await env.DB.batch([
+export async function overview(env,who,body={}){
+  const date=today(),includeLists=body.preview===true;
+  const [counts,due,owing,fresh,preview]=await env.DB.batch([
     sql(env.DB,'SELECT stage,COUNT(*) AS n FROM deal GROUP BY stage'),
-    sql(env.DB,'SELECT COUNT(*) AS n,COALESCE(SUM(assignee=?),0) AS mine FROM deal WHERE due IS NOT NULL AND due<=? AND '+open,who.id,date),
+    sql(env.DB,'SELECT COUNT(*) AS n,COALESCE(SUM(assignee=?),0) AS mine FROM deal WHERE due IS NOT NULL AND due<=? AND '+openStages,who.id,date),
     sql(env.DB,"SELECT currency,SUM(total-paid) AS amount,COUNT(*) AS n FROM (SELECT currency,total,(SELECT "+net+" FROM payment WHERE deal=quote.deal AND voided IS NULL) AS paid FROM quote WHERE state='accepted') WHERE total>paid GROUP BY currency"),
-    sql(env.DB,"SELECT COUNT(*) AS n FROM rfq WHERE state='new' AND test=0")
+    sql(env.DB,"SELECT COUNT(*) AS n FROM rfq WHERE state='new' AND test=0"),
+    ...(includeLists?[previewQuery(env,date)]:[])
   ]);
-  return json({today:date,stages:Object.fromEntries(counts.results.map(r=>[r.stage,r.n])),due:due.results[0],owing:owing.results,fresh:fresh.results[0].n});
+  const stages=Object.fromEntries(counts.results.map(r=>[r.stage,r.n]));
+  const summary={today:date,stages,due:due.results[0],owing:owing.results,fresh:fresh.results[0].n};
+  if(!includeLists){return json(summary);}
+  const active=counts.results.reduce((n,r)=>['done','lost'].includes(r.stage)?n:n+r.n,0);
+  return json({...summary,...await previewLists(env,preview.results,date,summary.due.n,active)});
 }
 export async function report(env,who,body){
   const from=day(body.from,true),to=day(body.to,true);

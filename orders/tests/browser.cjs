@@ -16,7 +16,7 @@ const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.web
  const {mf,settings}=await setup(web);
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const errors=[];
- const context=await browser.newContext({viewport:{width:1280,height:850},reducedMotion:'reduce'});
+ const context=await browser.newContext({viewport:{width:1280,height:850},reducedMotion:'reduce',serviceWorkers:'block'});
  context.setDefaultTimeout(6500);
  let appKeyFlow,posted=0,quickPosts=0,drop=false;
  try{

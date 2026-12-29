@@ -41,3 +41,5 @@ export const products={
 // Only these can be sent from the public form. The others arrive by WeChat and are entered by hand.
 export const onlineProduct=/^(R([1-9]|1[0-2])|M[1-7])$/;
 export const units={m:['米','m'],'m²':['平方米','m²'],t:['吨','t'],kg:['千克','kg'],set:['套','set'],pc:['件','pc'],job:['项','job']};
+export const productName=row=>row.name||products[row.id]?.[0]||'';
+export const unitName=unit=>units[unit]?.[0]||unit;

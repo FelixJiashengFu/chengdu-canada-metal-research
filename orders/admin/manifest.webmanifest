@@ -1,0 +1,23 @@
+{
+  "id": "/admin/",
+  "name": "立圣业务系统",
+  "short_name": "立圣业务",
+  "lang": "zh-CN",
+  "description": "立圣金属员工工作台，处理询价、业务单、报价、收款与考勤。",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "theme_color": "#062a57",
+  "background_color": "#f4f7fb",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/admin/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "考勤打卡", "url": "/admin/#/attendance" },
+    { "name": "询价收件箱", "url": "/admin/#/orders" },
+    { "name": "今日跟进", "url": "/admin/#/deals/due" }
+  ]
+}

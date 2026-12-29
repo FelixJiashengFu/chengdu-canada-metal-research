@@ -19,14 +19,17 @@ export function example(){
 /** Statements from a schema or migration file, without comments. */
 export const statements=async path=>(await readFile(path,'utf8')).replaceAll(/^\s*--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
 
-export async function setup(host=shop,{before=null,bindings={}}={}){
+export async function setup(host=shop,{before=null,bindings={},httpsPort=0}={}){
+  // Optional real HTTPS loopback for mobile engines. Ordinary unit tests keep
+  // using the existing in-process origin and do not require a fixed port.
+  const inbox=httpsPort?'https://127.0.0.1:'+httpsPort:origin;
   const settings={messages:[],mode:'ok',reply:0,mails:[],mail:'ok'};
   const mf=new Miniflare(convertV4MiniflareOptions({
-    cf:false,workers:[{
+    cf:false,...(httpsPort?{https:true,host:'127.0.0.1',port:httpsPort}:null),workers:[{
     name:'console',modules:true,scriptPath:'.cloudflare/output/v1/workers/default/bundle/index.js',
     compatibilityDate:'2026-12-17',d1Databases:['DB'],serviceBindings:{MAIL:{name:'mail',entrypoint:'Mail'}},bindings:{
       MAIL_TO:'info@company.test',MAIL_FROM:'rfq@company.workers.test',
-      SHOP_ORIGIN:host,INBOX_ORIGIN:origin,SETUP_HASH:createHash('sha256').update(ticket).digest('hex'),
+      SHOP_ORIGIN:host,INBOX_ORIGIN:inbox,SETUP_HASH:createHash('sha256').update(ticket).digest('hex'),
       SETUP_EXPIRES:String(Math.floor(Date.now()/1000)+5000),
       DATA_KEY:randomBytes(32).toString('base64'),RATE_KEY:randomBytes(32).toString('base64'),
       TURNSTILE_SECRET:'for-local-tests-only',...bindings
@@ -73,6 +76,9 @@ export async function setup(host=shop,{before=null,bindings={}}={}){
     if(before){
       await before(db);
       for(const s of await statements('migrations/0002_business.sql')){await db.prepare(s).run();}
+      for(const name of ['0003_attendance.sql','0004_customer_creation.sql']){
+        for(const s of await statements('migrations/'+name)){await db.prepare(s).run();}
+      }
     }
   }catch(error){await mf.dispose();throw error;}
   // Each person in a test keeps a separate cookie.
@@ -82,9 +88,9 @@ export async function setup(host=shop,{before=null,bindings={}}={}){
     const cookie=jar[person]||'',who=person;
     const admin=action!=='inquiries'&&action!=='inquiries/quick';
     const route=admin?'/api/admin/'+action:'/api/'+action;
-    const headers={'content-type':'application/json','origin':admin?origin:host,'x-lisheng-console':'1'};
+    const headers={'content-type':'application/json','origin':admin?inbox:host,'x-lisheng-console':'1'};
     if(admin&&auth&&cookie){headers.cookie=cookie;}
-    const r=await mf.dispatchFetch(origin+route,{method:'POST',headers,body:JSON.stringify(body)});
+    const r=await mf.dispatchFetch(inbox+route,{method:'POST',headers,body:JSON.stringify(body)});
     if(r.headers.has('set-cookie')){jar[who]=r.headers.get('set-cookie').split(';')[0];}
     const data=await r.json();
     if(['confirm','inquiries','inquiries/quick'].includes(action)&&data.ok){

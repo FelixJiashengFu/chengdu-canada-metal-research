@@ -1,4 +1,4 @@
-import {always,audit,claim,contactFormats,fail,json,now,openSealed,seal,sql,tag,text,whole} from './common.mjs';
+import {always,audit,claim,contactFormats,fail,json,now,openSealed,repeated,requestKey,seal,sql,tag,text,whole} from './common.mjs';
 import {ownerOnly} from './identity.mjs';
 import {agrees,index,isPhone,lookup,phoneDigits} from './search.mjs';
 
@@ -25,10 +25,13 @@ export function customerFields(data){
 const texts=d=>[d.name,d.company];
 export const customerMatches=(query,d)=>agrees(query,texts(d),d.contacts);
 
-export async function openCustomer(env,id){
-  const row=await sql(env.DB,'SELECT id,details,created,updated,version,erased FROM customer WHERE id=?',id).first();
+export async function customerFromRow(env,row){
   if(!row){fail(404,'missing');}
-  return {...row,details:await openSealed(env,label(id),row.details)};
+  return {...row,details:await openSealed(env,label(row.id),row.details)};
+}
+const customerQuery=(env,id)=>sql(env.DB,'SELECT id,details,created,updated,version,erased FROM customer WHERE id=?',id);
+export async function openCustomer(env,id){
+  return customerFromRow(env,await customerQuery(env,id).first());
 }
 async function linkContacts(env,id,contacts,[when,...args]=always){
   const tags=await Promise.all(contacts.map(c=>contactTag(env,c)));
@@ -80,8 +83,11 @@ export async function listCustomers(env,body){
   return json({customers:query?list.filter(row=>customerMatches(query,row.details)):list,next:rows.length>20?rows[19].id:null});
 }
 export async function customerView(env,body){
-  const customer=await openCustomer(env,whole(body.id));
-  const deals=await sql(env.DB,'SELECT number,stage,created,due FROM deal WHERE customer=? ORDER BY id DESC LIMIT 100',customer.id).all();
+  const id=whole(body.id);
+  const [profile,deals]=await env.DB.batch([
+    customerQuery(env,id),sql(env.DB,'SELECT number,stage,created,due FROM deal WHERE customer=? ORDER BY id DESC LIMIT 100',id)
+  ]);
+  const customer=await customerFromRow(env,profile.results[0]);
   return json({customer,deals:deals.results});
 }
 /** Tells the person which customer already has this contact, so they can decide. */
@@ -92,10 +98,23 @@ export async function customerExists(env,id){
 export async function saveCustomer(env,who,body){
   const fields=customerFields(body.details);
   if(body.id===undefined){
-    const match=await recognise(env,fields.contacts);
+    const key=body.requestId===undefined?null:requestKey(body.requestId);
+    const prior=async()=>{
+      if(!key){return null;}
+      const row=await sql(env.DB,'SELECT customer AS id FROM customer_creation WHERE request_key=? AND member=?',key,who.id).first();
+      return row?json({ok:true,id:row.id,repeated:true}):null;
+    };
+    const [match,existing]=await Promise.all([recognise(env,fields.contacts),prior()]);
+    if(existing){return existing;}
     if(match&&body.separate!==true){return customerExists(env,match);}
     const {id,steps}=await newCustomer(env,fields);
-    await env.DB.batch(steps);
+    if(key){steps.push(sql(env.DB,'INSERT INTO customer_creation(request_key,member,customer) VALUES(?,?,?)',key,who.id,id));}
+    try{await env.DB.batch(steps);}
+    catch(error){
+      const saved=key&&repeated(error)&&await prior();
+      if(saved){return saved;}
+      throw error;
+    }
     return json({ok:true,id},201);
   }
   const id=whole(body.id),saved=(await env.DB.batch(await changeCustomer(env,id,whole(body.version),fields))).at(-1).results[0];

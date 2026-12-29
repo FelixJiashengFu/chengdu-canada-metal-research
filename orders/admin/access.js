@@ -1,10 +1,10 @@
 // People, sign-in methods, quotation defaults, backup and the activity log.
-import {$,ask,at,button,call,el,field,guard,notice,products,run,saveCSV,sheet,stamp,today,units} from './kit.js';
+import {$,ask,at,button,call,el,field,guard,notice,passkeysWork,run,saveCSV,sheet,stamp,today} from './kit.js';
+import {products,units} from './products.js';
 
 const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const decode=text=>Uint8Array.from(atob(text.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
 const challenge=text=>new TextEncoder().encode(text);
-export const passkeysWork=async()=>Boolean(globalThis.PublicKeyCredential)&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
 /** The person closing the system prompt is not an error worth reporting. */
 async function prompted(request){
   try{return await request();}
@@ -47,17 +47,26 @@ export async function accessTab(root,me){
   const again=()=>accessTab(root,me),owner=me.role==='owner';
   const [{passkeys},{members},ready]=await Promise.all([call('passkeys'),call('members'),passkeysWork().catch(()=>false)]);
   const person=m=>el('div',{class:m.active?'entry':'entry voided'},
-    el('span',{class:'main'},el('strong',{},m.name+(m.id===me.id?'（我）':'')),el('small',{},[m.role==='owner'?'负责人':'同事',!m.active?'已停用':!m.joined?'等待开通':m.seen?'最近登录 '+stamp(m.seen):'尚未登录',m.passkeys&&m.passkeys+' 台设备'].filter(Boolean).join(' · '))),
+    el('span',{class:'main'},el('strong',{},m.name+(m.id===me.id?'（我）':'')),el('small',{},[m.role==='owner'?'负责人':m.attendanceOnly?'打卡员工':'业务同事',!m.active?'已停用':!m.joined?'等待开通':m.seen?'最近登录 '+stamp(m.seen):'尚未登录',m.passkeys&&m.passkeys+' 台设备'].filter(Boolean).join(' · '))),
     owner&&m.active&&el('span',{class:'actions'},button('改名','text',async()=>{const name=await ask({title:'修改姓名',label:'姓名',required:true,multiline:false,value:m.name,action:'保存'});if(name){await call('member-save',{id:m.id,name});if(m.id===me.id){me.name=name;$('who-name').textContent=name;}await again();}}),
       m.id!==1&&button(m.joined?'重发链接':'取开通链接','text',async()=>{if(m.joined&&!await ask({title:'重新开通',text:'用于忘记登录码，或手机、电脑丢失。生成后，对方原来的登录码、已绑定设备和登录状态立刻失效，要用新链接重新开通。',action:'生成链接'})){return;}const made=await call('invite',{id:m.id});await again();showInvite(m.name,made);}),
       m.id!==1&&button('停用','text danger',async()=>{if(await ask({title:'停用'+m.name+'的账号',text:'对方会立刻退出，不能再登录。以前的跟进记录仍会显示姓名。',action:'停用',danger:true})){await call('member-save',{id:m.id,name:m.name,active:false});await again();}})),
     owner&&!m.active&&button('恢复','text',async()=>{if(await ask({title:'恢复'+m.name+'的账号',text:'会生成新的开通链接，对方重新设置登录码后才能使用。',action:'恢复'})){await call('member-save',{id:m.id,name:m.name,active:true});const made=await call('invite',{id:m.id});await again();showInvite(m.name,made);}}));
+  const invite=clockOnly=>button(clockOnly?'添加打卡员工':'添加同事','outline',async()=>{
+    const name=await ask({title:clockOnly?'添加打卡员工':'添加同事',
+      text:clockOnly?'仅可打卡、查看本人记录和管理个人登录方式，不能接触客户或业务单。':'同事可以打卡、处理客户和业务单、报价、登记收款。只需要考勤的员工请改用「添加打卡员工」。',
+      label:'姓名',required:true,multiline:false,action:'生成开通链接'});
+    if(!name){return;}
+    const made=await call('invite',{name,attendanceOnly:clockOnly});
+    await again();showInvite(name,made);
+  },{id:clockOnly?'invite-attendance':'invite-colleague'});
   root.replaceChildren(el('div',{class:'two'},
     el('section',{class:'box'},el('h2',{},'我的登录方式'),el('p',{class:'note'},'绑定指纹、面容或开机密码后，在这台设备上不用再输登录码。微信内置浏览器不支持，请用系统浏览器打开。'),
       passkeys.map(k=>el('div',{class:'entry'},el('span',{class:'main'},el('strong',{},k.label),el('small',{},'绑定于 '+stamp(k.created)+(k.used?' · 最近使用 '+stamp(k.used):''))),button('移除','text',async()=>{if(await ask({title:'移除这台设备',text:'以后这台设备要用登录码登录。',action:'移除'})){await call('passkey-remove',{id:k.id});await again();}}))),
       el('div',{class:'between'},button('绑定这台设备','primary',async()=>{if(await addPasskey()){await again();notice('绑定成功，下次可以直接用指纹或面容登录。');}},{disabled:!ready,'data-locked':ready?'0':'1'}),button('更换登录码','outline',()=>dispatchEvent(new CustomEvent('lisheng:renew',{detail:passkeys.length})))),
       !ready&&el('p',{class:'note'},'这台设备或浏览器没有可用的指纹、面容或开机密码验证。')),
-    el('section',{class:'box'},el('div',{class:'between'},el('h2',{},'使用系统的人'),owner&&button('添加同事','outline',async()=>{const name=await ask({title:'添加同事',text:'同事可以处理询价、业务单、报价和登记收款。账号管理、作废已确认的报价、冲销收款、删除和导出只有负责人能做。',label:'姓名',required:true,multiline:false,action:'生成开通链接'});if(name){const made=await call('invite',{name});await again();showInvite(name,made);}})),members.map(person))));
+    !me.attendanceOnly&&el('section',{class:'box'},el('div',{class:'between member-heading'},el('h2',{},'使用系统的人'),
+      owner&&el('div',{class:'actions'},invite(true),invite(false))),members.map(person))));
 }
 export async function quotesTab(root){
   const {settings:s}=await call('settings');

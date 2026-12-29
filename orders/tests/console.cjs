@@ -9,7 +9,7 @@ const axe=require('axe-core');
 const screens=process.argv[2];
 (async()=>{
   const {demo}=await import('../tools/demo.mjs');
-  const box=await demo({port:8802}),{api}=box;
+  const box=await demo({port:0}),{api}=box;
   const browser=await chromium.launch({channel:'chrome'}),problems=[],findings=[];
   const context=await browser.newContext({viewport:{width:1360,height:860},reducedMotion:'reduce',acceptDownloads:true});
   await context.addInitScript({content:axe.source});

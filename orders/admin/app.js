@@ -1,5 +1,4 @@
-import {$,all,ask,button,call,channelNames,clearSearch,forget,guard,hooks,leave,make,messages,notice,on,pagedList,productName,run,saveCSV,stamp,tell,unitName} from './kit.js';
-import {accessTab,dataTab,passkeyLogin,passkeysWork,quotesTab} from './access.js';
+import {$,all,ask,button,call,channelNames,clearSearch,contactLink,explain,forget,guard,hooks,leave,make,messages,nextPage,notice,on,pagedList,passkeysWork,run,saveCSV,stamp,supportDialog,tell} from './kit.js';
 
 const states={new:'待跟进',following:'跟进中',quoted:'已报价',closed:'已结束'};
 const notes={waiting:'待通知',sending:'正在推送',queued:'服务已接受',confirmed:'微信接口已受理',
@@ -16,21 +15,44 @@ const checkNotes={
 };
 const randomCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const shownCode=()=>randomCode().match(/.{5}/g).join('-');
-const drawn=['home','deals','deal','quote','customers','customer','report'];
+const drawn=['home','deals','deal','quote','customers','customer','report','attendance'];
 let current,readyKey='',selectedRef='',ticket='',statusVersion=0,info,wanted='',turn=0;
+const returnTo=new Map();
+function remember(){
+  const panel=document.querySelector('main>section:not([hidden])');
+  if(!panel||!['deals','customers','orders'].includes(panel.id)){return;}
+  const rows=panel.querySelector('.framed,#rows');
+  returnTo.set(place,{search:panel.querySelector('input[type=search]')?.value||'',
+    mine:panel.querySelector('input[type=checkbox]')?.checked,filter:$('filter').value,
+    scroll:window.scrollY,pages:rows?.pages||1});
+  if(returnTo.size>16){returnTo.delete(returnTo.keys().next().value);}
+}
+function connection(){
+  $('connection').hidden=navigator.onLine;
+}
+addEventListener('offline',connection);
+addEventListener('online',connection);
+connection();
+for(const install of all('.install')){
+  install.onclick=()=>dispatchEvent(new Event('lisheng:install'));
+}
 function show(view){
-  $('busy').hidden=true;
-  const outside=view==='login'||view==='activate';
-  for(const id of ['login','activate',...Object.keys(pages)]){$(id).hidden=id!==view;}
+  $('busy').hidden=view!=='busy';
+  const outside=view==='login'||view==='activate'||!info;
+  for(const id of ['login','activate','load-error',...Object.keys(pages)]){$(id).hidden=id!==view;}
   $('menu').hidden=outside;$('who').hidden=outside;document.body.classList.toggle('outside',outside);
   const section={deal:'deals',quote:'deals',customer:'customers'}[view]||view;
+  const limited=!!info?.me.attendanceOnly;
+  $('menu').classList.toggle('clock-only',limited);
   for(const tab of all('[data-view]')){
+    tab.hidden=limited&&!['attendance','settings'].includes(tab.dataset.view);
     if(tab.dataset.view===section){tab.setAttribute('aria-current','page');}else{tab.removeAttribute('aria-current');}
   }
 }
 function clearPrivate(){
-  statusVersion++;turn++;forget();
-  current=null;info=null;readyKey='';selectedRef='';guard.dirty=false;guard.copy=null;
+  statusVersion++;turn++;forget();nextPage();returnTo.clear();
+  current=null;info=null;readyKey='';selectedRef='';guard.dirty=false;guard.sheet=false;guard.copy=null;
+  $('filter').value='';$('notice').hidden=true;
   for(const d of all('dialog[open]')){d.close();}
   for(const id of ['rows','body','paper',...drawn,'p-access','p-quotes','p-data']){$(id).replaceChildren();}
   $('pair-error').hidden=true;$('fallback').open=false;
@@ -56,12 +78,14 @@ all('.reveal').forEach(b=>b.onclick=()=>{
   b.textContent=node.type==='password'?'显示登录码':'隐藏登录码';
 });
 all('dialog').forEach(d=>{
-  d.querySelector('[data-close]').onclick=()=>d.close();
-  d.onclose=()=>{
+  supportDialog(d);
+  d.querySelector('[data-close]').onclick=()=>{if(!d.inert){d.close();}};
+  d.oncancel=event=>{if(d.inert){event.preventDefault();}};
+  d.addEventListener('close',()=>{
     if(d.id==='order'){current=null;$('body').replaceChildren();}
     if(d.id==='rotate'){$('new-code').value='';}
     if(d.contains($('notice'))){$('notice').hidden=true;}
-  };
+  });
 });
 function lockSend(){
   const locked=!readyKey&&!$('manual').value.trim();
@@ -71,8 +95,13 @@ async function status(){
   const request=++statusVersion,result=await call('status');
   if(request!==statusVersion){return;}
   info=result;
-  for(const key of ['total','fresh','attention']){$(key).textContent=info[key];}
   $('who-name').textContent=info.me.name;
+  $('t-wechat').hidden=$('back').hidden=!!info.me.attendanceOnly;
+  if(info.me.attendanceOnly){
+    $('t-quotes').hidden=$('t-data').hidden=true;
+    return;
+  }
+  for(const key of ['total','fresh','attention']){$(key).textContent=info[key];}
   $('n-orders').textContent=info.fresh;$('n-orders').hidden=!info.fresh;
   const owner=info.me.role==='owner';
   for(const id of ['t-quotes','t-data']){$(id).hidden=!owner;}
@@ -117,74 +146,128 @@ const loadRows=pagedList('list',()=>({ref:$('ref').value.trim(),state:$('filter'
       make('p',info.total?'请调整筛选项或清空单号。':'客户提交后，点击刷新订单即可查看。'));
     $('rows').append(empty);
   }
-  for(const order of data.orders){$('rows').append(rowButton(order));}
+  let last=null;
+  for(const order of data.orders){$('rows').append(rowButton(order));last=order.seq;}
   $('more').hidden=!data.more;
-  return data.more?data.orders.at(-1)?.seq:null;
-},0);
-async function inbox(){
+  return data.more?last:null;
+},0,$('rows'));
+async function inbox(_,saved){
   const n=turn;
-  await loadRows();
+  if(saved){$('ref').value=saved.search;$('filter').value=saved.filter;}
+  await loadRows.restore(saved?.pages);
   if(n!==turn){return;}
   show('orders');
   if(selectedRef){const ref=selectedRef;selectedRef='';await detail(ref);}
 }
 async function settings(tab){
   const n=turn;
-  const owner=info.me.role==='owner',names=owner?['access','wechat','quotes','data']:['access','wechat'];
+  const owner=info.me.role==='owner',names=owner?['access','wechat','quotes','data']:info.me.attendanceOnly?['access']:['access','wechat'];
   const chosen=names.includes(tab)?tab:'access';
   for(const name of ['access','wechat','quotes','data']){
     $('p-'+name).hidden=name!==chosen;
     $('t-'+name).setAttribute('aria-selected',String(name===chosen));$('t-'+name).tabIndex=name===chosen?0:-1;
   }
-  if(chosen==='access'){await accessTab($('p-access'),info.me);}
-  if(chosen==='quotes'){await quotesTab($('p-quotes'));}
-  if(chosen==='data'){await dataTab($('p-data'));}
+  if(chosen!=='wechat'){
+    const {accessTab,dataTab,quotesTab}=await import('./access.js');
+    if(n!==turn){return;}
+    if(chosen==='access'){await accessTab($('p-access'),info.me);}
+    if(chosen==='quotes'){await quotesTab($('p-quotes'));}
+    if(chosen==='data'){await dataTab($('p-data'));}
+  }
   if(n!==turn){return;}
   show('settings');
   $('t-'+chosen).scrollIntoView({block:'nearest',inline:'nearest'});
   if(chosen==='wechat'){if(readyKey){$('send').focus();}else if(info.pending){$('pair-code').focus();}}
 }
 // Login, settings and the inbox don't need the job or quotation editors.
-const business=draw=>async param=>{
-  const n=turn,module=await import('./business.js');
-  if(n===turn){await draw(module,param);}
+const business=draw=>async (param,saved)=>{
+  const n=turn,[module]=await Promise.all([import('./business.js'),loadPanelStyle('business')]);
+  if(n===turn){await draw(module,param,saved);}
 };
+// Keep location and attendance history out of the login and RFQ paths.
+// Share concurrent loads. A failed download must not poison later visits.
+const panelStyles=new Map();
+function loadPanelStyle(name){
+  if(!panelStyles.has(name)){
+    const pending=new Promise((resolve,reject)=>{
+      const css=make('link');
+      const failed=()=>{
+        clearTimeout(timer);css.remove();panelStyles.delete(name);reject(new Error('unavailable'));
+      };
+      const timer=setTimeout(failed,12_000);
+      css.rel='stylesheet';css.href='/admin/'+name+'.css';
+      css.onload=()=>{clearTimeout(timer);resolve();};
+      css.onerror=failed;
+      document.head.append(css);
+    });
+    panelStyles.set(name,pending);
+  }
+  return panelStyles.get(name);
+}
 const pages={
   home:business(m=>m.home($('home'),info.me)),orders:inbox,
-  deals:business((m,p)=>m.dealsPage($('deals'),p,info.me)),
+  attendance:async()=>{
+    const n=turn,[module]=await Promise.all([import('./attendance.js'),loadPanelStyle('attendance')]);
+    if(n===turn){await module.attendancePage($('attendance'),info.me);}
+  },
+  deals:business((m,p,saved)=>m.dealsPage($('deals'),p,info.me,saved)),
   deal:business((m,p)=>m.dealPage($('deal'),p,info.me)),
   quote:async p=>{
-    const n=turn,{quotePage}=await import('./quote.js');
+    const n=turn,[{quotePage}]=await Promise.all([import('./quote.js'),loadPanelStyle('business'),loadPanelStyle('quote')]);
     if(n===turn){await quotePage($('quote'),p);}
   },
-  customers:business(m=>m.customersPage($('customers'))),
+  customers:business((m,p,saved)=>m.customersPage($('customers'),saved)),
   customer:business((m,p)=>m.customerPage($('customer'),p,info.me)),
   report:business(m=>m.reportPage($('report'))),settings
 };
 let shown='';
 /** The address decides what is shown, so back, forward and refresh all work. */
-async function open(){
+async function open(saved){
+  nextPage();
   const [view='home',param='']=(location.hash.startsWith('#/')?location.hash.slice(2):'home').split('/');
-  const n=++turn,known=Object.hasOwn(pages,view)?view:'home';
+  const n=++turn;
+  let known=Object.keys(pages).includes(view)?view:'home';
   // The first page needs to know who is signed in. Later pages refresh the counters alongside.
   let argument;
   try{argument=decodeURIComponent(param);}
   catch{history.replaceState(history.state,'','#/home');return open();}
-  const counters=status();
-  if(!info||known==='settings'){await counters;}
-  if(n!==turn){return;}
-  await Promise.all([pages[known](argument),counters]);
+  const loading=setTimeout(()=>{if(n===turn&&!guard.dirty){show('busy');}},250);
+  try{
+    const counters=status();
+    if(!info||known==='settings'||info.me.attendanceOnly){await counters;}
+    if(n!==turn){return;}
+    if(info.me.attendanceOnly&&known!=='attendance'&&known!=='settings'){
+      known='attendance';argument='';selectedRef='';readyKey='';
+      history.replaceState({at:place},'','#/attendance');
+    }
+    await Promise.all([pages[known](argument,saved),counters]);
+  }catch(error){
+    if(error.message==='sign_in'){throw error;}
+    if(n!==turn||error.message==='signed_out'){return;}
+    if(error.message==='missing'&&known==='orders'){show('orders');notice(messages.missing);return;}
+    $('load-reason').textContent=explain(error);
+    $('return-home').hidden=!info||known==='home'||info.me.attendanceOnly;
+    show('load-error');
+    $('load-error').querySelector('h1').focus();
+    return;
+  }finally{clearTimeout(loading);}
   if(n!==turn){return;}
   show(known);
   for(const id of drawn){if(id!==known){$(id).replaceChildren();}}
   const address=known+'/'+param;
-  if(shown!==address){shown=address;scrollTo(0,0);document.querySelector('#'+known+' h1')?.focus();}
+  if(shown!==address||saved){
+    shown=address;
+    document.querySelector('#'+known+' h1')?.focus({preventScroll:true});
+    scrollTo(0,saved?.scroll||0);
+  }
 }
+on('retry-page',()=>open(returnTo.get(place)));
+on('return-home',()=>go('home'));
 // Each entry in the browser history carries its position, so a refused Back or Forward can be undone exactly.
 let place=history.state?.at||0,undoing=false;
 function go(path){
   if(!leave()){return Promise.resolve();}
-  if(location.hash!=='#/'+path){place++;history.pushState({at:place},'','#/'+path);}
+  if(location.hash!=='#/'+path){remember();place++;returnTo.delete(place);history.pushState({at:place},'','#/'+path);}
   return open();
 }
 addEventListener('lisheng:go',event=>{go(event.detail).catch(tell);});
@@ -194,17 +277,17 @@ addEventListener('popstate',event=>{
   let next=event.state?.at;
   if(next===undefined){next=place+1;history.replaceState({at:next},'');}
   // Back closes an open window first and leaves the page where it is.
-  const top=all('dialog[open]').at(-1);
+  const top=all('dialog[open]').pop();
   if(top||!leave()){
     if(next!==place){undoing=true;history.go(place-next);}
-    if(top){if(top.dismiss){top.dismiss();}else{top.close();}}
+    if(top&&!top.inert){if(top.dismiss){top.dismiss();}else{top.close();}}
     return;
   }
-  place=next;open().catch(tell);
+  remember();place=next;open(returnTo.get(place)).catch(tell);
 });
 addEventListener('beforeunload',event=>{if(guard.dirty||guard.sheet){event.preventDefault();}});
 async function detail(ref){
-  const n=turn,{order}=await call('detail',{reference:ref});
+  const n=turn,[{order},{productName,unitName}]=await Promise.all([call('detail',{reference:ref}),import('./products.js')]);
   if(n!==turn){return;}
   current=order;
   const d=order.details;
@@ -214,7 +297,12 @@ async function detail(ref){
   const body=$('body'),table=make('dl');
   const quick=d.kind==='quick',entries=[['收单时间',stamp(order.received)],['联系人',d.name],[channelNames[d.method],d.contact],
     ...(quick?[['联系电话',d.phone],['询价内容',d.notes]]:[['项目',d.project],['交货地点',d.location],['期望交期',d.delivery],['其他要求',d.notes]])];
-  for(const [k,v] of entries){table.append(make('dt',k),make('dd',v||'—'));}
+  for(const [k,v] of entries){
+    const dd=make('dd');
+    if(k===channelNames[d.method]||k==='联系电话'){dd.append(contactLink(k==='联系电话'?'phone':d.method,v));}
+    else{dd.textContent=v||'—';}
+    table.append(make('dt',k),dd);
+  }
   body.replaceChildren(table);
   if(d.attachment&&suffixes[d.attachment.type]){
     const suffix=suffixes[d.attachment.type],save=button('下载附件 · '+suffix.toUpperCase()+' · '+Math.ceil(d.attachment.size/1000)+' KB','outline',()=>{
@@ -262,7 +350,9 @@ async function detail(ref){
   body.scrollTop=0;
   if(!$('order').open){$('order').showModal();}
 }
-on('save-csv',()=>{
+on('save-csv',async()=>{
+  const {productName,unitName}=await import('./products.js');
+  if(!current){return;}
   const d=current.details;
   const lines=d.kind==='quick'?[['单号','收单时间','联系人','电子邮箱','联系电话','询价内容','附件类型'],
     [current.reference,stamp(current.received),d.name,d.contact,d.phone,d.notes,d.attachment?.type||'']]:
@@ -326,7 +416,10 @@ async function enter(){
   history.replaceState({at:place},'','#/'+target);
   await open();
 }
-on('passkey-login',async()=>{if(await passkeyLogin()){await enter();}});
+on('passkey-login',async()=>{
+  const {passkeyLogin}=await import('./access.js');
+  if(await passkeyLogin()){await enter();}
+});
 addEventListener('lisheng:renew',event=>{
   $('new-code').value=shownCode();$('new-code').type='password';
   $('drop-devices').checked=true;$('device-choice').hidden=!event.detail;$('device-count').textContent=event.detail;

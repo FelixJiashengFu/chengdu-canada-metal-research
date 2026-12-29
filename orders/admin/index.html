@@ -2,21 +2,30 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#062a57">
 <title>立圣业务系统 · 成都立圣金属结构有限公司</title>
-<link rel="icon" href="data:,">
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<link rel="icon" href="/admin/icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="/admin/icon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/admin/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="立圣业务">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/admin/style.css">
 <link rel="modulepreload" href="/admin/kit.js">
-<link rel="modulepreload" href="/admin/access.js">
-<link rel="modulepreload" href="/admin/money.js">
-<link rel="modulepreload" href="/admin/products.js">
+<script src="/admin/install.js" type="module"></script>
 <script src="/admin/app.js" type="module"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="v-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="v-install" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="v-location" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="v-refresh" viewBox="0 0 24 24"><path d="M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-15-2m-1 6a8 8 0 0 0 15 2"/></symbol>
   <symbol id="v-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></symbol>
   <symbol id="v-orders" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M3 13 6 4.5h12L21 13v6.5H3z"/></symbol>
   <symbol id="v-deals" viewBox="0 0 24 24"><path d="M7 4.5H4V21h16V4.5h-3M8 3h8v4H8zM8 12h8m-8 4h5"/></symbol>
@@ -37,22 +46,30 @@
     <button type="button" data-view="orders" id="inbox-link"><svg class="ic" aria-hidden="true"><use href="#v-orders"/></svg><span>询价</span><b class="count" id="n-orders" hidden></b></button>
     <button type="button" data-view="deals"><svg class="ic" aria-hidden="true"><use href="#v-deals"/></svg><span>业务单</span><b class="count" id="n-deals" hidden></b></button>
     <button type="button" data-view="customers"><svg class="ic" aria-hidden="true"><use href="#v-customers"/></svg><span>客户</span><b class="count" id="n-customers" hidden></b></button>
+    <button type="button" data-view="attendance"><svg class="ic" aria-hidden="true"><use href="#v-clock"/></svg><span>打卡</span></button>
     <button type="button" data-view="report"><svg class="ic" aria-hidden="true"><use href="#v-report"/></svg><span>统计</span><b class="count" id="n-report" hidden></b></button>
     <button type="button" data-view="settings" id="settings-link"><svg class="ic" aria-hidden="true"><use href="#v-settings"/></svg><span>设置</span><b class="count" id="n-settings" hidden></b></button>
   </nav>
   <div class="who" id="who" hidden><span id="who-name"></span><button type="button" id="logout"><svg class="ic" aria-hidden="true"><use href="#v-exit"/></svg><span>退出</span></button></div>
 </header>
 <main id="main">
-  <p id="busy">正在载入…</p>
+  <p id="connection" role="status" hidden>网络已断开，暂时无法同步。请保留当前页面。</p>
+  <p id="busy" role="status">正在载入…</p>
+  <div id="load-error" class="access" hidden>
+    <h1 tabindex="-1">暂时无法载入</h1>
+    <p class="sub" id="load-reason"></p>
+    <div class="actions"><button class="primary" id="retry-page">重新载入</button><button class="outline" id="return-home">返回工作台</button></div>
+  </div>
   <div id="login" class="access" hidden>
-    <p class="eyebrow">仅限业务人员</p><h1>登录业务系统</h1>
+    <p class="eyebrow">立圣金属 · 员工入口</p><h1>登录业务系统</h1>
     <div id="passkey-box" hidden><button type="button" class="primary big" id="passkey-login"><svg class="ic" aria-hidden="true"><use href="#v-key"/></svg>用指纹或面容登录</button><p class="or"><span>或使用登录码</span></p></div>
-    <p class="sub">输入开通时保存的登录码，查看询价、业务单和收款。</p>
+    <p class="sub">请使用本人账号登录，查看工作台或考勤打卡。</p>
     <form id="sign-in">
       <label>登录码<input id="login-code" autocomplete="current-password" type="password" required minlength="40" maxlength="60" placeholder="请输入或粘贴登录码"></label>
       <button class="primary" type="submit">登录</button>
     </form>
     <p class="note">个人设备登录状态最长保留 14 天。请勿在公用设备上保存登录码。</p>
+    <button type="button" class="outline install" id="install-app"><svg class="ic" aria-hidden="true"><use href="#v-install"/></svg>安装立圣业务系统</button>
     <a class="quiet" rel="noopener noreferrer" href="https://www.cdlishengmetal.com/">返回公司网站 ↗</a>
   </div>
   <div id="activate" class="access" hidden>
@@ -66,7 +83,7 @@
   </div>
   <section id="home" hidden></section>
   <section id="orders" hidden>
-    <div class="heading"><div><p class="eyebrow">官网提交</p><h1>询价收件箱</h1></div><button class="outline" id="refresh">刷新订单</button></div>
+    <div class="heading"><div><p class="eyebrow">官网提交 · 成都时间</p><h1 tabindex="-1">询价收件箱</h1></div><button class="outline" id="refresh">刷新订单</button></div>
     <div class="summary" id="summary">
       <button data-status=""><b id="total">0</b>近 90 天收单</button>
       <button data-status="new"><b id="fresh">0</b>待跟进</button>
@@ -89,9 +106,10 @@
   <section id="quote" hidden></section>
   <section id="customers" hidden></section>
   <section id="customer" hidden></section>
+  <section id="attendance" hidden></section>
   <section id="report" hidden></section>
   <section id="settings" hidden>
-    <div class="heading"><div><p class="eyebrow">系统</p><h1>设置</h1></div><button class="outline" id="back">返回收件箱</button></div>
+    <div class="heading"><div><p class="eyebrow">系统</p><h1 tabindex="-1">设置</h1></div><div class="actions"><button class="outline install" id="install-settings"><svg class="ic" aria-hidden="true"><use href="#v-install"/></svg>安装应用</button><button class="outline" id="back">返回收件箱</button></div></div>
     <div class="tabs" role="tablist" aria-label="设置分类">
       <button type="button" role="tab" id="t-access" aria-controls="p-access">账号与登录</button>
       <button type="button" role="tab" id="t-wechat" aria-controls="p-wechat">询价通知</button>

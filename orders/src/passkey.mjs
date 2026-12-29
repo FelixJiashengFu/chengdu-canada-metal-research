@@ -88,7 +88,7 @@ export async function signin(req,env,body){
   const client=await clientData(env,body.client,'webauthn.get','signin');
   const auth=await authenticator(env,body.authenticator);
   const saved=await sql(env.DB,
-    'SELECT passkey.id,member,public_key,algorithm,counter FROM passkey JOIN member ON member.id=passkey.member WHERE passkey.id=? AND active=1',
+    'SELECT passkey.id,member,public_key,algorithm,counter FROM passkey JOIN attendance_access a ON a.id=passkey.member WHERE passkey.id=? AND a.active=1',
     String(body.id||'')).first();
   if(!saved){fail(403,'passkey_unknown');}
   let signature=url64(body.signature);

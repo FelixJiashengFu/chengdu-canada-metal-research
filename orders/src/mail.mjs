@@ -78,10 +78,10 @@ export async function deliverMail(env,seq=null){
   for(const order of due.results){await mailOne(env,order.seq);}
 }
 export const mailOn="COALESCE((SELECT body FROM setting WHERE name='mail'),'on')='on'";
-export async function mailStatus(env){
+export async function mailStatus(env,active){
   if(!env.MAIL){return null;}
-  const row=await sql(env.DB,'SELECT '+mailOn+' AS active').first();
-  return {to:env.MAIL_TO,on:Boolean(row.active)};
+  if(active===undefined){active=(await sql(env.DB,'SELECT '+mailOn+' AS active').first()).active;}
+  return {to:env.MAIL_TO,on:Boolean(active)};
 }
 export async function switchMail(env,who,body){
   ownerOnly(who);

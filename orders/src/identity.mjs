@@ -19,7 +19,7 @@ export async function authorized(req,env) {
   if(!value){fail(401,'sign_in');}
   const digest=await sha(value);
   const found=await sql(env.DB,
-    'SELECT member.id,name,role FROM sessions JOIN member ON member.id=sessions.member WHERE digest=? AND expires>? AND active=1',
+    'SELECT m.id,m.name,m.role,a.attendance_only AS attendanceOnly FROM sessions JOIN member m ON m.id=sessions.member JOIN attendance_access a ON a.id=m.id WHERE digest=? AND expires>? AND a.active=1',
     digest,now()).first();
   if(!found){fail(401,'sign_in');}
   return {...found,digest};
@@ -34,7 +34,7 @@ export async function login(req,env,action,body){
   if(action==='activate'){return activate(env,body);}
   const code=String(body.code||'').toLowerCase().replaceAll(/[\s-]/g,'');
   // Codes are 160 random bits, so looking up the digest reveals nothing that can be guessed.
-  const found=codeFormat.test(code)?await sql(env.DB,'SELECT id FROM member WHERE login_digest=? AND active=1',await sha(code)).first():null;
+  const found=codeFormat.test(code)?await sql(env.DB,'SELECT m.id FROM member m JOIN attendance_access a ON a.id=m.id WHERE m.login_digest=? AND a.active=1',await sha(code)).first():null;
   if(!found){fail(403,'login_code');}
   return session(env,found.id);
 }
@@ -68,7 +68,7 @@ async function activate(env,body){
   const joined=await sql(env.DB,"DELETE FROM ticket WHERE digest=? AND kind='join' AND expires>? RETURNING member",digest,now()).first();
   if(!joined){fail(403,'invitation');}
   const [saved]=await env.DB.batch([
-    sql(env.DB,'UPDATE member SET login_digest=? WHERE id=? AND active=1 RETURNING id',login_digest,joined.member),...signOutEverywhere(env,joined.member)]);
+    sql(env.DB,'UPDATE member SET login_digest=? WHERE id=? AND EXISTS(SELECT 1 FROM attendance_access a WHERE a.id=member.id AND a.active=1) RETURNING id',login_digest,joined.member),...signOutEverywhere(env,joined.member)]);
   if(!saved.results.length){fail(403,'invitation');}
   return session(env,joined.member);
 }
@@ -94,22 +94,39 @@ export async function rotate(env,who,body) {
   return json({ok:true});
 }
 
-export async function members(env){
+export async function members(env,who){
+  const scope=who.attendanceOnly?' WHERE m.id=?':who.role==='owner'?'':' WHERE a.attendance_only=0';
   const rows=await sql(env.DB,
-    'SELECT id,name,role,active,created,seen,login_digest IS NOT NULL AS joined,(SELECT COUNT(*) FROM passkey WHERE member=member.id) AS passkeys FROM member ORDER BY id').all();
-  return json({members:rows.results});
+    'SELECT m.id,m.name,m.role,a.active,m.created,m.seen,m.login_digest IS NOT NULL AS joined,a.attendance_only,'+
+    '(SELECT COUNT(*) FROM passkey WHERE member=m.id) AS passkeys FROM member m JOIN attendance_access a ON a.id=m.id'+
+    scope+' ORDER BY m.id',...(who.attendanceOnly?[who.id]:[])).all();
+  return json({members:rows.results.map(({attendance_only,...m})=>attendance_only?{...m,attendanceOnly:true}:m)});
 }
 /** Creates a colleague, or a fresh link for one who has not joined, or has lost the code or a device. */
 export async function invite(env,who,body){
   ownerOnly(who);
   await quota(env,'invite','owner',3600,20);
-  let id=body.id;
+  let id=body.id,attendanceOnly=body.attendanceOnly===true;
   if(id===undefined){
-    const saved=await sql(env.DB,"INSERT INTO member(name,role,created) SELECT ?,'staff',? WHERE (SELECT COUNT(*) FROM member WHERE active=1)<20 RETURNING id",
-      text(body.name,30,true),now()).first();
-    if(!saved){fail(409,'too_many_members');}
-    id=saved.id;
-  }else if(id===1||!await sql(env.DB,'SELECT 1 AS found FROM member WHERE id=? AND active=1',Number(id)).first()){fail(404,'missing');}
+    if(body.attendanceOnly!==undefined&&typeof body.attendanceOnly!=='boolean'){fail(400,'invalid_fields');}
+    const name=text(body.name,30,true);
+    if(attendanceOnly){
+      const [saved]=await env.DB.batch([
+        sql(env.DB,"INSERT INTO member(name,role,active,created) VALUES(?,'staff',0,?) RETURNING id",name,now()),
+        sql(env.DB,'INSERT INTO attendance_staff(member) VALUES(last_insert_rowid())')
+      ]);
+      id=saved.results[0].id;
+    }else{
+      const saved=await sql(env.DB,"INSERT INTO member(name,role,created) SELECT ?,'staff',? WHERE (SELECT COUNT(*) FROM member WHERE active=1)<20 RETURNING id",name,now()).first();
+      if(!saved){fail(409,'too_many_members');}
+      id=saved.id;
+    }
+  }else{
+    id=whole(id);
+    const member=await sql(env.DB,'SELECT attendance_only FROM attendance_access WHERE id=? AND active=1',id).first();
+    if(id===1||!member){fail(404,'missing');}
+    attendanceOnly=Boolean(member.attendance_only);
+  }
   const ticket=random(32),expires=now()+inviteAge;
   await env.DB.batch([
     sql(env.DB,"DELETE FROM ticket WHERE kind='join' AND member=?",id),
@@ -118,19 +135,29 @@ export async function invite(env,who,body){
     sql(env.DB,"INSERT INTO ticket(digest,kind,member,expires) VALUES(?,'join',?,?)",await sha(ticket),id,expires),
     audit(env,who,'invited',id)
   ]);
-  return json({ok:true,id,ticket,expires});
+  return json({ok:true,id,ticket,expires,...(attendanceOnly?{attendanceOnly:true}:null)});
 }
 export async function changeMember(env,who,body){
   ownerOnly(who);
   const id=whole(body.id),name=text(body.name,30,true);
-  if(!await sql(env.DB,'SELECT 1 AS found FROM member WHERE id=?',id).first()){fail(404,'missing');}
+  const member=await sql(env.DB,'SELECT attendance_only FROM attendance_access WHERE id=?',id).first();
+  if(!member){fail(404,'missing');}
   if(body.active===false){
     if(id===1){fail(409,'owner_required');}
     await env.DB.batch([
       sql(env.DB,'UPDATE member SET name=?,active=0,login_digest=NULL WHERE id=?',name,id),
+      ...(member.attendance_only?[sql(env.DB,'UPDATE attendance_staff SET enabled=0 WHERE member=?',id)]:[]),
       ...signOutEverywhere(env,id),sql(env.DB,'DELETE FROM ticket WHERE member=?',id),audit(env,who,'member_disabled',id)
     ]);
     return json({ok:true});
+  }
+  if(member.attendance_only){
+    await env.DB.batch([
+      sql(env.DB,'UPDATE member SET name=? WHERE id=?',name,id),
+      ...(body.active===true?[sql(env.DB,'UPDATE attendance_staff SET enabled=1 WHERE member=?',id)]:[]),
+      audit(env,who,'member_changed',id)
+    ]);
+    return json({ok:true,attendanceOnly:true});
   }
   const saved=await sql(env.DB,'UPDATE member SET name=?,active=CASE WHEN ? THEN 1 ELSE active END WHERE id=? AND (active=1 OR ?=0 OR (SELECT COUNT(*) FROM member WHERE active=1)<20) RETURNING id',
     name,Number(body.active===true),id,Number(body.active===true)).first();
