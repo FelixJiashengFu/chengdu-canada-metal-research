@@ -45,6 +45,27 @@ final class SessionTests: XCTestCase {
     }
 
     @MainActor
+    func testUnsentEnrollmentAndAmbiguousWriteAreHandledDifferently() async {
+        for reason in [URLError.Code.cannotConnectToHost,.dnsLookupFailed,.cannotFindHost,.notConnectedToInternet,.dataNotAllowed] {
+            XCTAssertEqual(LiveService.connectionIssue(reason,read:false).code,"offline")
+        }
+        XCTAssertEqual(LiveService.connectionIssue(.timedOut,read:false).code,"no_answer")
+        XCTAssertEqual(LiveService.connectionIssue(.networkConnectionLost,read:false).code,"no_answer")
+        XCTAssertEqual(LiveService.connectionIssue(.timedOut,read:true).code,"network")
+        var step = AppSession.EnrollmentStep.ready
+        step.receive(.refused)
+        XCTAssertEqual(step,.ready)
+        step.receive(.verifyCode)
+        XCTAssertEqual(step,.verify)
+        step.receive(.refused)
+        XCTAssertEqual(step,.verify)
+        step.receive(.invalidCode)
+        XCTAssertEqual(step,.retry)
+        step.receive(.verifyCode)
+        XCTAssertEqual(step,.verify)
+    }
+
+    @MainActor
     func testEmployeeActivationNeedsConfirmationAfterLostReply() async throws {
         let service = SessionTransport()
         service.loseActivation = true

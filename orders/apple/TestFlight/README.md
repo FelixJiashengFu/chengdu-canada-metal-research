@@ -27,7 +27,7 @@ CURRENT_PROJECT_VERSION = 1
 ```
 
 3. 将示例替换为已确认的 Team ID、注册的 Bundle ID 和未使用的构建号。每次再次上传都要核对构建号。证书和私钥由 Xcode 或受控钥匙串管理，不要放进工程。
-4. 按 ⌘U，检查 iPhone 与 iPad 模拟器。再用受控测试设备核实[真机项目](#四真机验收)。选择通用 iOS 真机目标，执行 **Product → Archive**。打开 Organizer，核对团队、应用标识、版本和签名，先执行 **Validate App**。
+4. 分别选择一个 iPhone 和一个 iPad 模拟器，每个目标按一次 ⌘U。再用受控测试设备核实[真机项目](#四真机验收)。选择通用 iOS 真机目标，执行 **Product → Archive**。打开 Organizer，核对团队、应用标识、版本和签名，先执行 **Validate App**。
 5. 确认授权后，选择 **Distribute App → App Store Connect → Upload**。按实际实现和组织要求回答加密、隐私、内容权利等问题。此仓库没有代替公司做合规声明。[Apple 的上传步骤](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
 6. 等待 Apple 完成处理，填写 [Beta 描述及测试重点](BetaNotes.md)，指派构建，只邀请约定的人员。内测完成后在 TestFlight 中管理测试人员并停用不再需要的构建。撤销测试资格不等同于停用业务账号。
 

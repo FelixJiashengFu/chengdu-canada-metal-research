@@ -236,7 +236,7 @@ private struct EmployeeActivationView: View {
     @State private var copied = false
     @State private var saved = false
     @State private var confirm = false
-    @State private var verifying = false
+    @State private var step: AppSession.EnrollmentStep = .ready
     @State private var remember = false
     @State private var problem: String?
 
@@ -285,8 +285,8 @@ private struct EmployeeActivationView: View {
                     }
                 }
                 Section {
-                    Button(verifying ? "用已保存的登录码核对":"开通并登录") {
-                        if verifying { Task { await submit() } } else { confirm=true }
+                    Button(step == .verify ? "用已保存的登录码核对" : (step == .retry ? "用原登录码重试开通" : "开通并登录")) {
+                        if step == .verify { Task { await submit() } } else { confirm=true }
                     }
                     .disabled(!saved || session.signingIn)
                     .accessibilityIdentifier("activation.submit")
@@ -322,16 +322,17 @@ private struct EmployeeActivationView: View {
     private func submit() async {
         guard let invitation, saved, !session.signingIn, !personalCode.isEmpty else {return}
         revealed=false
-        let result = await session.login(code:personalCode,useBiometrics:remember,invitation:verifying ? nil : invitation)
+        let checking = step == .verify
+        let result = await session.login(code:personalCode,useBiometrics:remember,invitation:checking ? nil : invitation)
+        step.receive(result)
         switch result {
         case .signedIn:
             personalCode=""
             self.invitation=nil
         case .verifyCode:
-            verifying=true
             problem=session.loginMessage
-        case .invalidCode where verifying:
-            problem="尚未确认开通。请保留这份登录码，让负责人核对开通状态后再试。"
+        case .invalidCode where checking:
+            problem="后台未识别这份登录码。请核实邀请仍有效，再用原登录码重试开通。"
         case .interrupted: break
         default: problem=session.loginMessage
         }

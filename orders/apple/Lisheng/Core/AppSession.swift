@@ -141,10 +141,20 @@ final class LiveService: ConsoleTransport {
             return try Self.decode(bytes, status: http.statusCode, read: read)
         } catch let e as URLError {
             if e.code == .cancelled { throw CancellationError() }
-            if e.code == .notConnectedToInternet { throw APIError("offline") }
-            throw APIError(read ? "network" : "no_answer")
+            throw Self.connectionIssue(e.code, read:read)
         }
         #endif
+    }
+
+    static func connectionIssue(_ failure: URLError.Code, read:Bool) -> APIError {
+        switch failure {
+        case .notConnectedToInternet, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
+             .internationalRoamingOff, .dataNotAllowed:
+            return APIError("offline")
+        default:
+            // A timeout or a dropped connection might follow a server-side write.
+            return APIError(read ? "network" : "no_answer")
+        }
     }
 
     static func decode(_ data: Data, status: Int, read: Bool) throws -> Data {
@@ -192,6 +202,17 @@ final class AppSession: ObservableObject {
 
     enum SignInResult: Equatable {
         case signedIn, refused, verifyCode, invalidCode, interrupted
+    }
+
+    enum EnrollmentStep {
+        case ready, verify, retry
+
+        mutating func receive(_ result: SignInResult) {
+            if result == .verifyCode { self = .verify }
+            // A server rejection of the saved code, not a second connection error,
+            // allows the employee to explicitly retry the original invitation.
+            else if self == .verify && result == .invalidCode { self = .retry }
+        }
     }
 
     // nil is a device unlock or a test transport. Only a manual sign-in changes the saved account.

@@ -29,6 +29,20 @@ release="$derived/Build/Products/Release-iphoneos/Lisheng.app"
 test -x "$release/Lisheng"
 test -f "$release/Assets.car"
 plutil -lint "$release/Info.plist" "$release/PrivacyInfo.xcprivacy"
+python3 - "$release" <<'PY'
+import plistlib,sys
+from pathlib import Path
+app=Path(sys.argv[1])
+info=plistlib.loads((app/"Info.plist").read_bytes())
+privacy=plistlib.loads((app/"PrivacyInfo.xcprivacy").read_bytes())
+if "iPhoneOS" not in info["CFBundleSupportedPlatforms"] or set(info["UIDeviceFamily"])!={1,2}:
+    sys.exit("Release must support both iPhone and iPad.")
+if any(not info.get(key) for key in ["CFBundleIcons","NSLocationWhenInUseUsageDescription","NSFaceIDUsageDescription"]):
+    sys.exit("Missing application icons or permission text.")
+if "location" in info.get("UIBackgroundModes",[]) or privacy["NSPrivacyTracking"]:
+    sys.exit("Unexpected background location or tracking declaration.")
+print("Verified device families, icons, permission descriptions and privacy manifest.")
+PY
 plutil -extract CFBundleShortVersionString raw "$release/Info.plist" | tee -a "$out/versions.txt"
 plutil -extract CFBundleVersion raw "$release/Info.plist" | tee -a "$out/versions.txt"
 xcrun simctl list devices available -j > "$root/devices.json"
@@ -68,6 +82,20 @@ test_family() {
   if [[ -d "$bundle" ]]; then
     xcrun xcresulttool get test-results summary --path "$bundle" > "$out/$family-summary.json" || failures=1
     xcrun xcresulttool export attachments --path "$bundle" --output-path "$out/$family-screens" || failures=1
+    if [[ "$failures" == 0 ]]; then
+      python3 - "$out/$family-summary.json" "$out/$family-screens/manifest.json" <<'PY'
+import json,sys
+summary,sections=[json.load(open(path)) for path in sys.argv[1:]]
+if not (summary['result']=='Passed' and summary['passedTests']==summary['totalTestCount']>0):
+    sys.exit("Test result missing, skipped, or failed")
+shots={item['suggestedHumanReadableName'].split('_')[0] for group in sections for item in group['attachments']}
+missing={'01-sign-in','02-employee','03-receipt','04-dashboard','05-inbox','06-deal',
+         '07-quote','08-site','09-accessibility','10-activation','11-staff','12-landscape'}-shots
+if missing:
+    sys.exit("Missing walkthrough evidence: "+', '.join(sorted(missing)))
+print("Passed",summary['passedTests'],"tests and recorded",len(shots),"attachments")
+PY
+    fi
   else
     failures=1
   fi
@@ -89,7 +117,9 @@ case "$phase" in
   iPhone|iPad) test_family "$phase" ;;
   all)
     prepare
-    test_family iPhone
-    test_family iPad
+    failed=0
+    bash Tools/verify-ios.sh "$root" iPhone || failed=1
+    bash Tools/verify-ios.sh "$root" iPad || failed=1
+    exit "$failed"
     ;;
 esac

@@ -153,6 +153,29 @@ final class LishengUITests: XCTestCase {
     }
 
     @MainActor
+    func testLandscapeAndReturnFromBackground() {
+        let app = launch()
+        let employee = app.buttons["demo.employee"]
+        reveal(employee,in:app)
+        employee.tap()
+        let punch = app.buttons["attendance.punch"]
+        XCTAssertTrue(punch.waitForExistence(timeout:10))
+        let device = XCUIDevice.shared
+        defer { device.orientation = .portrait }
+        device.orientation = .landscapeLeft
+        reveal(punch,in:app,maxSwipes:6)
+        XCTAssertTrue(punch.isEnabled)
+        XCTAssertGreaterThan(app.frame.width,app.frame.height)
+        snapshot("12-landscape")
+        device.press(.home)
+        app.activate()
+        XCTAssertTrue(app.wait(for:.runningForeground,timeout:12))
+        reveal(punch,in:app,maxSwipes:6)
+        XCTAssertTrue(punch.label.contains("上班打卡"))
+        XCTAssertFalse(control(app,"attendance.receipt").exists)
+    }
+
+    @MainActor
     func testLargeTextAndDarkAppearance() {
         let app = launch(["-UIPreferredContentSizeCategoryName","UICTContentSizeCategoryAccessibilityM",
                           "-LishengTestDark"])
