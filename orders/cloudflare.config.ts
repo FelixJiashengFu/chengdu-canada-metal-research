@@ -16,7 +16,7 @@ export default defineConfig({
     },
     triggers: [triggers.scheduled({ schedule: '*/5 * * * *' })],
     env: {
-      DB: bindings.d1({name:'lisheng-rfq',id:'bbbf59e5-f3c9-4f9c-b750-c39daf949283'}),
+      DB: bindings.d1({id:'bbbf59e5-f3c9-4f9c-b750-c39daf949283'}),
       SHOP_ORIGIN: bindings.text('https://www.cdlishengmetal.com'),
       INBOX_ORIGIN: bindings.text('https://lisheng-rfq.molastria.workers.dev'),
       TURNSTILE_SECRET: bindings.secret(),
