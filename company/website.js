@@ -1,0 +1,3345 @@
+'use strict';
+const stationPhotos = {
+  images: {
+    3: [2200, 1467],
+    5: [1500, 1000],
+    6: [1500, 1000],
+    7: [1500, 1125],
+    8: [1279, 1706],
+    10: [1500, 1000],
+    11: [1500, 1000],
+    12: [1500, 1000],
+    13: [2200, 1467],
+    14: [1500, 1000],
+    15: [1500, 1000],
+    16: [1500, 1000],
+    17: [1500, 1000],
+    18: [1500, 1000],
+    19: [1500, 1000],
+    20: [2200, 1467],
+    22: [1500, 1000],
+    23: [1500, 1000],
+    24: [1500, 1000],
+    25: [1500, 1000],
+    26: [1500, 1000],
+    27: [1500, 1000],
+    28: [1500, 1000],
+    29: [1500, 1000],
+    30: [1500, 1000],
+    31: [1500, 1000],
+    32: [1500, 1000],
+    33: [2200, 1467],
+    34: [1500, 1000],
+    35: [1500, 1000],
+    36: [1500, 1000],
+    37: [1500, 1000],
+    38: [1500, 1000],
+    39: [1500, 1000],
+    40: [1500, 1000],
+    41: [1500, 1000],
+    42: [1500, 1000],
+    43: [2200, 1467],
+    44: [1500, 1000],
+    45: [1500, 1000],
+    46: [1500, 1000],
+    canopy: [757, 1087]
+  },
+  albums: [
+    {
+      title: ['栏杆与扶手', 'Railings & handrails'],
+      note: ['分区栏杆、楼梯护栏与无障碍扶手', 'Glass panels, stair rails and accessible handrails'],
+      shots: [
+        [10, '0 0 1500 1000', 'R1', '分区玻璃栏杆转角', 'Glass railing corner'],
+        [3, '0 0 2200 1467', 'R1', '不锈钢立柱与玻璃连接件', 'Stainless steel post and glass fittings'],
+        [11, '0 0 1500 1000', 'R1', '扶手与玻璃上沿', 'Handrail and glass edge'],
+        [12, '0 0 1500 1000', 'R1', '玻璃栏板夹具与横杆', 'Glass clamps and horizontal rail'],
+        [13, '0 0 2200 1467', 'R1', '站厅分区栏杆', 'Concourse partitions'],
+        [20, '0 0 2200 1467', 'R1', '楼梯与扶梯间的玻璃护栏', 'Balustrade between stairs and escalator'],
+        [22, '0 0 1500 1000', 'R2', '盲文扶手细节', 'Braille on the handrail'],
+        [23, '0 0 1500 1000', 'R14', '楼梯连续扶手', 'Continuous stair handrails'],
+        [41, '0 0 1500 1000', 'R2', '出入口无障碍坡道', 'Accessible station approach'],
+        [42, '0 0 1500 1000', 'R2', '坡道双层扶手', 'Two-level ramp handrails'],
+        [43, '0 0 2200 1467', 'R13', '室外栏杆转角接头', 'Outdoor handrail return'],
+        [44, '0 0 1500 1000', 'R14', '不锈钢管表面细节', 'Stainless steel tube finish']
+      ]
+    },
+    {
+      title: ['门窗与出入口', 'Doors & entrances'],
+      note: ['不锈钢门套、无障碍卫生间门与逃生门', 'Door surrounds, accessible doors and exit doors'],
+      shots: [
+        [5, '0 0 1500 1000', 'R4', '公共卫生间不锈钢门套', 'Stainless steel doorway surrounds'],
+        [6, '0 0 1500 1000', 'R4', '门套与墙面收口', 'Door trim and wall finish'],
+        [14, '0 0 1500 1000', 'R16', '无障碍卫生间蜂窝铝板门', 'Aluminium honeycomb accessible toilet door'],
+        [15, '0 0 1500 1000', 'R15', '无障碍卫生间电动门开启状态', 'Automatic accessible toilet door in use'],
+        [46, '0 0 1500 1000', 'R17', '出入口不锈钢逃生门', 'Stainless steel emergency exit door'],
+        ['canopy', '16 48 721 281', 'R5', '入口钢架玻璃顶棚', 'Glazed entrance canopy and frame']
+      ]
+    },
+    {
+      title: ['智慧客服中心', 'Station service counters'],
+      note: ['台面收口、玻璃挡板与设备接口', 'Counter edges, glass screens and equipment cutouts'],
+      shots: [
+        [33, '0 0 2200 1467', 'R3', '智慧客服中心全貌', 'Station service counter'],
+        [31, '0 0 1500 1000', 'R3', '工作台面与设备接口', 'Counter worktop and equipment interfaces'],
+        [32, '0 0 1500 1000', 'R3', '客服标识与玻璃挡板', 'Service signage and glass screen']
+      ]
+    },
+    {
+      title: ['分流与隔离设施', 'Crowd management'],
+      note: ['铁马分流栏杆与伸缩带栏杆', 'Movable barriers and retractable stanchions'],
+      shots: [
+        [45, '0 0 1500 1000', 'R6', '室外通道分流栏杆', 'Outdoor pedestrian barriers'],
+        [24, '0 0 1500 1000', 'R6', '不锈钢铁马分流栏杆', 'Portable stainless steel barriers'],
+        [25, '0 0 1500 1000', 'R6', '楼梯口铁马与底座', 'Base plates at a stair entrance'],
+        [26, '0 0 1500 1000', 'R6', '站厅通道隔离栏', 'Concourse queue dividers'],
+        [34, '0 0 1500 1000', 'R7', '安检区伸缩带栏杆', 'Security queue stanchions'],
+        [35, '0 0 1500 1000', 'R7', '站厅分流伸缩带', 'Retractable belts in the concourse'],
+        [36, '0 0 1500 1000', 'R7', '伸缩带立柱连接头', 'Stanchion belt connection'],
+        [37, '0 0 1500 1000', 'R7', '伸缩带标识细节', 'Printed belt detail']
+      ]
+    },
+    {
+      title: ['乘客服务设施', 'Passenger amenities'],
+      note: ['乘客座椅、票卡回收与垃圾分类', 'Seating, ticket returns and recycling stations'],
+      shots: [
+        [7, '0 0 1500 1125', 'R8', '不锈钢乘客座椅', 'Stainless steel passenger bench'],
+        [8, '0 0 1279 1706', 'R8', '座椅侧面与支座', 'Bench side and supports'],
+        [28, '0 0 1500 1000', 'R9', '单程票回收箱', 'Ticket return box'],
+        [27, '0 0 1500 1000', 'R10', '不锈钢分类回收箱', 'Stainless steel recycling bins'],
+        [30, '0 0 1500 1000', 'R10', '分类箱箱体与底座', 'Recycling frames and base'],
+        [29, '0 0 1500 1000', 'R10', '室外分类回收箱', 'Outdoor waste sorting station']
+      ]
+    },
+    {
+      title: ['防汛与地面设施', 'Flood & floor fittings'],
+      note: ['防洪挡板、备品柜、检修盖板与截水沟', 'Flood barriers, storage, access covers and channels'],
+      shots: [
+        [18, '0 0 1500 1000', 'R11', '不锈钢防汛备品柜', 'Flood equipment cabinet'],
+        [16, '0 0 1500 1000', 'R11', '站厅防汛备品存放区', 'Concourse flood equipment storage'],
+        [17, '0 0 1500 1000', 'R18', '防洪挡板与配套柜体', 'Flood panel and storage cabinet'],
+        [19, '0 0 1500 1000', 'R11', '防汛柜与地面预留位置', 'Cabinet and floor recess'],
+        [40, '0 0 1500 1000', 'R12', '地面检修盖板', 'Flush floor access cover'],
+        [38, '0 0 1500 1000', 'R19', '不锈钢截水沟与地面交接', 'Channel and floor junction'],
+        [39, '0 0 1500 1000', 'R19', '截水沟开口细节', 'Drainage slot detail']
+      ]
+    }
+  ]
+};
+const extraPhotos = {
+  grid: [1706, 1280],
+  folding: [1706, 1280],
+  pair: [1280, 1706],
+  retail: [1706, 1280],
+  atrium: [1280, 1706]
+};
+Object.assign(stationPhotos.images, extraPhotos);
+const buildings = {
+  title: ['建筑门窗与护栏', 'Architectural doors and railings'],
+  shots: [
+    ['grid', '0 0 1706 1280', 'D5', '室内黑框格栅玻璃门', 'Black-framed interior glass doors'],
+    ['folding', '0 0 1706 1280', 'D4', '折叠玻璃门开启状态', 'Folding doors in the open position'],
+    [
+      'pair',
+      '0 0 1280 1706',
+      'D5',
+      '西安南飞鸿商贸中心 · 双扇玻璃门',
+      'Nanfeihong Trade Center, Xi’an · Glazed doors'
+    ],
+    ['retail', '0 0 1706 1280', 'D5', '商场入口门组与包边', 'Retail entrance doors and trim'],
+    ['atrium', '0 0 1280 1706', 'R1', '中庭玻璃护栏与立柱', 'Atrium glass railing and posts']
+  ]
+};
+function installGallery({ byId, all, make, t, add, notify, product, openProduct, show }) {
+  const gallery = byId('gallery');
+  const albums = stationPhotos.albums;
+  const shots = [buildings, ...albums].flatMap(album =>
+    album.shots.map(([file, box, id, zh, en]) => ({
+      file,
+      box,
+      id,
+      title: () => t(zh, en),
+      album
+    }))
+  );
+  const featured = [3, 'grid', 20, 33].map(file => shots.find(p => p.file === file));
+  let heroIndex = 0,
+    current = 0,
+    set = shots;
+  const prefix = document.body.dataset.assets || '';
+  const source = p =>
+    stationPhotos.files?.[p.file] ||
+    prefix +
+      (Object.hasOwn(extraPhotos, p.file)
+        ? 'assets/works/' + p.file + '.webp'
+        : 'assets/station/' +
+          (p.file === 'canopy' ? 'canopy' : 'detail-' + String(p.file).padStart(2, '0')) +
+          '.webp');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const firstFrame = byId('hero-frame').firstElementChild;
+  const nearViewport =
+    'IntersectionObserver' in window && !stationPhotos.files
+      ? new IntersectionObserver(
+          entries => {
+            for (const { target, isIntersecting } of entries) {
+              if (!isIntersecting) continue;
+              nearViewport.unobserve(target);
+              target.src = target.dataset.preview;
+              delete target.dataset.preview;
+            }
+          },
+          { rootMargin: '480px' }
+        )
+      : null;
+  // The offline single-file edition already contains the originals. On the
+  // web, gallery covers never need to download all full-size photographs.
+  function preview(p, { thumbnail = false, hero = false, cover = false } = {}) {
+    const img = make('img');
+    [img.width, img.height] = stationPhotos.images[p.file];
+    img.alt = '';
+    img.decoding = 'async';
+    if (!hero) img.loading = 'lazy';
+    const original = source(p);
+    if (stationPhotos.files || hero) {
+      img.src = original;
+    } else {
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = original;
+      };
+      const size = prefix + 'assets/previews/' + p.file + (thumbnail ? '-small' : '') + '.webp';
+      if (cover && nearViewport) {
+        img.dataset.preview = size;
+        nearViewport.observe(img);
+      } else img.src = size;
+    }
+    return img;
+  }
+  function picture(p, fit = false) {
+    const ns = 'http://www.w3.org/2000/svg',
+      svg = document.createElementNS(ns, 'svg');
+    const [w, h] = stationPhotos.images[p.file];
+    const img = document.createElementNS(ns, 'image');
+    img.setAttribute('href', source(p));
+    img.setAttribute('width', w);
+    img.setAttribute('height', h);
+    svg.setAttribute('viewBox', p.box);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', p.title());
+    if (fit) {
+      const [, , width, height] = p.box.split(' ').map(Number);
+      svg.style.aspectRatio = width + '/' + height;
+      svg.style.width = 'min(100%, calc(var(--photo-height) * ' + width / height + '))';
+    }
+    svg.append(img);
+    return svg;
+  }
+  function showHero(shift = 0) {
+    heroIndex = (heroIndex + shift + featured.length) % featured.length;
+    const p = featured[heroIndex];
+    const frame = byId('hero-frame');
+    if (frame.querySelector('img')?.getAttribute('src') !== source(p)) {
+      frame.replaceChildren(heroIndex === 0 ? firstFrame : preview(p, { hero: true }));
+    }
+    byId('hero-index').textContent = String(heroIndex + 1).padStart(2, '0');
+    byId('hero-caption').textContent = p.title();
+    all('#slide-steps button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === heroIndex)));
+  }
+  function showPhoto(shift = 0) {
+    current = (current + shift + set.length) % set.length;
+    const p = set[current];
+    byId('gallery-title').textContent = t(...p.album.title);
+    byId('number').textContent = current + 1 + ' / ' + set.length;
+    const svg = picture(p, true);
+    byId('picture').replaceChildren(svg);
+    magnify(svg, p);
+    byId('shot-title').textContent = p.title();
+    byId('shot-note').textContent = t('询价建议注明　', 'Include ') + product(p.id).prompt();
+    all('#thumbs button').forEach((b, i) => {
+      b.setAttribute('aria-pressed', String(i === current));
+      b.tabIndex = i === current ? 0 : -1;
+      if (i === current) {
+        const strip = byId('thumbs');
+        strip.scrollTo({
+          left: b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2,
+          behavior: shift && !reduced.matches ? 'smooth' : 'instant'
+        });
+        if (strip.contains(document.activeElement)) b.focus({ preventScroll: true });
+      }
+    });
+  }
+  // Zoom by moving the SVG window, so the photograph stays sharp to its full resolution.
+  let zoom = { reset() {}, step() {}, level: 1 };
+  function magnify(svg, p) {
+    const [x0, y0, w0, h0] = p.box.split(' ').map(Number),
+      fingers = new Map();
+    let level = 1,
+      cx = x0 + w0 / 2,
+      cy = y0 + h0 / 2,
+      gap = 0;
+    const limit = (v, a, b) => Math.min(b, Math.max(a, v));
+    function draw() {
+      level = limit(level, 1, 4);
+      const w = w0 / level,
+        h = h0 / level;
+      cx = limit(cx, x0 + w / 2, x0 + w0 - w / 2);
+      cy = limit(cy, y0 + h / 2, y0 + h0 - h / 2);
+      svg.setAttribute('viewBox', [cx - w / 2, cy - h / 2, w, h].join(' '));
+      svg.classList.toggle('zoomed', level > 1);
+      zoom.level = level;
+      if (level === 1 && byId('pan-tools').contains(document.activeElement)) byId('zoom-in').focus();
+      byId('pan-tools').hidden = level === 1;
+      // Kept focusable at the limits so that arrow keys still reach the dialog.
+      byId('zoom-in').setAttribute('aria-disabled', String(level >= 4));
+      byId('zoom-out').setAttribute('aria-disabled', String(level <= 1));
+      byId('zoom-level').textContent = Math.round(level * 100) + '%';
+    }
+    const at = e => {
+      const r = svg.getBoundingClientRect();
+      return [
+        cx + (((e.clientX - r.left) / r.width - 0.5) * w0) / level,
+        cy + (((e.clientY - r.top) / r.height - 0.5) * h0) / level
+      ];
+    };
+    function to(next, e) {
+      if (e) {
+        const [px, py] = at(e),
+          k = level / limit(next, 1, 4);
+        cx = px + (cx - px) * k;
+        cy = py + (cy - py) * k;
+      }
+      level = next;
+      draw();
+    }
+    svg.ondblclick = e => to(level > 1 ? 1 : 2.5, e);
+    // Leave the browser's page zoom and normal vertical scrolling intact.
+    svg.onwheel = e => {
+      if (!e.ctrlKey && level > 1 && e.shiftKey) {
+        e.preventDefault();
+        to(level * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e);
+      }
+    };
+    svg.onpointerdown = e => {
+      fingers.set(e.pointerId, e);
+      if (level > 1 || fingers.size > 1) svg.setPointerCapture(e.pointerId);
+      gap = 0;
+    };
+    svg.onpointermove = e => {
+      const last = fingers.get(e.pointerId);
+      if (!last) return;
+      const r = svg.getBoundingClientRect();
+      if (fingers.size === 2) {
+        fingers.set(e.pointerId, e);
+        const [a, b] = [...fingers.values()],
+          d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        if (gap)
+          to((level * d) / gap, {
+            clientX: (a.clientX + b.clientX) / 2,
+            clientY: (a.clientY + b.clientY) / 2
+          });
+        gap = d;
+        return;
+      }
+      if (level > 1) {
+        cx -= (((e.clientX - last.clientX) / r.width) * w0) / level;
+        cy -= (((e.clientY - last.clientY) / r.height) * h0) / level;
+        draw();
+      }
+      fingers.set(e.pointerId, e);
+    };
+    svg.onpointerup = svg.onpointercancel = e => {
+      fingers.delete(e.pointerId);
+      gap = 0;
+    };
+    function pan(direction) {
+      const [dx, dy] = { Left: [-1, 0], Right: [1, 0], Up: [0, -1], Down: [0, 1] }[direction];
+      cx += (dx * w0) / level / 5;
+      cy += (dy * h0) / level / 5;
+      draw();
+    }
+    zoom = { level: 1, step: n => to(level * n), reset: () => to(1), pan };
+    draw();
+  }
+  function thumbs() {
+    byId('thumbs').replaceChildren(
+      ...set.map((p, i) => {
+        const b = make('button'),
+          img = preview(p, { thumbnail: true });
+        b.type = 'button';
+        b.setAttribute('aria-label', i + 1 + ' · ' + p.title());
+        b.append(img);
+        b.onclick = () => showPhoto(i - current);
+        return b;
+      })
+    );
+    byId('thumbs').hidden = set.length < 2;
+  }
+  function open(items, start = 0) {
+    set = items;
+    current = start;
+    thumbs();
+    show(gallery);
+    showPhoto();
+    gallery.scrollTop = 0;
+  }
+  function cards() {
+    nearViewport?.disconnect();
+    const newer = shots.filter(p => p.album === buildings);
+    const extra = byId('work-gallery');
+    extra.replaceChildren();
+    for (const [n, p] of newer.entries()) {
+      const card = make('button', undefined, 'architectural');
+      card.type = 'button';
+      card.setAttribute('aria-haspopup', 'dialog');
+      card.setAttribute('aria-label', p.title());
+      card.dataset.photo = p.file;
+      const caption = make('span', undefined, 'photo-text');
+      caption.append(
+        make('b', p.title()),
+        document.querySelector('#scene-panel figcaption .ic').cloneNode(true)
+      );
+      card.append(preview(p, { cover: true }), caption);
+      card.onclick = () => open(newer, n);
+      extra.append(card);
+    }
+    const container = byId('albums');
+    container.replaceChildren();
+    for (const album of albums) {
+      const items = shots.filter(p => p.album === album);
+      const card = make('button', undefined, 'album');
+      card.type = 'button';
+      card.setAttribute('aria-haspopup', 'dialog');
+      const frame = make('span', undefined, 'photo-frame');
+      frame.append(
+        preview(items[0], { cover: true }),
+        make('span', items.length + t(' 张', ' photos'), 'photo-count')
+      );
+      const line = make('span', undefined, 'category-name');
+      line.append(
+        make('strong', t(...album.title)),
+        document.querySelector('.category-name .ic').cloneNode(true)
+      );
+      card.append(frame, line, make('span', t(...album.note), 'detail'));
+      card.onclick = () => open(items);
+      container.append(card);
+    }
+  }
+  function drawControls() {
+    byId('slide-steps').replaceChildren(
+      ...featured.map((p, i) => {
+        const button = make('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', t('切换至', 'Show ') + p.title());
+        button.onclick = () => showHero(i - heroIndex);
+        return button;
+      })
+    );
+  }
+  byId('all-photos').onclick = () => open(shots);
+  byId('focal-photo').onclick = () => open(shots, shots.indexOf(featured[heroIndex]));
+  byId('hero-prev').onclick = () => showHero(-1);
+  byId('hero-next').onclick = () => showHero(1);
+  byId('photo-prev').onclick = () => showPhoto(-1);
+  byId('photo-next').onclick = () => showPhoto(1);
+  byId('zoom-in').onclick = () => zoom.step(1.5);
+  byId('zoom-out').onclick = () => zoom.step(1 / 1.5);
+  byId('zoom-reset').onclick = () => zoom.reset();
+  for (const button of all('[data-pan]')) button.onclick = () => zoom.pan(button.dataset.pan);
+  byId('picture').onkeydown = e => {
+    if (zoom.level <= 1 || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    zoom.pan(e.key.slice(5));
+  };
+  byId('thumbs').onkeydown = e => {
+    if (e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    showPhoto((e.key === 'Home' ? 0 : set.length - 1) - current);
+  };
+  byId('about-photo').onclick = () => openProduct(set[current].id);
+  byId('add-photo').onclick = () => {
+    const shot = set[current];
+    if (add(shot.id, shot.title() + ' · ' + t('尺寸按图', 'dimensions per drawing'))) {
+      weldSparks(byId('add-photo'));
+      notify(product(shot.id).name() + t('已加入清单', ' added to list'));
+    }
+  };
+  function controls(node, change) {
+    let start;
+    node.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      change(e.key === 'ArrowLeft' ? -1 : 1);
+      if (node !== gallery && e.target.closest('#slide-steps'))
+        byId('slide-steps').children[heroIndex].focus();
+    });
+    node.addEventListener(
+      'touchstart',
+      e => {
+        start = e.touches.length === 1 && !e.target.closest('#thumbs,.pan-tools') ? e.touches[0] : null;
+      },
+      { passive: true }
+    );
+    node.addEventListener(
+      'touchend',
+      e => {
+        if (!start) return;
+        const dx = e.changedTouches[0].clientX - start.clientX,
+          dy = e.changedTouches[0].clientY - start.clientY;
+        if (!(node === gallery && zoom.level > 1) && Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy))
+          change(dx < 0 ? 1 : -1);
+        start = null;
+      },
+      { passive: true }
+    );
+  }
+  controls(gallery, showPhoto);
+  controls(byId('hero-photo'), showHero);
+  return {
+    total: shots.length,
+    refresh() {
+      drawControls();
+      showHero();
+      cards();
+    },
+    pictureFor: id => preview(shots.find(p => p.file === id)),
+    openPhoto: id =>
+      open(
+        shots,
+        shots.findIndex(p => p.file === id)
+      ),
+    openSet: open,
+    // List pictures load only when scrolled into view.
+    thumbFor: shot => preview(shot, { thumbnail: true }),
+    shotsFor: id => shots.filter(p => p.id === id)
+  };
+}
+
+;
+// Keep the array valid JSON. The offline app and search-friendly pages share this catalogue.
+const productData = [
+  {
+    "id": "R1",
+    "group": "rail",
+    "unit": "m",
+    "label": ["不锈钢玻璃栏杆","Glass and stainless steel railings"],
+    "aliases": ["玻璃护栏","玻璃栏板","玻璃围栏","glass railings","glass balustrade","glass guardrail"],
+    "hint": ["总长、栏杆高度、玻璃规格与固定方式","Length, height, glazing specification and fixing method"],
+    "what": ["立柱承受人倚靠时的水平力，玻璃负责围挡，扶手把每一跨连成整体。","Posts take the sideways load when people lean, glass fills the opening and the handrail ties the bays together."],
+    "use": ["站厅分区、楼梯侧边、中庭临空处","Concourse partitions, stair edges and atrium openings"],
+    "tip": ["先数转角和端部，再量直线段。同样的总长，转角越多，立柱和异形玻璃也越多。","Count corners and ends before measuring straight runs. More corners mean more posts and more odd-shaped glass."],
+    "std": ["guard","laminated"]
+  },
+  {
+    "id": "R2",
+    "group": "rail",
+    "unit": "m",
+    "label": ["无障碍与盲文扶手","Accessible and tactile handrails"],
+    "aliases": ["盲文栏杆","无障碍扶手","braille handrail","accessible rail"],
+    "hint": ["管径、长度、转角、盲文内容与图号","Diameter, length, bends, tactile text and drawing number"],
+    "what": ["供行人抓握借力的连续扶手，盲文标牌提示楼层与方向。","A continuous rail people can grip, with tactile signs giving the level and direction."],
+    "use": ["坡道、楼梯两侧、车站出入口通道","Ramps, both sides of stairs and station approaches"],
+    "tip": ["最影响使用的是断点。请标出起止点、转角和两端的水平延伸段。","Gaps matter most to users. Mark where the rail starts, turns, ends and extends level at each end."],
+    "std": ["handrail","ramp"]
+  },
+  {
+    "id": "R3",
+    "group": "desk",
+    "unit": "set",
+    "label": ["智慧客服中心","Station service counter"],
+    "aliases": ["站务服务台","客服台","咨询台","station kiosk","ticket counter"],
+    "hint": ["平面图、台面尺寸、设备接口与安装范围","Layout, counter dimensions, interfaces and installation scope"],
+    "what": ["把台面、玻璃挡板和票务、问讯设备整合在一起的站务岛。","A service island that brings the worktop, glass screens and ticketing equipment together."],
+    "use": ["站厅客服、问讯处、游客中心","Concourse service desks, help points and visitor centres"],
+    "tip": ["先列设备，再定尺寸。屏幕、打印机和读卡器的线缆位置决定开孔和检修门。","List the equipment first. Cable positions for screens, printers and readers decide the cutouts and access panels."],
+    "std": ["desk"]
+  },
+  {
+    "id": "R4",
+    "group": "door",
+    "unit": "set",
+    "label": ["不锈钢门窗及门套","Stainless steel doors, windows and surrounds"],
+    "hint": ["洞口尺寸、饰面、开启方向与五金","Opening dimensions, finish, handing and hardware"],
+    "what": ["门窗连同包住洞口边缘的门套，一起解决开启、耐磨和墙面收口。","Doors and windows with surrounds that protect the opening edges and finish the wall junction."],
+    "use": ["公共卫生间、设备间、站厅通道","Public washrooms, plant rooms and concourse passages"],
+    "tip": ["洞口宽量上中下三处，高量左中右三处，按最小值报，再补一组对角线。","Measure width at three heights and height at three points. Give the smallest figures and both diagonals."],
+    "std": ["door"]
+  },
+  {
+    "id": "R5",
+    "group": "door",
+    "unit": "set",
+    "label": ["出入口金属构件","Entrance metalwork"],
+    "hint": ["节点图、截面、连接方式与饰面","Detail drawing, section, connections and finish"],
+    "what": ["出入口的钢架、包边和收口件，连接主体结构与玻璃、石材或铝板。","Framing, trims and closures that link the main structure with glass, stone or aluminium panels."],
+    "use": ["雨棚、门斗、出入口顶棚与侧墙","Canopies, vestibules and entrance walls"],
+    "tip": ["请附节点图。连接位置和排水方向没有定，构件就很难一次做准。","Attach the connection details. Without fixing points and drainage falls, parts are hard to get right first time."]
+  },
+  {
+    "id": "R6",
+    "group": "barrier",
+    "unit": "set",
+    "label": ["分流隔离栏","Queue barriers"],
+    "hint": ["固定或移动、长度、高度与底座","Fixed or portable, length, height and base type"],
+    "what": ["成组摆放、可以搬动的分流栏杆，靠底座保持稳定。","Movable barriers set out in groups and kept steady by their bases."],
+    "use": ["进出站排队、活动现场、临时封闭","Station queues, events and temporary closures"],
+    "tip": ["说明多久搬一次、存放在哪里。经常搬动时，单件重量和叠放方式比外观更要紧。","Say how often they move and where they are stored. For frequent moves, weight and stacking matter more than looks."]
+  },
+  {
+    "id": "R7",
+    "group": "barrier",
+    "unit": "set",
+    "label": ["伸缩带栏杆","Retractable belt barriers"],
+    "hint": ["立柱数量、带长、颜色与文字","Post count, belt length, colour and lettering"],
+    "what": ["立柱内藏可收回的织带，抽出来扣到下一根就能改变排队路线。","Posts with a retracting belt. Pull it out and clip it to the next post to change the queue route."],
+    "use": ["安检、售票、服务台前的排队区","Security, ticketing and service desk queues"],
+    "tip": ["画出排队路线再数立柱。折返越多，立柱越多，带子则不一定更长。","Sketch the queue before counting posts. Each switchback adds posts, though not always more belt."]
+  },
+  {
+    "id": "R8",
+    "group": "amenity",
+    "unit": "set",
+    "label": ["站台座椅","Platform benches"],
+    "hint": ["长度、座面材质、支座与固定方式","Length, seat material, supports and fixings"],
+    "what": ["供乘客短时休息的公共座椅，重点是耐用、好清洁、固定牢靠。","Public seating for short waits. Durability, easy cleaning and firm fixing come first."],
+    "use": ["站台、站厅、候诊与等候区","Platforms, concourses and waiting areas"],
+    "tip": ["请说明地面做法。锚栓固定在结构层还是只到石材面层，做法完全不同。","Describe the floor build-up. Anchoring into structure is very different from fixing into a stone finish."]
+  },
+  {
+    "id": "R9",
+    "group": "amenity",
+    "unit": "pc",
+    "label": ["单程票回收箱","Ticket return boxes"],
+    "hint": ["尺寸、开口、锁具与标识","Size, opening, lock and signage"],
+    "what": ["回收单程票卡的箱体，投入口小，内部带收集容器和锁。","A box for returned single-journey tickets, with a narrow slot, an inner container and a lock."],
+    "use": ["闸机出口附近、站厅服务区","Near exit gates and concourse service points"],
+    "tip": ["票卡的长宽和厚度决定投入口。寄一张样卡比描述更省事。","Ticket size and thickness set the slot. A sample ticket beats a long description."]
+  },
+  {
+    "id": "R10",
+    "group": "amenity",
+    "unit": "set",
+    "label": ["分类回收箱","Recycling bins"],
+    "hint": ["容量、分类数量、饰面和使用环境","Capacity, compartments, finish and environment"],
+    "what": ["按类别分格的垃圾回收箱，外箱固定，内桶取出清运。","A recycling station with separate compartments and liners that lift out for emptying."],
+    "use": ["站厅、站台、园区与商业公共区","Concourses, platforms, campuses and retail areas"],
+    "tip": ["分类名称和颜色各地不同，请提供当地的标识要求。","Category names and colours vary by city. Send the local signage requirements."]
+  },
+  {
+    "id": "R11",
+    "group": "floor",
+    "unit": "set",
+    "label": ["防汛备品柜","Flood equipment cabinets"],
+    "hint": ["柜体尺寸、存放内容、开启方式与标识","Dimensions, stored items, opening style and signage"],
+    "what": ["集中存放沙袋、挡水板和工具的柜体，汛期要能快速打开。","A cabinet for sandbags, flood panels and tools that must open quickly in an emergency."],
+    "use": ["车站出入口、地下通道口","Station entrances and underpass openings"],
+    "tip": ["先列要放什么、各多重，再定隔板间距和柜底承重。","List what goes inside and what it weighs, then set shelf spacing and base strength."]
+  },
+  {
+    "id": "R12",
+    "group": "floor",
+    "unit": "set",
+    "label": ["地面嵌槽与检修盖板","Floor channels and access covers"],
+    "hint": ["预留尺寸、盖板构造与地面交接图","Recess dimensions, cover build-up and floor detail"],
+    "what": ["地面预留槽、井口的边框与盖板，合上后与地面齐平。","Frames and covers for floor recesses and access pits that finish flush with the floor."],
+    "use": ["检修口、管线井、可拆立柱的地面底座","Access pits, service shafts and sockets for removable posts"],
+    "tip": ["请同时给出完成面标高和石材厚度，差几毫米就会绊脚。","Give the finished floor level and stone thickness. A few millimetres is enough to trip someone."]
+  },
+  {
+    "id": "R13",
+    "group": "rail",
+    "unit": "m",
+    "label": ["不锈钢护栏","Stainless steel guardrails"],
+    "hint": ["总长、高度、立柱间距、材质与固定方式","Length, height, post spacing, grade and fixings"],
+    "what": ["以金属立柱和横杆或竖杆构成的护栏，用在有高差的边缘。","Metal guardrail with posts and horizontal or vertical infill, used wherever there is a drop."],
+    "use": ["阳台、连廊、厂区通道、屋面","Balconies, walkways, plant access routes and roofs"],
+    "tip": ["室外请说明是否靠海、是否撒融雪盐。氯离子多的环境常把 316 与 304 一并比较。","For outdoor work, mention sea air or de-icing salt. Grade 316 is often compared with 304 where chlorides are present."],
+    "std": ["guard"]
+  },
+  {
+    "id": "R14",
+    "group": "rail",
+    "unit": "m",
+    "label": ["不锈钢楼梯扶手","Stainless steel stair handrails"],
+    "hint": ["总长、截面、转角与墙面连接方式","Length, section, returns and wall connections"],
+    "what": ["沿楼梯坡度走的扶手，固定在墙面或栏杆上。","A handrail that follows the stair, fixed to the wall or to a balustrade."],
+    "use": ["疏散楼梯、办公楼梯、住宅公共楼梯","Exit stairs, office stairs and shared residential stairs"],
+    "tip": ["量斜长，不要只量水平投影。墙体是砖、混凝土还是轻钢龙骨，也请写明。","Measure along the slope, not the plan. Note whether the wall is brick, concrete or stud framing."],
+    "std": ["handrail","stairwall"]
+  },
+  {
+    "id": "D1",
+    "group": "door",
+    "unit": "set",
+    "label": ["平开门","Hinged doors"],
+    "hint": ["洞口宽高、单扇或双扇、开启方向与五金","Opening size, leaf count, door swing and hardware"],
+    "what": ["门扇绕侧边铰链转动，构造简单，密封容易做好。","The leaf swings on side hinges. Simple construction that seals well."],
+    "use": ["办公室、设备间、楼梯间","Offices, plant rooms and stairwells"],
+    "tip": ["面向门站立，写清铰链在左还是在右、门推开还是拉开。","Face the door and state whether hinges are on the left or right, and whether it pushes or pulls."],
+    "std": ["door"]
+  },
+  {
+    "id": "D2",
+    "group": "door",
+    "unit": "set",
+    "label": ["地弹门","Floor-spring doors"],
+    "hint": ["洞口宽高、门扇材质与重量、地弹簧要求","Opening size, door material, leaf weight and floor spring"],
+    "what": ["门扇下方的地弹簧埋在地面里，负责承重和自动回位，可以双向开启。","A floor spring set into the slab carries the leaf and returns it to centre, so it can swing both ways."],
+    "use": ["商业入口、写字楼大堂","Shopfronts and office lobbies"],
+    "tip": ["埋地盒需要深度。请先确认楼板厚度和下方有没有管线、地暖。","The floor box needs depth. Check slab thickness and any pipes or floor heating below."],
+    "std": ["door"]
+  },
+  {
+    "id": "D3",
+    "group": "door",
+    "unit": "set",
+    "label": ["感应门","Automatic sensor doors"],
+    "aliases": ["自动门","自动感应门","automatic door","sliding doors"],
+    "hint": ["通行净宽、开启方式、感应范围与电源接口","Clear width, operation, sensor range and power connection"],
+    "what": ["感应到有人靠近后自动平移或平开的门。","A door that slides or swings open when it senses someone approaching."],
+    "use": ["写字楼、医院、商场主入口","Main entrances of offices, hospitals and malls"],
+    "tip": ["通行净宽不等于洞口宽。平移门开启后，活动扇仍占用一部分位置。","Clear width is less than the opening. On a sliding door, the open leaf still takes up space."],
+    "std": ["autodoor"]
+  },
+  {
+    "id": "R15",
+    "group": "door",
+    "unit": "set",
+    "label": ["无障碍卫生间电动门","Powered accessible toilet doors"],
+    "hint": ["门洞、通行净宽、控制方式与现场接口","Opening, clear width, controls and site connections"],
+    "what": ["按钮或感应开启的卫生间门，方便轮椅使用者进出并能从内部上锁。","A push-button or sensor door that lets wheelchair users enter and lock it from inside."],
+    "use": ["车站、商场和办公楼的无障碍卫生间","Accessible washrooms in stations, malls and offices"],
+    "tip": ["除洞口外，还要给出电源位置、按钮高度和断电时的开启要求。","Besides the opening, give the power point, button height and how it should open in a power cut."],
+    "std": ["door"]
+  },
+  {
+    "id": "R16",
+    "group": "door",
+    "unit": "set",
+    "label": ["蜂窝铝板无障碍卫生间门","Accessible toilet doors with honeycomb panels"],
+    "hint": ["洞口、板厚、饰面与启闭要求","Opening, panel thickness, finish and operation"],
+    "what": ["面板中间夹铝蜂窝芯，门扇大而平整，重量比实心板轻。","Two skins over an aluminium honeycomb core, giving a large flat leaf that is lighter than solid plate."],
+    "use": ["无障碍卫生间、宽幅隔断门","Accessible washrooms and wide partition doors"],
+    "tip": ["五金装在哪里请先定好，蜂窝芯需要在对应位置预埋加强件。","Fix the hardware positions early. The core needs reinforcement wherever fittings are mounted."],
+    "std": ["door"]
+  },
+  {
+    "id": "R17",
+    "group": "door",
+    "unit": "set",
+    "label": ["不锈钢逃生门","Stainless steel emergency exit doors"],
+    "hint": ["洞口净尺寸、开启方向、五金配置与设计图号","Opening, door swing, hardware and drawing number"],
+    "what": ["紧急情况下从内侧推开就能通行的门，平时保持关闭。","A door that opens with a push from inside in an emergency and stays shut the rest of the time."],
+    "use": ["车站出入口、公共建筑疏散口","Station entrances and public building exits"],
+    "tip": ["请附疏散设计图号。开启方向、净宽和五金由消防设计决定，不能只看洞口。","Attach the egress drawing number. Swing, clear width and hardware follow the fire design, not just the opening."]
+  },
+  {
+    "id": "R18",
+    "group": "floor",
+    "unit": "set",
+    "label": ["防洪挡板","Flood barriers"],
+    "hint": ["净宽、设计挡水高度、安装基面与存放位置","Clear width, design height, substrate and storage location"],
+    "what": ["汛期插入两侧立槽的挡板，平时收在柜内。","Panels that drop into side channels during high water and are stored in a cabinet otherwise."],
+    "use": ["地铁出入口、地下车库坡道口","Metro entrances and car park ramps"],
+    "tip": ["挡水高度由设计单位给出。请同时说明地面是否平整，底部密封全靠它。","The design height comes from the engineer. Describe how level the floor is, because the bottom seal depends on it."]
+  },
+  {
+    "id": "R19",
+    "group": "floor",
+    "unit": "m",
+    "label": ["不锈钢截水沟","Stainless steel drainage channels"],
+    "hint": ["总长、断面尺寸、开口宽度与地面衔接","Length, section size, slot width and floor junction"],
+    "what": ["嵌在地面的线形排水沟，把水截在门槛或坡脚之前。","A linear floor channel that catches water before it reaches a threshold or the foot of a ramp."],
+    "use": ["出入口门槛外、清洗区、坡道下端","Outside thresholds, wash-down areas and ramp ends"],
+    "tip": ["请标出排水口位置和坡向。沟体可以很漂亮，水没有去处就只是个水槽。","Mark the outlet and the falls. Without somewhere to drain, a fine channel is only a trough."]
+  },
+  {
+    "id": "C1",
+    "group": "custom",
+    "unit": "pc",
+    "label": ["定制不锈钢构件","Custom stainless steel components"],
+    "hint": ["构件用途、图号、材质、尺寸与表面处理","Use, drawing, material, dimensions and finish"],
+    "what": ["图纸上没有现成名称的不锈钢件，按用途、受力和安装方式单独做。","Stainless steel parts with no standard name, made to suit their use, load and fixing."],
+    "use": ["设备支架、包边、异形收口","Equipment brackets, trims and special closures"],
+    "tip": ["拍一张安装位置的照片，再放一把尺子进画面，沟通会快很多。","Photograph the location with a ruler in frame. It saves several rounds of questions."]
+  },
+  {
+    "id": "D4",
+    "group": "door",
+    "unit": "set",
+    "label": ["折叠玻璃门","Folding glass doors"],
+    "hint": ["净开口、折叠方向、门扇数量与轨道位置","Clear opening, folding direction, panel count and track position"],
+    "what": ["多扇玻璃门沿轨道折叠收到一侧，打开后几乎没有遮挡。","Glass panels that fold along a track to one side and leave the opening almost clear."],
+    "use": ["餐饮外摆、展厅、会议室隔断","Cafe fronts, showrooms and meeting room partitions"],
+    "tip": ["请留出收拢后门扇堆叠的位置，并说明轨道装在上方还是地面。","Allow room for the folded stack and say whether the track hangs above or sits in the floor."]
+  },
+  {
+    "id": "D5",
+    "group": "door",
+    "unit": "set",
+    "label": ["金属框玻璃门组","Metal-framed glass doors"],
+    "hint": ["门扇分格、开启形式、玻璃与框料规格","Door divisions, opening type, glazing and frame material"],
+    "what": ["金属框分格的玻璃门组，常与固定玻璃和上亮组合。","Glazed doors in a metal frame, often combined with fixed panels and a transom."],
+    "use": ["商铺、办公入口、室内隔断","Shops, office entrances and interior partitions"],
+    "tip": ["一张带分格线的立面草图，比长宽两个数字更有用。手画的也行。","An elevation sketch with the division lines is worth more than two dimensions. Hand-drawn is fine."],
+    "std": ["door","laminated"]
+  },
+  {
+    "id": "C2",
+    "group": "custom",
+    "unit": "pc",
+    "label": ["钣金加工件","Formed sheet metal"],
+    "hint": ["展开图、材质、板厚、孔位与折弯尺寸","Flat pattern, grade, thickness, holes and bends"],
+    "what": ["钢板或铝板经切割、冲孔、折弯后的零件。","Steel or aluminium sheet that is cut, punched and bent into parts."],
+    "use": ["机箱、支架、装饰盖板","Enclosures, brackets and decorative covers"],
+    "tip": ["折弯会占用尺寸。请写清标注的是内尺寸还是外尺寸。","Bends use up material. State whether dimensions are inside or outside."]
+  },
+  {
+    "id": "C3",
+    "group": "custom",
+    "unit": "set",
+    "label": ["定制展柜","Custom display cabinets"],
+    "hint": ["陈列物品、外形尺寸、材质、灯光与安装条件","Display items, overall size, materials, lighting and installation"],
+    "what": ["按陈列物品和现场尺寸做的展示柜，可带灯光、锁具和玻璃罩。","Display cabinets built around the items and the space, with lighting, locks and glass covers as needed."],
+    "use": ["商场专柜、展厅、企业陈列","Retail counters, showrooms and company displays"],
+    "tip": ["先说展品多大、多重、看几面，柜子的尺寸自然就出来了。","Start with the size, weight and viewing sides of the exhibits. The cabinet size follows."]
+  },
+  {
+    "id": "M1",
+    "group": "steel",
+    "unit": "t",
+    "label": ["热镀锌钢板加工件","Hot-dip galvanized plates"],
+    "hint": ["板厚、孔位、折弯和热浸锌要求","Plate thickness, holes, bends and galvanizing requirements"],
+    "what": ["切割、开孔、折弯后再整体浸入熔融锌液，切口和孔壁也能镀上锌。","Plate that is cut, drilled and bent first, then dipped in molten zinc so edges and holes are coated too."],
+    "use": ["幕墙埋件、连接板、支座","Embedded plates, connection plates and brackets for façades"],
+    "tip": ["孔位请在镀锌前定准。镀后再开孔，切口就没有锌层保护。","Fix hole positions before galvanizing. Drilling afterwards leaves bare steel."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M2",
+    "group": "steel",
+    "unit": "t",
+    "label": ["钢矩管","Rectangular steel tubes"],
+    "hint": ["截面尺寸、壁厚、钢级和表面处理","Section size, wall thickness, steel grade and finish"],
+    "what": ["截面为矩形或方形的空心钢管，抗弯抗扭都比较省料。","Hollow steel tube with a rectangular or square section that resists bending and twisting efficiently."],
+    "use": ["幕墙龙骨、雨棚骨架、支撑框","Façade framing, canopy frames and supports"],
+    "tip": ["按截面、壁厚和总长先估一下总重，运输和吊装方案可以早些定。","Work out the weight from section, wall and length early, so freight and lifting can be planned."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M3",
+    "group": "aluminium",
+    "unit": "t",
+    "label": ["建筑铝型材","Architectural aluminium extrusions"],
+    "hint": ["断面图号、合金牌号、T5 或 T6 状态和表面处理","Section drawing, alloy, T5 or T6 temper and finish"],
+    "what": ["铝棒加热后从模具挤出的长条，断面可以带槽口、空腔和卡扣。","Long lengths pushed through a die from heated billet, with grooves, chambers and clips in one section."],
+    "use": ["门窗框、幕墙立柱与横梁","Window frames, mullions and transoms"],
+    "tip": ["T5 为热加工冷却后人工时效，T6 为固溶处理后人工时效。两者力学性能不同，询价时不要省略。","T5 is cooled from extrusion then aged. T6 is solution treated then aged. Their strengths differ, so always state the temper."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M5",
+    "group": "aluminium",
+    "unit": "m²",
+    "label": ["铝单板","Solid aluminium panels"],
+    "hint": ["板厚、折边尺寸、饰面颜色和连接方式","Thickness, returns, colour, finish and fixing method"],
+    "what": ["实心铝板折边、焊角、加筋后喷涂的面板，和两层铝皮夹芯的复合板不是一种材料。","Solid aluminium sheet, folded, reinforced and coated. It is not the same as composite panel with a core."],
+    "use": ["幕墙层间、雨棚、包柱","Spandrels, canopies and column cladding"],
+    "tip": ["颜色请给色卡编号，同时写明面板大小和背后加强筋的要求。","Give a colour reference, the panel sizes and the stiffener requirements."],
+    "std": ["tender"]
+  },
+  {
+    "id": "M4",
+    "group": "glass",
+    "unit": "m²",
+    "label": ["钢化玻璃与钢化夹胶玻璃","Tempered and laminated glass"],
+    "hint": ["各片厚度、夹层构造、尺寸、磨边和开孔","Lite thickness, interlayer, dimensions, edgework and holes"],
+    "what": ["钢化玻璃强度较高，碎后成小颗粒。夹胶玻璃碎后由胶片粘住，不易整片坠落。","Tempered glass is stronger and breaks into small pieces. Laminated glass holds its fragments on the interlayer."],
+    "use": ["幕墙、栏板、采光顶、玻璃门","Curtain walls, balustrades, skylights and glass doors"],
+    "tip": ["钢化以后不能再切割和钻孔，尺寸、孔位、缺口须一次定准。","Tempered glass cannot be cut or drilled afterwards. Settle sizes, holes and notches first."],
+    "std": ["laminated","tender"]
+  },
+  {
+    "id": "M6",
+    "group": "openings",
+    "unit": "m²",
+    "label": ["铝合金地弹门","Aluminium floor-spring doors"],
+    "hint": ["洞口尺寸、门扇重量、地弹簧和五金配置","Opening size, leaf weight, floor spring and hardware"],
+    "what": ["铝合金框玻璃门配地弹簧，常作为幕墙底层的主入口。","An aluminium-framed glass door on floor springs, often the main entrance in a curtain wall."],
+    "use": ["办公楼与商业建筑首层入口","Ground-floor entrances of offices and shops"],
+    "tip": ["门扇重量决定地弹簧型号，请把门扇尺寸和玻璃厚度一起报。","Leaf weight decides the floor spring, so give leaf size and glass thickness together."],
+    "std": ["door","tender"]
+  },
+  {
+    "id": "M7",
+    "group": "openings",
+    "unit": "m²",
+    "label": ["成品铝合金气窗与门窗","Aluminium vents, windows and doors"],
+    "hint": ["窗型、净尺寸、开启方式、框料和安装范围","Type, clear dimensions, operation, framing and installation scope"],
+    "what": ["在工厂装好框、扇、玻璃和五金的整樘窗或门，气窗是其中可开启的小扇。","Complete units with frame, sash, glass and hardware fitted in the factory. Vents are the small opening sashes."],
+    "use": ["幕墙开启扇、独立门窗洞口","Opening lights in façades and separate wall openings"],
+    "tip": ["按窗型编号列数量，注明内开、外开、上悬还是下悬。","List quantities by window type and state inward, outward, top-hung or bottom-hung."],
+    "std": ["tender"]
+  }
+];
+
+;
+'use strict';
+
+// Native dialogs own focus trapping and Escape. A child (e.g. a product photo)
+// leaves its parent in place so closing it also restores the scroll position.
+function createInterface({ byId, all, make, t }) {
+  const stack = [];
+  const current = () => stack.findLast(dialog => dialog.open);
+  let messageTimer;
+  function notify(text) {
+    const msg = byId('message');
+    const parent = current() || document.body;
+    if (msg.parentNode !== parent) parent.append(msg);
+    msg.hidden = false;
+    msg.textContent = '';
+    clearTimeout(messageTimer);
+    requestAnimationFrame(() => {
+      msg.textContent = text;
+    });
+    messageTimer = setTimeout(() => {
+      msg.hidden = true;
+    }, 3800);
+  }
+  function closeAll() {
+    for (const dialog of [...stack].reverse()) if (dialog.open) dialog.close();
+  }
+  function show(dialog, { replace = false, focus } = {}) {
+    if (replace) closeAll();
+    if (dialog.open) {
+      while (current() && current() !== dialog) current().close();
+    } else {
+      const previous = stack.indexOf(dialog);
+      if (previous >= 0) stack.splice(previous, 1);
+      stack.push(dialog);
+      dialog.showModal();
+    }
+    if (focus) focus.focus({ preventScroll: true });
+  }
+  for (const dialog of all('dialog')) {
+    // An online request cannot be dismissed while awaiting a receipt.
+    if (dialog.id !== 'checkout') {
+      for (const button of all('[data-close]', dialog)) button.onclick = () => dialog.close();
+      dialog.addEventListener('click', e => {
+        if (e.target !== dialog || e.detail === 0) return;
+        const r = dialog.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+          dialog.close();
+      });
+    }
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      const index = stack.indexOf(dialog);
+      if (index >= 0) stack.splice(index, 1);
+      if (dialog.contains(byId('message'))) byId('message').hidden = true;
+    });
+  }
+
+  function icon(name) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    node.setAttribute('class', 'ic');
+    node.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(node.namespaceURI, 'use');
+    use.setAttribute('href', '#' + name);
+    node.append(use);
+    return node;
+  }
+  function button(text, cls, action) {
+    const node = make('button', text, cls);
+    node.type = 'button';
+    if (action) node.onclick = action;
+    return node;
+  }
+  async function copyText(text, { source, success, fallback } = {}) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const opener = document.activeElement;
+      const area = make('textarea');
+      area.value = text;
+      area.className = 'visually-hidden';
+      area.readOnly = true;
+      area.setAttribute('aria-label', t('复制内容', 'Text to copy'));
+      (current() || document.body).append(area);
+      area.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        /* Use manual copy below. */
+      }
+      area.remove();
+      opener?.focus({ preventScroll: true });
+      if (!copied) {
+        if (fallback) fallback();
+        else if (source) {
+          window.getSelection()?.selectAllChildren(source);
+          notify(t('已选中文字，请手动复制。', 'Text selected. Copy it manually.'));
+        } else notify(t('复制未成功，请手动选择文字。', 'Select the text to copy it manually.'));
+        return false;
+      }
+    }
+    notify(success || t('已复制', 'Copied'));
+    return true;
+  }
+  return { notify, show, icon, button, copyText };
+}
+
+function installNavigation({ byId, all }) {
+  const nav = byId('navigation');
+  const toggle = byId('menu-toggle');
+  const links = all('a', nav);
+  const sections = links.map(link => [link, byId(link.hash.slice(1))]);
+  const compact = matchMedia('(max-width: 940px)');
+  function menu(open) {
+    nav.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.querySelector('use').setAttribute('href', open ? '#x' : '#menu');
+  }
+  const expanded = () => nav.classList.contains('open');
+  toggle.onclick = () => menu(!expanded());
+  document.addEventListener('click', e => {
+    if (expanded() && !toggle.contains(e.target)) menu(false);
+  });
+  document.addEventListener('focusin', e => {
+    if (expanded() && !toggle.contains(e.target) && !nav.contains(e.target)) menu(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (!expanded()) return;
+    if (e.key === 'Escape') {
+      menu(false);
+      toggle.focus();
+    }
+    if (e.key !== 'Tab') return;
+    if (e.target === toggle && !e.shiftKey) {
+      e.preventDefault();
+      links[0].focus();
+    } else if (e.target === links[0] && e.shiftKey) {
+      e.preventDefault();
+      toggle.focus();
+    } else if (e.target === links.at(-1) && !e.shiftKey) {
+      menu(false);
+      // Continue past the compact header, instead of cycling back into its tools.
+      toggle.focus();
+    }
+  });
+  for (const [link, target] of sections) {
+    link.addEventListener('click', () => {
+      menu(false);
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    });
+  }
+  let active;
+  function update() {
+    const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
+    const edge = document.querySelector('.mast').offsetHeight + 12;
+    const next = last
+      ? links.at(-1)
+      : sections.findLast(([, section]) => section.getBoundingClientRect().top <= edge)?.[0];
+    if (next === active) return;
+    for (const link of links) link.removeAttribute('aria-current');
+    next?.setAttribute('aria-current', 'location');
+    active = next;
+  }
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      update();
+    });
+  }
+  compact.addEventListener('change', () => menu(false));
+  window.addEventListener('resize', schedule);
+  window.addEventListener('scroll', schedule, { passive: true });
+  return schedule;
+}
+
+;
+'use strict';
+
+// RFQ state is in memory. Drafts leave this page only via an explicit user action.
+function installInquiry({
+  byId,
+  all,
+  make,
+  t,
+  notify,
+  product,
+  materials,
+  openProduct,
+  show,
+  copyText,
+  icon
+}) {
+  const units = new Map([
+    ['t', ['吨', 't']],
+    ['kg', ['千克', 'kg']],
+    ['m²', ['平方米', 'm²']],
+    ['m', ['米', 'm']],
+    ['pc', ['件', 'pcs']],
+    ['set', ['套', 'sets']]
+  ]);
+  const unitName = unit => t(...units.get(unit));
+  const fields = ['project', 'location', 'delivery', 'notes'];
+  const limits = [100, 130, 10, 1000];
+  const family = byId('family'),
+    list = byId('list'),
+    lines = byId('lines');
+  const maxLines = 100;
+  let rows = [],
+    dirty = false,
+    removed;
+  function offerUndo(item, index) {
+    removed = { item, index };
+    byId('removed-item').textContent = t('已移除', 'Removed ') + product(item.id).name();
+    byId('undo-row').hidden = false;
+  }
+  function clearUndo() {
+    removed = null;
+    byId('undo-row').hidden = true;
+  }
+  byId('undo-remove').onclick = () => {
+    if (!removed || rows.length >= maxLines) return;
+    const { item, index } = removed;
+    rows.splice(index, 0, item);
+    dirty = true;
+    clearUndo();
+    renderRows();
+    lines.children[index].querySelector('input').focus();
+    notify(t('已恢复', 'Restored ') + product(item.id).name());
+  };
+  // Only the original catalogue is accepted by the existing order service.
+  const onlineProduct = id => /^(?:R(?:[1-9]|1[0-2])|M[1-7])$/.test(id);
+  const canSubmit = () => rows.length > 0 && rows.every(row => onlineProduct(row.id));
+  function updateCount() {
+    for (const badge of all('.badge')) {
+      badge.textContent = rows.length;
+      badge.hidden = rows.length === 0 && !family.contains(badge);
+    }
+    byId('insert').disabled = rows.length >= maxLines;
+    if (rows.length >= maxLines) clearUndo();
+    const online = document.body.classList.contains('online');
+    const manual = rows.filter(row => !onlineProduct(row.id));
+    const byWechat = !online || manual.length > 0;
+    const route = byId('wechat-route');
+    const reason =
+      online && manual.length
+        ? t(
+            product(manual[0].id).name() + '需通过微信确认。',
+            'Includes ' + product(manual[0].id).name() + ', which requires WeChat. '
+          )
+        : '';
+    route.textContent =
+      reason +
+      t(
+        '核对后复制整份清单，发给付先生（微信 18200475850）。',
+        'Review and copy the full list for Mr. Fu on WeChat (18200475850).'
+      );
+    list.classList.toggle('wechat-only', byWechat);
+    byId('preview-order').hidden = !byWechat;
+    byId('preview-order').disabled = !rows.length;
+    for (const id of ['copy', 'print', 'export']) byId(id).disabled = !rows.length;
+    if (byId('continue-submit')) {
+      byId('continue-submit').hidden = byWechat;
+      byId('continue-submit').disabled = byWechat || !canSubmit();
+    }
+  }
+  function add(id, spec = '') {
+    if (rows.length >= maxLines) {
+      notify(t('一份清单最多 100 行。', 'A list is limited to 100 lines.'));
+      return false;
+    }
+    rows.push({ id, spec, quantity: '', unit: product(id).unit });
+    dirty = true;
+    updateCount();
+    return true;
+  }
+  for (const card of all('.category')) {
+    card.onclick = () => {
+      const group = card.dataset.group,
+        items = byId('family-items');
+      byId('family-title').textContent = card.querySelector('strong').textContent;
+      items.replaceChildren(card.querySelector('.crop').cloneNode(true));
+      for (const m of materials.filter(m => m.group === group)) {
+        const article = make('article'),
+          copy = make('div');
+        copy.append(make('h3', m.name()), make('p', t('请注明', 'Specify ') + m.prompt() + t('。', '.')));
+        const addButton = make('button', t('加入清单 ＋', 'Add to list +'), 'outline');
+        const nameButton = () =>
+          addButton.setAttribute('aria-label', addButton.textContent + ' · ' + m.name());
+        nameButton();
+        addButton.onclick = () => {
+          if (add(m.id)) {
+            addButton.textContent = t('已添加 · 再加一行', 'Added · Add another');
+            nameButton();
+            weldSparks(addButton);
+            notify(m.name() + t('已加入清单', ' added to list'));
+          }
+        };
+        const more = make('button', t('用途与量尺提示', 'Uses and measuring tips'), 'link');
+        more.type = 'button';
+        more.onclick = () => openProduct(m.id);
+        copy.append(more);
+        article.append(copy, addButton);
+        items.append(article);
+      }
+      show(family);
+      items.scrollTop = 0;
+    };
+  }
+  function field(name, control) {
+    const label = make('label');
+    label.append(make('span', name), control);
+    return label;
+  }
+  function renderRows() {
+    lines.replaceChildren();
+    if (!rows.length)
+      lines.append(
+        make(
+          'p',
+          t('在下方选择产品，点「添加一行」开始询价。', 'Choose a product below and select “Add line”.'),
+          'empty'
+        )
+      );
+    rows.forEach((row, index) => {
+      const m = product(row.id),
+        section = make('div', undefined, 'rfq-line'),
+        head = make('div', undefined, 'item-title');
+      const remove = make('button');
+      remove.type = 'button';
+      remove.dataset.remove = String(index);
+      remove.setAttribute(
+        'aria-label',
+        t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
+      );
+      remove.append(icon('trash'));
+      remove.onclick = () => {
+        rows.splice(index, 1);
+        dirty = true;
+        renderRows();
+        offerUndo(row, index);
+        (
+          lines.querySelector('[data-remove="' + Math.min(index, rows.length - 1) + '"]') || byId('product')
+        ).focus();
+      };
+      head.append(make('strong', String(index + 1).padStart(2, '0') + '　' + m.name()), remove);
+      head.firstChild.id = 'line-name-' + index;
+      section.setAttribute('role', 'group');
+      section.setAttribute('aria-labelledby', head.firstChild.id);
+      const grid = make('div', undefined, 'line-fields'),
+        spec = make('input'),
+        qty = make('input'),
+        unit = make('select');
+      spec.value = row.spec;
+      spec.maxLength = 300;
+      spec.autocomplete = 'off';
+      spec.placeholder = m.prompt();
+      qty.type = 'text';
+      qty.inputMode = 'decimal';
+      qty.maxLength = 16;
+      qty.placeholder = t('待定', 'TBD');
+      qty.autocomplete = 'off';
+      qty.value = row.quantity;
+      unit.replaceChildren(...[...units.keys()].map(u => new Option(unitName(u), u)));
+      unit.value = row.unit;
+      spec.oninput = () => {
+        row.spec = spec.value;
+        dirty = true;
+        progress();
+      };
+      const error = make('p', '', 'field-error');
+      error.id = 'quantity-error-' + index;
+      error.hidden = true;
+      qty.setAttribute('aria-describedby', error.id);
+      qty.oninput = () => {
+        row.quantity = qty.value;
+        qty.setCustomValidity('');
+        qty.removeAttribute('aria-invalid');
+        error.hidden = true;
+        dirty = true;
+        progress();
+      };
+      unit.onchange = () => {
+        row.unit = unit.value;
+        dirty = true;
+      };
+      grid.append(
+        field(t('规格与图号', 'Specification / drawing'), spec),
+        field(t('数量', 'Quantity'), qty),
+        field(t('单位', 'Unit'), unit)
+      );
+      const help = make('div', undefined, 'spec-tip'),
+        label = make('span', t('点一下补进规格', 'Tap to add to the specification'));
+      label.id = 'tip-' + index;
+      spec.setAttribute('aria-describedby', label.id);
+      help.append(label);
+      for (const part of m.prompts()) {
+        const chip = make('button', part, 'spec-chip');
+        chip.type = 'button';
+        chip.onclick = () => {
+          const text =
+            (spec.value.trim() ? spec.value.trim().replace(/[；;]$/, '') + t('；', '; ') : '') +
+            part +
+            t('：', ': ');
+          if (text.length > 300) {
+            notify(
+              t(
+                '规格已接近 300 字，其余可写在“其他要求”。',
+                'The specification is near 300 characters. Use “Other requirements” for the rest.'
+              )
+            );
+            return;
+          }
+          spec.value = text;
+          row.spec = text;
+          dirty = true;
+          progress();
+          spec.focus();
+        };
+        help.append(chip);
+      }
+      const about = make('button', t('产品说明', 'About this product'), 'link');
+      about.type = 'button';
+      about.onclick = () => openProduct(row.id);
+      help.append(about);
+      section.append(head, grid, error, help);
+      lines.append(section);
+    });
+    updateCount();
+    progress();
+  }
+  // Shows what is still missing so that a buyer can finish the request in one go.
+  function progress() {
+    const box = byId('readiness');
+    if (!box) return;
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    const steps = [
+      [rows.every(r => r.spec.trim()), t('各项规格', 'Specifications')],
+      [rows.every(r => r.quantity.trim() && validQty(r.quantity)), t('各项数量', 'Quantities')],
+      [byId('location').value.trim(), t('交货地点', 'Delivery location')],
+      [byId('delivery').value, t('期望交期', 'Requested date')]
+    ];
+    const done = steps.filter(s => s[0]).length,
+      missing = steps.filter(s => !s[0]).map(s => s[1]);
+    byId('ready-bar').value = done;
+    const summary = missing.length
+      ? t('已填 ' + done + ' / 4，可选填', 'Optional details (' + done + ' of 4). You can add ') +
+        missing.join(t('、', ', '))
+      : t('规格、数量、地点和交期已填齐。', 'Specifications, quantities, location and date are complete.');
+    if (byId('ready-text').textContent !== summary) byId('ready-text').textContent = summary;
+    if (done === 4 && progress.last !== undefined && progress.last < 4) weldSparks(byId('ready-bar'));
+    progress.last = done;
+  }
+  function openList() {
+    renderRows();
+    show(list, { replace: true });
+    list.querySelector('.dialog-body').scrollTop = 0;
+  }
+  all('[data-open-list]').forEach(button => (button.onclick = openList));
+  byId('insert').onclick = () => {
+    if (add(byId('product').value)) {
+      renderRows();
+      const spec = lines.lastChild.querySelector('input');
+      spec.focus();
+      spec.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  fields.forEach(id =>
+    byId(id).addEventListener('input', () => {
+      dirty = true;
+      progress();
+    })
+  );
+  function draft() {
+    return { format: 'lisheng-rfq-1', fields: fields.map(id => byId(id).value), rows };
+  }
+  function replaceDraft(data) {
+    clearUndo();
+    fields.forEach((id, i) => {
+      byId(id).value = data.fields[i];
+    });
+    rows = data.rows.map(({ id, spec, quantity, unit }) => ({ id, spec, quantity, unit }));
+    renderRows();
+    dirty = false;
+  }
+  const hasEntries = () => rows.length > 0 || fields.some(id => byId(id).value);
+  const validQty = v => v === '' || (/^\d{1,12}(?:\.\d{1,6})?$/.test(v) && Number(v) > 0);
+  function ready() {
+    if (!rows.length) return false;
+    const bad = rows.findIndex(row => !validQty(row.quantity));
+    if (bad >= 0) {
+      const input = all('[inputmode=decimal]', lines)[bad];
+      const message = t(
+        '数量请填正数，最多 6 位小数。待定可留空。',
+        'Enter a positive quantity with up to six decimal places, or leave it blank.'
+      );
+      const error = byId('quantity-error-' + bad);
+      error.textContent = message;
+      error.hidden = false;
+      input.setCustomValidity(message);
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      input.closest('.rfq-line').scrollIntoView({ block: 'nearest' });
+      return false;
+    }
+    return byId('delivery').reportValidity();
+  }
+  function download(filename, mime, body) {
+    const url = URL.createObjectURL(new Blob([body], { type: mime }));
+    const anchor = make('a');
+    anchor.href = url;
+    anchor.download = filename;
+    (document.activeElement.closest('dialog') || document.body).append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  const name = () => t('立圣金属-询价清单', 'Lisheng-RFQ') + '-' + new Date().toISOString().slice(0, 10);
+  byId('save').onclick = () => {
+    download(name() + '.json', 'application/json', JSON.stringify(draft(), null, 2));
+    dirty = false;
+    notify(t('已生成草稿文件，可重新导入。', 'Draft created. Load the JSON file to resume.'));
+  };
+  byId('clear').onclick = () => {
+    if (!hasEntries() || confirm(t('确定清空当前清单和项目资料？', 'Clear the list and project details?'))) {
+      replaceDraft({ fields: ['', '', '', ''], rows: [] });
+      byId('product').focus();
+    }
+  };
+  byId('restore').onclick = () => byId('draft-file').click();
+  byId('draft-file').onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 500000) throw Error();
+      const data = JSON.parse(await file.text());
+      const fits = (v, n) => typeof v === 'string' && v.length <= n;
+      if (
+        data.format !== 'lisheng-rfq-1' ||
+        !Array.isArray(data.fields) ||
+        data.fields.length !== 4 ||
+        !data.fields.every((v, i) => fits(v, limits[i])) ||
+        !Array.isArray(data.rows) ||
+        data.rows.length > maxLines ||
+        !data.rows.every(
+          r => r && product(r.id) && fits(r.spec, 300) && fits(r.quantity, 16) && units.has(r.unit)
+        )
+      )
+        throw Error();
+      const date = make('input');
+      date.type = 'date';
+      date.value = data.fields[2];
+      if (date.value !== data.fields[2]) throw Error();
+      if (hasEntries() && !confirm(t('用草稿替换当前清单？', 'Replace this list with the selected draft?')))
+        return;
+      replaceDraft(data);
+      notify(t('已导入草稿。', 'Draft loaded.'));
+    } catch {
+      notify(t('无法识别该草稿，原清单已保留。', 'Invalid draft. Your current list is unchanged.'));
+    }
+  };
+  const labels = () => [
+    t('项目名称', 'Project'),
+    t('交货地点', 'Delivery location'),
+    t('期望交期', 'Requested date'),
+    t('其他要求', 'Other requirements')
+  ];
+  const description = r => (r.quantity || t('待定', 'TBD')) + ' ' + unitName(r.unit);
+  function connect() {
+    if (typeof installRequests === 'function') {
+      installRequests({
+        byId,
+        make,
+        t,
+        list,
+        show,
+        copyText,
+        ready,
+        canSubmit,
+        draft,
+        product,
+        description,
+        reviewForWechat,
+        complete: () => {
+          dirty = false;
+          clearUndo();
+        }
+      });
+    }
+    updateCount();
+  }
+  const reviewBox = byId('review-order');
+  function reviewForWechat() {
+    if (!ready()) return;
+    byId('preview-text').textContent = textList();
+    show(reviewBox);
+    reviewBox.querySelector('.dialog-body').scrollTop = 0;
+  }
+  byId('preview-order').onclick = reviewForWechat;
+  byId('resume').onclick = () => reviewBox.close();
+  byId('save-text').onclick = () => download(name() + '.txt', 'text/plain;charset=utf-8', textList());
+  function textList() {
+    const d = draft();
+    return [
+      t('立圣金属 · 工程询价清单', 'Lisheng Metal · Request for quotation'),
+      ...labels().map((label, i) => label + '　' + (d.fields[i] || '—')),
+      '',
+      ...rows.map(
+        (r, i) => i + 1 + '. ' + product(r.id).name() + '　' + description(r) + '　' + (r.spec || '—')
+      )
+    ].join('\n');
+  }
+  byId('copy-final').onclick = byId('copy').onclick = async () => {
+    if (!ready()) return;
+    const body = textList();
+    await copyText(body, {
+      source: reviewBox.open ? byId('preview-text') : null,
+      success: t('清单已复制，可粘贴到微信发送。', 'List copied. Paste it into WeChat to send.'),
+      fallback: reviewBox.open
+        ? null
+        : () => {
+            download(name() + '.txt', 'text/plain;charset=utf-8', body);
+            notify(t('无法访问剪贴板，已改为导出文本。', 'Clipboard unavailable. Text file exported.'));
+          }
+    });
+  };
+  byId('export').onclick = () => {
+    if (!ready()) return;
+    const cells = [
+      [
+        '#',
+        t('询价产品', 'Product'),
+        t('规格与图号', 'Specification / drawing'),
+        t('数量', 'Quantity'),
+        t('单位', 'Unit'),
+        ...labels()
+      ]
+    ];
+    const info = draft().fields;
+    rows.forEach((r, i) =>
+      cells.push([i + 1, product(r.id).name(), r.spec, r.quantity, unitName(r.unit), ...info])
+    );
+    const quote = v => {
+      const s = String(v);
+      return '"' + (/^[\s\u0000-\u001f]*[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
+    };
+    download(
+      name() + '.csv',
+      'text/csv;charset=utf-8',
+      '\ufeff' + cells.map(row => row.map(quote).join(',')).join('\r\n') + '\r\n'
+    );
+    dirty = false;
+    notify(t('已生成询价 CSV，未对外发送。', 'CSV created. Nothing was submitted.'));
+  };
+  function preparePrint() {
+    if (!list.open) return;
+    const p = byId('printout'),
+      info = draft().fields,
+      brand = make('div', undefined, 'print-brand');
+    const company = make('div');
+    company.append(
+      make('b', t('成都立圣金属结构有限公司', 'Chengdu Lisheng Metal Structure Co., Ltd.')),
+      make(
+        'p',
+        t('付先生　中国 ', 'Mr. Fu　China ') +
+          '+86 182 0047 5850　' +
+          t('北美 ', 'North America ') +
+          '+1 416 457 3476　' +
+          t('微信 ', 'WeChat ') +
+          '18200475850'
+      )
+    );
+    brand.append(document.querySelector('.brand img').cloneNode(), company);
+    const title = make('div', undefined, 'print-title');
+    title.append(
+      make('h1', t('立圣金属 · 工程询价清单', 'Lisheng Metal · Request for quotation')),
+      make('span', new Date().toLocaleDateString(t('zh-CN', 'en-CA')))
+    );
+    p.replaceChildren(brand, title);
+    const meta = make('div', undefined, 'print-info');
+    for (let i = 0; i < 3; i++) {
+      const cell = make('div');
+      cell.append(make('small', labels()[i]), make('p', info[i] || '—'));
+      meta.append(cell);
+    }
+    const table = make('table'),
+      thead = table.createTHead().insertRow();
+    for (const label of [
+      '#',
+      t('询价项目', 'Item'),
+      t('规格与图号', 'Specification / drawing'),
+      t('数量', 'Quantity')
+    ]) {
+      const cell = make('th', label);
+      cell.scope = 'col';
+      thead.append(cell);
+    }
+    const body = table.createTBody();
+    rows.forEach((r, i) => {
+      const row = body.insertRow();
+      for (const value of [i + 1, product(r.id).name(), r.spec || '—', description(r)])
+        row.insertCell().textContent = value;
+    });
+    p.append(meta, table, make('h3', labels()[3]), make('p', info[3] || '—'));
+    p.append(
+      make(
+        'p',
+        t(
+          '本单用于询价，供货与交付条件须另行确认。',
+          'For quotation only. Confirm supply and delivery terms separately.'
+        ),
+        'print-end'
+      )
+    );
+    document.body.classList.add('printing');
+  }
+  byId('print').onclick = () => {
+    if (ready()) window.print();
+  };
+  addEventListener('beforeprint', preparePrint);
+  addEventListener('afterprint', () => document.body.classList.remove('printing'));
+  function refresh() {
+    const select = byId('product'),
+      previous = select.value;
+    const online = document.body.classList.contains('online');
+    select.replaceChildren(
+      ...materials.map(
+        m =>
+          new Option(m.name() + (online && !onlineProduct(m.id) ? t(' · 微信询价', ' · WeChat') : ''), m.id)
+      )
+    );
+    if (previous) select.value = previous;
+    if (removed) offerUndo(removed.item, removed.index);
+    updateCount();
+  }
+  addEventListener('beforeunload', e => {
+    if (dirty && hasEntries()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  return { add, openList, connect, refresh, download };
+}
+
+;
+'use strict';
+
+// Company-provided examples. Labels describe the supplied scope only.
+// No project row makes an inference from the product gallery.
+const projectList = [
+  [
+    'cd30',
+    'rail',
+    '成都地铁30号线',
+    'Chengdu Metro Line 30',
+    '不锈钢护栏、门体系统',
+    'Stainless steel railings and door systems',
+    4,
+    'R13 R4'
+  ],
+  [
+    'cd8',
+    'rail',
+    '成都地铁8号线二期',
+    'Chengdu Metro Line 8, Phase II',
+    '不锈钢护栏、门体系统',
+    'Stainless steel railings and door systems',
+    4,
+    'R13 R4'
+  ],
+  [
+    'nanfeihong',
+    'doors',
+    '西安南飞鸿商贸中心',
+    'Nanfeihong Trade Center, Xi’an',
+    '金属框双扇玻璃门',
+    'Double-leaf glazed doors',
+    0,
+    'D5',
+    '南飞鸿商贸中心',
+    'pair'
+  ],
+  ['xian', 'doors', '西安云拓中心', 'Yuntuo Center, Xi’an', '平开门', 'Hinged doors', 0, 'D1'],
+  [
+    'guomao19',
+    'guards',
+    '国贸地产19亩栏杆项目',
+    'Guomao Real Estate · 19-mu site',
+    '建筑栏杆',
+    'Architectural railings',
+    0,
+    'R13'
+  ],
+  [
+    'guomao39',
+    'guards',
+    '国贸地产39亩栏杆项目',
+    'Guomao Real Estate · 39-mu site',
+    '建筑栏杆',
+    'Architectural railings',
+    0,
+    'R13'
+  ],
+  ['guiyang', 'doors', '贵阳惠城', 'Huicheng, Guiyang', '地弹门', 'Floor-spring doors', 0, 'D2'],
+  ['hangzhou', 'doors', '杭州绿发中心', 'Lüfa Center, Hangzhou', '感应门', 'Automatic sensor doors', 0, 'D3'],
+  ['sw', 'guards', '西南电力院护栏', 'Southwest Electric Power Institute', '护栏', 'Guardrails', 0, 'R13'],
+  [
+    'cd',
+    'rail',
+    '成德线车站',
+    'Chengdu–Deyang regional rail stations',
+    '市域（郊）铁路成都至德阳线',
+    'Chengdu–Deyang corridor',
+    0,
+    '',
+    '成德地铁站 成德线 S11'
+  ],
+  [
+    'cm',
+    'rail',
+    '成眉线车站',
+    'Chengdu–Meishan regional rail stations',
+    '市域（郊）铁路成都至眉山线',
+    'Chengdu–Meishan corridor',
+    0,
+    '',
+    '成眉地铁站 成眉线 S5'
+  ],
+  [
+    'jc',
+    'rail',
+    '煎茶车辆段',
+    'Jiancha Depot',
+    '成眉线车辆段',
+    'Chengdu–Meishan regional rail',
+    0,
+    '',
+    '成眉线 S5'
+  ],
+  ['sy', 'rail', '沈阳地铁6号线', 'Shenyang Metro Line 6', '城市轨道交通', 'Urban rail', 0, ''],
+  [
+    'tj',
+    'rail',
+    '天津滨海B1线',
+    'Tianjin Binhai Line B1',
+    '滨海新区轨道交通',
+    'Binhai rail transit',
+    0,
+    '',
+    '天津轨道交通B1线'
+  ],
+  ['gz', 'rail', '广州地铁13号线', 'Guangzhou Metro Line 13', '城市轨道交通', 'Urban rail', 0, ''],
+  ['air', 'more', '天府机场', 'Tianfu Airport', '机场项目', 'Airport', 19, '', '成都天府国际机场'],
+  ['park', 'more', '成都华商创新港', 'Huashang Innovation Hub, Chengdu', '成都', 'Chengdu', 0, '']
+];
+const settingsList = [
+  {
+    key: 'metro',
+    tab: ['轨道交通', 'Transit'],
+    title: ['车站出入口与站厅', 'Station entrances and concourses'],
+    photo: 13,
+    description: [
+      '按出入口、楼梯和站厅分区整理清单。栏杆注明总长和安装位置，客服中心可另附平面尺寸与设备接口。',
+      'Group items by entrance, staircase or concourse. Include railing lengths, locations, counter layouts and equipment connections.'
+    ],
+    ids: ['R1', 'R2', 'R3', 'R15', 'R8', 'R18']
+  },
+  {
+    key: 'office',
+    tab: ['写字楼', 'Offices'],
+    title: ['大堂、楼梯与办公区', 'Lobbies, stairs and offices'],
+    photo: 'grid',
+    description: [
+      '门窗可按楼层、洞口编号分组，注明开启方向、饰面及五金要求。楼梯扶手请标出转角和与墙面的连接位置。',
+      'Group openings by floor and mark. Note the door swing, finish and hardware. For stair rails, mark bends and wall connections.'
+    ],
+    ids: ['D1', 'D2', 'D3', 'D4', 'R14', 'R1']
+  },
+  {
+    key: 'retail',
+    tab: ['商场', 'Retail'],
+    title: ['商场入口与中庭', 'Storefronts and atriums'],
+    photo: 'atrium',
+    description: [
+      '主入口可按通行净宽、门扇数量和开启方式询价。中庭玻璃护栏请注明直线段、转角及与地面的固定方式。',
+      'For entrance doors, specify the clear opening, leaf count and operation. For atrium balustrades, include straight runs, corners and floor fixings.'
+    ],
+    ids: ['D3', 'D2', 'R1', 'D5', 'C3', 'R7']
+  },
+  {
+    key: 'plant',
+    tab: ['工厂', 'Factories'],
+    title: ['厂区通道与设备区', 'Plant walkways and equipment areas'],
+    photo: 42,
+    description: [
+      '按通道、楼梯和设备检修区分别列项。请说明室内外环境、安装基面、所需材质和检修口的预留尺寸。',
+      'List walkways, stairs and maintenance areas separately. Include exposure conditions, mounting surfaces, material grade and access opening sizes.'
+    ],
+    ids: ['R13', 'R14', 'R12', 'R19', 'D1', 'C1']
+  },
+  {
+    key: 'homes',
+    tab: ['住宅与园区', 'Homes'],
+    title: ['住宅楼梯与园区连廊', 'Residential stairs and walkways'],
+    photo: 43,
+    description: [
+      '按楼栋或单元统计栏杆和扶手长度，可将标准段与转角段分开。需要按图定制时，请注明图号、表面处理和安装范围。',
+      'List rails by building or unit, separating straight sections from corners. Include detail numbers, finish and installation scope for custom work.'
+    ],
+    ids: ['R13', 'R1', 'R14', 'R2', 'R5', 'C1']
+  }
+];
+
+function installPortfolio({
+  byId: $,
+  all,
+  make,
+  t,
+  add,
+  product,
+  icon,
+  button,
+  pictureFor,
+  openPhoto,
+  openList,
+  openProduct,
+  openProject
+}) {
+  const tabs = $('scene-tabs'),
+    panel = $('scene-panel'),
+    filters = $('project-filters'),
+    search = $('project-query');
+  const groups = [
+    ['all', '全部', 'All'],
+    ['rail', '轨道交通', 'Rail'],
+    ['doors', '建筑门窗', 'Doors'],
+    ['guards', '栏杆护栏', 'Railings'],
+    ['more', '其他项目', 'Other']
+  ];
+  const place = () => location.hash.slice(1);
+  let chosen = Math.max(
+      0,
+      settingsList.findIndex(s => s.key === place())
+    ),
+    group = 'all';
+  const selected = new Map(settingsList.map(s => [s.key, new Set()]));
+  function showSelection() {
+    const ids = selected.get(settingsList[chosen].key);
+    $('use-scene').disabled = !ids.size;
+    $('use-label').textContent = ids.size
+      ? t('加入询价清单（' + ids.size + '）', 'Add to list (' + ids.size + ')')
+      : t('加入询价清单', 'Add to list');
+    for (const item of all('.pick', panel)) {
+      item.setAttribute('aria-pressed', String(ids.has(item.dataset.item)));
+      item.querySelector('use').setAttribute('href', ids.has(item.dataset.item) ? '#tick' : '#plus');
+    }
+  }
+  function scene(index, withFocus = false) {
+    chosen = index;
+    const s = settingsList[index];
+    const buttons = all('[role=tab]', tabs);
+    buttons.forEach((b, i) => {
+      b.tabIndex = i === index ? 0 : -1;
+      b.setAttribute('aria-selected', String(i === index));
+    });
+    if (withFocus) buttons[index].focus();
+    panel.setAttribute('aria-labelledby', 'scene-' + s.key);
+    const photo = $('scene-image');
+    photo.replaceChildren(pictureFor(s.photo));
+    photo.onclick = () => openPhoto(s.photo);
+    $('scene-cap').textContent =
+      s.key === 'metro'
+        ? t('站厅实拍', 'Station photograph')
+        : s.key === 'office'
+          ? t('室内格栅玻璃门 · 工程实拍', 'Interior framed glass doors')
+          : s.key === 'retail'
+            ? t('中庭玻璃护栏 · 工程实拍', 'Glass railing at an atrium')
+            : t('构件参考 · 车站实拍', 'Component reference · Station photograph');
+    photo.setAttribute('aria-label', $('scene-cap').textContent + t('，放大查看', ', view photograph'));
+    $('scene-title').textContent = t(...s.title);
+    $('scene-description').textContent = t(...s.description);
+    $('choices').replaceChildren(
+      ...s.ids.map(id => {
+        const item = product(id),
+          b = button(undefined, 'pick');
+        b.dataset.item = id;
+        b.append(icon('plus'), make('span', item.name()));
+        b.title = item.prompt();
+        b.onclick = () => {
+          const set = selected.get(s.key);
+          if (set.has(id)) set.delete(id);
+          else set.add(id);
+          showSelection();
+        };
+        const more = button(undefined, 'pick-more');
+        more.append(icon('info'));
+        more.onclick = () => openProduct(id);
+        more.setAttribute('aria-haspopup', 'dialog');
+        more.setAttribute('aria-label', item.name() + t('，查看说明', ', details'));
+        const cell = make('div', undefined, 'pick-cell');
+        cell.append(b, more);
+        return cell;
+      })
+    );
+    showSelection();
+  }
+  $('use-scene').onclick = () => {
+    const s = settingsList[chosen],
+      ids = selected.get(s.key);
+    if (!ids.size) return;
+    for (const id of [...ids]) {
+      if (!add(id, t(...s.tab) + ' · ' + t('规格待沟通', 'Specifications to follow'))) break;
+      ids.delete(id);
+    }
+    showSelection();
+    // The add button becomes disabled after moving the selection to the list.
+    // Provide a persistent focus target for Escape.
+    if ($('use-scene').disabled) tabs.querySelector('[aria-selected=true]').focus({ preventScroll: true });
+    openList();
+  };
+  tabs.onkeydown = e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const n = settingsList.length;
+    scene(
+      e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (chosen + (e.key === 'ArrowLeft' ? -1 : 1) + n) % n,
+      true
+    );
+  };
+  function drawTabs() {
+    tabs.replaceChildren(
+      ...settingsList.map((s, i) => {
+        const b = button(t(...s.tab), 'sector');
+        b.id = 'scene-' + s.key;
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-controls', 'scene-panel');
+        b.prepend(icon('i-' + s.key));
+        b.onclick = () => scene(i);
+        return b;
+      })
+    );
+    scene(chosen);
+  }
+  const normalize = text =>
+    text
+      .normalize('NFKC')
+      .replace(/[\s·,，.、\-–—]+/g, '')
+      .toLowerCase();
+  function projects() {
+    const keyword = normalize(search.value.trim());
+    const output = $('project-items');
+    output.replaceChildren();
+    const matches = projectList.filter(
+      row =>
+        (group === 'all' || row[1] === group) &&
+        normalize(row.slice(2, 6).join(' ') + (row[8] || '')).includes(keyword)
+    );
+    for (const row of matches) {
+      const [id, type, zh, en, zNote, eNote, , products] = row;
+      const line = make('li', undefined, 'job');
+      line.dataset.project = id;
+      line.dataset.kind = type;
+      const words = make('div');
+      const name = make('strong'),
+        opener = button(t(zh, en), 'job-open');
+      opener.setAttribute('aria-haspopup', 'dialog');
+      opener.onclick = () => openProject(id);
+      name.append(opener);
+      words.append(name, make('span', t(zNote, eNote)));
+      line.append(words);
+      if (row[9]) {
+        const preview = button(t('查看实拍', 'View photo'), 'case-link');
+        preview.append(icon('zoom'));
+        preview.setAttribute('aria-haspopup', 'dialog');
+        preview.setAttribute('aria-label', preview.textContent + ' · ' + t(zh, en));
+        preview.onclick = () => openPhoto(row[9]);
+        words.append(preview);
+      }
+      if (products) {
+        const b = button(t('同类询价', 'Similar RFQ'), 'similar');
+        b.setAttribute('aria-label', t(zh, en) + ' · ' + b.textContent);
+        b.append(icon('plus'));
+        b.onclick = () => {
+          for (const code of products.split(' ')) {
+            if (
+              !add(
+                code,
+                t('参考', 'Reference: ') + t(zh, en) + ' · ' + t('按本项目图纸', 'use my project drawings')
+              )
+            )
+              break;
+          }
+          openList();
+        };
+        line.append(b);
+      }
+      output.append(line);
+    }
+    $('record-count').textContent = t(
+      '显示 ' + matches.length + ' 项',
+      'Showing ' + matches.length + (matches.length === 1 ? ' project' : ' projects')
+    );
+    $('no-records').hidden = matches.length !== 0;
+    all('button', filters).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.group === group)));
+    $('clear-project-query').hidden = search.value.length === 0;
+  }
+  function drawFilters() {
+    filters.replaceChildren(
+      ...groups.map(([id, zh, en]) => {
+        const b = button(t(zh, en), 'filter');
+        b.dataset.group = id;
+        b.append(make('sup', String(projectList.filter(row => id === 'all' || row[1] === id).length)));
+        b.onclick = () => {
+          group = id;
+          projects();
+        };
+        return b;
+      })
+    );
+    projects();
+  }
+  search.oninput = projects;
+  search.onsearch = projects;
+  $('clear-project-query').onclick = () => {
+    search.value = '';
+    projects();
+    search.focus();
+  };
+  $('clear-filters').onclick = () => {
+    group = 'all';
+    search.value = '';
+    projects();
+    search.focus();
+  };
+  function openFromHash() {
+    const i = settingsList.findIndex(s => s.key === place());
+    if (i > -1) {
+      scene(i);
+      $('applications').scrollIntoView({ behavior: 'instant' });
+    }
+  }
+  window.addEventListener('hashchange', openFromHash);
+  if (settingsList.some(s => s.key === place())) requestAnimationFrame(openFromHash);
+  return () => {
+    drawTabs();
+    drawFilters();
+  };
+}
+
+;
+'use strict';
+// Reference copy for the detail sheets. Product notes are general trade guidance for preparing a
+// request. They do not describe stock, certification or work already completed by the company.
+// Figures below were read from the linked pages on 27–28 Dec 2026. They help compare drawings and do not replace design.
+const codeNotes={
+  guard:{text:['中国 GB 55031-2022 第 6.6.1 条：临空部位栏杆垂直高度不小于 1.10 m。加拿大国家建筑规范第 3.4.6.6 条：疏散楼梯、坡道及平台的护栏不低于 1,070 mm，开口不能让直径 100 mm 的球通过。',
+      'China, GB 55031-2022 clause 6.6.1: guards at drops are at least 1.10 m high. Canada, National Building Code 3.4.6.6: guards on exit stairs, ramps and landings are at least 1,070 mm, with no opening that passes a 100 mm sphere.'],refs:['cn-civil','ca-guard']},
+  laminated:{text:['中国 GB 55031-2022 第 6.6.2 条：楼梯、阳台、中庭等临空部位的玻璃栏板应采用夹层玻璃。','China, GB 55031-2022 clause 6.6.2: glass balustrades at stairs, balconies and atriums must be laminated.'],refs:['cn-civil']},
+  handrail:{text:['中国 GB 55019-2021 第 2.8.1 条：单层扶手高 850–900 mm，双层扶手的下层高 650–700 mm。加拿大 CAN-ASC-2.3 第 5.1.6 条：上层 850–1,000 mm，下层 600–750 mm。',
+      'China, GB 55019-2021 clause 2.8.1: 850–900 mm for a single rail, with a second rail at 650–700 mm. Canada, CAN-ASC-2.3 clause 5.1.6: upper rail 850–1,000 mm, lower rail 600–750 mm.'],refs:['cn-access','ca-rail']},
+  stairwall:{text:['中国 GB 55031-2022 第 5.3.3 条：靠墙扶手边缘距墙面完成面净距不小于 40 mm。加拿大 CAN-ASC-2.3 第 5.1.6.6 条：扶手上部 270° 范围内至少留 60 mm。','China, GB 55031-2022 clause 5.3.3: at least 40 mm between a wall rail and the finished wall. Canada, CAN-ASC-2.3 clause 5.1.6.6: at least 60 mm clear around the top 270° of the rail.'],refs:['cn-civil','ca-rail']},
+  ramp:{text:['中国 GB 55019-2021 第 2.3 节：轮椅坡道纵坡不大于 1:12，通行净宽不小于 1.20 m，每段提升高度不大于 750 mm。','China, GB 55019-2021 section 2.3: wheelchair ramps no steeper than 1:12, at least 1.20 m clear, with no more than 750 mm rise per run.'],refs:['cn-access']},
+  door:{text:['中国 GB 55019-2021 第 2.5.4 条：新建和扩建建筑的无障碍门，开启后通行净宽不小于 900 mm，改造时不小于 800 mm。','China, GB 55019-2021 clause 2.5.4: accessible doors give at least 900 mm clear in new and extended buildings, 800 mm in alterations.'],refs:['cn-access']},
+  autodoor:{text:['中国 GB 55019-2021 第 2.5.5 条：无障碍自动门开启后的通行净宽不小于 1.00 m。','China, GB 55019-2021 clause 2.5.5: accessible automatic doors give at least 1.00 m clear.'],refs:['cn-access']},
+  desk:{text:['中国 GB 55019-2021 第 3.6.4 条：低位服务设施上表面高 700–850 mm，下方留出容膝容脚空间。','China, GB 55019-2021 clause 3.6.4: low service counters are 700–850 mm high with knee and toe space below.'],refs:['cn-access']},
+  tender:{text:['这类材料见于西江河项目的公开采购清单。清单列出需求量，不代表最终交付量。','This material appears in the public Xijiang River tender schedule. Quantities there are requirements, not delivered amounts.'],refs:['tender']}
+};
+const references={
+  'cn-civil':[['北京市规划自然资源委 · 标准摘录 2022 年第 3 期','Beijing planning authority · Standards digest 2022-3'],'https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzzl/202209/P020220929592779805981.pdf'],
+  'cn-access':[['北京市规划自然资源委 · 标准摘录 2021 年第 4 期','Beijing planning authority · Standards digest 2021-4'],'https://ghzrzyw.beijing.gov.cn/biaozhunguanli/bzzl/202112/P020211228345970190464.pdf'],
+  'ca-guard':[['加拿大国家研究委员会 · 3.4.6.6 护栏条文','National Research Council Canada · 3.4.6.6 Guards'],'https://nrc.canada.ca/en/certifications-evaluations-standards/codes-canada/codes-development-process/public-review/2022/pcfs/nbc20_divb_03.04.06.06._000361.html'],
+  'ca-rail':[['加拿大无障碍标准 CAN-ASC-2.3','Accessibility Standards Canada · CAN-ASC-2.3'],'https://accessible.canada.ca/node/454'],
+  tender:[['山东高速采购网 · 材料清单','Shandong Hi-Speed procurement · Material schedule'],'http://zbcg.sdhsg.com/article/92933'],
+  award:[['山东高速采购网 · 成交公告','Shandong Hi-Speed procurement · Award notice'],'http://zbcg.sdhsg.com/article/94599'],
+  cd30a:[['每日经济新闻 · 2025.12.16','National Business Daily · 16 Dec 2025'],'https://www.nbd.com.cn/articles/2025-12-16/4183337.html'],
+  cd30b:[['凤凰网 · 30 号线一期亮相','ifeng.com · Line 30 Phase I'],'https://news.ifeng.com/c/8oBzI84miAN'],
+  cd8:[['光明网 · 2024.12.18','Guangming Online · 18 Dec 2024'],'https://m.gmw.cn/toutiao/2024-12/18/content_1303926103.htm'],
+  s11:[['网易 · 成德线、成眉线进展','NetEase · S11 and S5 progress'],'https://c.m.163.com/news/a/L2UIVVLT0514FD4Q.html'],
+  s5:[['人民日报 · 2026.12.03','People’s Daily · 3 Dec 2026'],'https://www.peopleapp.com/column/30053686634-500007813366'],
+  sy6:[['沈阳晚报 · 初步设计调整获批','Shenyang Evening News · Revised design approved'],'https://finance.sina.cn/2023-03-02/detail-imyinyii7765765.d.html'],
+  b1:[['天津经济广播 · 2026.04.10','Tianjin Economic Radio · 10 Apr 2026'],'https://finance.sina.cn/2026-04-10/detail-inhtyrvy1370076.d.html?vt=4'],
+  gz13:[['广州市政府 · 开通公告','Guangzhou government · Opening notice'],'https://www.gz.gov.cn/zwfw/zxfw/jtfw/content/post_11159360.html'],
+  tfu:[['中国新闻网 · 2021.06.27','China News · 27 Jun 2021'],'https://www.chinanews.com.cn/cj/2021/06-27/9508223.shtml'],
+  hz:[['杭州网 · 2026.11.15','Hangzhou Online · 15 Nov 2026'],'https://hznews.hangzhou.com.cn/jingji/content/2026-11/15/content_9371886.htm'],
+  jzsc:[['全国建筑市场监管公共服务平台','National construction market supervision platform'],'https://jzsc.mohurd.gov.cn/'],
+  cnca:[['全国认证认可信息公共服务平台','National certification and accreditation information platform'],'http://cx.cnca.cn/']
+};
+// Public reports describe the whole line or building, never this company's share of it.
+const projectNotes={
+  cd30:{place:['成都','Chengdu'],facts:[[['开通','Opened'],['2025 年 12 月 16 日','16 Dec 2025']],[['长度','Length'],['27.76 km','27.76 km']],[['车站','Stations'],['24 座，均在地下','24, all underground']]],
+    text:['一期从双流机场 2 航站楼东站到龙泉站，东西向穿过四个区。','Phase I runs east to west from Shuangliu Airport Terminal 2 East to Longquan.'],refs:['cd30a','cd30b']},
+  cd8:{place:['成都','Chengdu'],facts:[[['开通','Opened'],['2024 年 12 月 19 日','19 Dec 2024']],[['新增长度','Added length'],['7.61 km','7.61 km']],[['换乘','Interchange'],['龙港站接 19 号线','Line 19 at Longgang']]],
+    text:['二期把既有的 8 号线向西南、东北两端延长，开通后全线贯通运行。','Phase II extends the original line at both its south-west and north-east ends.'],refs:['cd8']},
+  nanfeihong:{place:['西安','Xi’an'],facts:[],text:['公司提供了这处双扇玻璃门的实拍，可以直接放大看门框、拉手和地面交接。','The company supplied a site photograph. Zoom in on the frame, handles and floor junction.'],refs:[]},
+  xian:{place:['西安','Xi’an'],facts:[],text:['公司资料列明为平开门。','Listed by the company as hinged doors.'],refs:[]},
+  guomao19:{place:['国贸地产','Guomao Real Estate'],facts:[],text:['公司资料列明为建筑栏杆，以 19 亩地块命名。','Listed by the company as architectural railings, named after the 19-mu site.'],refs:[]},
+  guomao39:{place:['国贸地产','Guomao Real Estate'],facts:[],text:['公司资料列明为建筑栏杆，以 39 亩地块命名。','Listed by the company as architectural railings, named after the 39-mu site.'],refs:[]},
+  guiyang:{place:['贵阳','Guiyang'],facts:[],text:['公司资料列明为地弹门。','Listed by the company as floor-spring doors.'],refs:[]},
+  hangzhou:{place:['杭州','Hangzhou'],facts:[[['位置','Area'],['钱江新城','Qianjiang New City']],[['高度','Height'],['249.98 m','249.98 m']],[['外立面','Façade'],['分段玻璃幕墙','Segmented glass curtain wall']]],
+    text:['公开报道把它的立面比作竹节与风帆。公司资料列明的是感应门。','Press reports liken its façade to bamboo and sails. The company lists automatic sensor doors.'],refs:['hz']},
+  sw:{place:['西南电力院','Southwest Electric Power Institute'],facts:[],text:['公司资料列明为护栏。','Listed by the company as guardrails.'],refs:[]},
+  cd:{place:['成都至德阳','Chengdu to Deyang'],facts:[[['线路','Line'],['市域铁路 S11','Regional line S11']],[['长度','Length'],['70.87 km','70.87 km']],[['车站','Stations'],['15 座','15']]],
+    text:['从成都韦家碾站到德阳北站。公开报道显示 2026 年仍在建设。','From Weijianian in Chengdu to Deyang North. Reports in 2026 show it still under construction.'],refs:['s11']},
+  cm:{place:['成都至眉山','Chengdu to Meishan'],facts:[[['线路','Line'],['市域铁路 S5','Regional line S5']],[['起止','Route'],['红莲站至眉山东站','Honglian to Meishan East']],[['进度','Progress'],['2026 年 12 月全线贯通','Structure joined up in Dec 2026']]],
+    text:['最后一榀箱梁落位后全线贯通，通车后两市之间最快 30 分钟。','The last box girder is in place. Once open, the fastest trip between the two cities will take 30 minutes.'],refs:['s5']},
+  jc:{place:['成都','Chengdu'],facts:[[['所属线路','Line'],['市域铁路 S5 成眉线','Regional line S5']]],text:['车辆段是列车停放、清洗和检修的地方。','A depot is where trains are parked, washed and maintained.'],refs:['s5']},
+  sy:{place:['沈阳','Shenyang'],facts:[[['一期长度','Phase I length'],['34.51 km','34.51 km']],[['车站','Stations'],['29 座，其中 14 座换乘','29, including 14 interchanges']],[['敷设','Alignment'],['全部在地下','Entirely underground']]],
+    text:['南北向骨干线，也是首条通向苏家屯区的地铁。数据取自 2023 年获批的调整方案。','A north–south trunk line and the first metro to Sujiatun. Figures come from the revised design approved in 2023.'],refs:['sy6']},
+  tj:{place:['天津滨海新区','Binhai, Tianjin'],facts:[[['一期长度','Phase I length'],['31.5 km','31.5 km']],[['车站','Stations'],['22 座','22']],[['敷设','Alignment'],['全部在地下','Entirely underground']]],
+    text:['北起黄港欣嘉园，南至中部新城，串联滨海西站和于家堡。2026 年仍在建设。','Runs from Xinjiayuan south through Binhai West Station and Yujiapu. Still under construction in 2026.'],refs:['b1']},
+  gz:{place:['广州','Guangzhou'],facts:[[['二期西段','Phase II west'],['25.3 km，19 座车站','25.3 km, 19 stations']],[['公告开通时间','Announced opening'],['2026 年 12 月 30 日 12 时','30 Dec 2026, noon']],[['贯通后全长','Full length'],['约 60.6 km','About 60.6 km']]],
+    text:['从鸦岗到天河公园的西段接通后，13 号线横贯广州六个区。','Once the Yagang to Tianhe Park section joins, Line 13 crosses six districts of Guangzhou.'],refs:['gz13']},
+  air:{place:['成都','Chengdu'],facts:[[['投运','Opened'],['2021 年 6 月 27 日','27 Jun 2021']],[['航站楼','Terminals'],['71 万平方米','710,000 m²']],[['跑道','Runways'],['本期 3 条','3 in the first phase']]],
+    text:['距成都市中心约 50 公里，由地铁 18 号线连接市区。','About 50 km from the city centre and linked to it by Metro Line 18.'],refs:['tfu']},
+  park:{place:['成都','Chengdu'],facts:[],text:['公司资料只列出项目名称。','The company lists the project name only.'],refs:[]}
+};
+const credentialNotes=[
+  {id:'labour',until:'2027-04-22',means:['证明企业具备承接施工劳务的资质，不再区分等级。','Shows the company is qualified for construction labour services. This category has no grades.'],
+   covers:['提供施工劳务作业','Supplying construction labour'],excludes:['幕墙、钢结构等专业承包另有资质类别','Façade and steel structure contracting fall under other categories'],refs:['jzsc']},
+  {id:'safety',from:'2025-03-10',until:'2028-03-10',means:['建筑施工企业从事施工活动前必须取得的许可。','A permit construction companies need before they carry out building work.'],
+   covers:['建筑施工','Construction work'],excludes:['不替代具体项目的安全方案和现场交底','Does not replace a project’s own safety plan and site briefing'],refs:['jzsc']},
+  {id:'quality',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业的质量管理方法，例如怎样核对订单、处理次品。','A third party has audited how the company manages quality, such as checking orders and handling defects.'],
+   covers:['不锈钢门窗、栏杆的销售','Sales of stainless steel doors, windows and railings'],excludes:['不是对某一件产品的检测合格证明','Not a test certificate for any single product'],refs:['cnca']},
+  {id:'environment',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业怎样识别和控制经营活动对环境的影响。','A third party has audited how the company identifies and controls its environmental impact.'],
+   covers:['上述销售及其场所的环境管理活动','Environmental activities for those sales and premises'],excludes:['不等于产品环保等级或碳足迹认证','Not a product eco-label or carbon footprint certificate'],refs:['cnca']},
+  {id:'health',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业怎样预防员工在工作中受伤和患病。','A third party has audited how the company prevents work-related injury and illness.'],
+   covers:['上述销售及其场所的职业健康安全活动','Health and safety activities for those sales and premises'],excludes:['不替代施工现场的安全许可和培训记录','Does not replace site permits or training records'],refs:['cnca']}
+];
+const processNotes=[
+  {give:[['平面图、立面图或手绘草图','Plans, elevations or a hand sketch'],['各楼层、洞口或车站的数量','Quantities by floor, opening or station'],['现场照片，画面里放一把尺子','Site photos with a ruler in frame'],['图纸版本号和日期','Drawing revision and date']],
+   settle:['供货范围画到哪条线为止','Where the scope of supply stops'],watch:['图纸尺寸和现场尺寸不一致时，先问清以哪个为准。','When drawings and site dimensions disagree, agree which one governs.']},
+  {give:[['材质牌号，例如 304 或 316','Material grade, such as 304 or 316'],['饰面，例如拉丝、镜面或喷涂','Finish, such as brushed, mirror or coated'],['节点做法或参考照片','Connection details or reference photos'],['是否需要材质证明','Whether material certificates are needed']],
+   settle:['样品或色板由谁确认','Who signs off samples and colours'],watch:['颜色和拉丝方向最好看实物。屏幕上的不锈钢都很上镜。','Check colour and grain on a real sample. Stainless steel is flattering on screen.']},
+  {give:[['卸货位置和可进场时间','Unloading point and access hours'],['电梯或吊装口的净尺寸','Clear size of lifts and hoist openings'],['地面、墙面是否已完成','Whether floors and walls are finished'],['现场联系人','Site contact']],
+   settle:['成品保护由谁负责到哪一天','Who protects the finished work, and until when'],watch:['先量电梯，再定最长一段。有些构件运回去，不是做错了，是进不去。','Measure the lift before fixing the longest section. Some parts go back only because they would not fit in.']},
+  {give:[['验收依据和参加人员','Acceptance criteria and attendees'],['需要的资料清单','Documents required'],['易损件的备用数量','Spare quantities for wear parts'],['日常清洁方式','Cleaning routine']],
+   settle:['缺陷记录的格式和处理时限','How defects are logged and by when they are closed'],watch:['清洁不锈钢不要用含氯漂白剂和钢丝球，前者会腐蚀，后者会留锈点。','Keep chlorine bleach and steel wool away from stainless steel. One corrodes it and the other leaves rust spots.']}
+];
+// Positions are percentages of the photograph and mark visible parts only.
+const closeUps=[
+  {file:3,title:['玻璃栏杆立柱','Glass railing post'],points:[
+    [28,37,'R1',['扶手','Handrail'],['手真正接触的部分。询价时写管径、壁厚和从地面到扶手上沿的高度。','The part hands touch. Give tube diameter, wall thickness and height from floor to top of rail.']],
+    [63.5,14,'R1',['分段接缝','Section joint'],['深色细线是两段扶手的接口。注明最长分段，运输和进电梯都受它限制。','The dark line marks where two lengths meet. State the longest section, since transport and lifts limit it.']],
+    [51,48,'R1',['盖形螺母','Dome nuts'],['圆头把螺纹包住，不挂衣物。日后松动也能从外侧复紧。','Domed caps cover the threads so clothing does not catch. They can still be tightened from outside.']],
+    [43,84,'R1',['玻璃夹','Glass clamp'],['夹住玻璃边部的圆形夹件。金属与玻璃之间需要软垫隔开，硬碰硬容易崩边。','A round clamp at the glass edge. A soft pad must separate metal and glass, or the edge can chip.']],
+    [36,60,'M4',['玻璃上沿','Glass edge'],['跟着楼梯坡度走的斜边。钢化后不能再切，角度要在加工前复尺。','The edge follows the stair slope. It cannot be cut after tempering, so check the angle first.']]]},
+  {file:20,title:['楼梯玻璃护栏','Stair balustrade'],points:[
+    [20.4,60,'R14',['扶手回弯','Returned end'],['端部弯回立柱，袖口和背包带不容易被钩住。','The end bends back to the post, so sleeves and bag straps are less likely to catch.']],
+    [36,66,'M4',['斜边玻璃','Raked glass'],['平行四边形的玻璃，每块角度都要跟坡度一致。请提供踏步的高和宽。','Each pane is a parallelogram that matches the slope. Give the riser and tread sizes.']],
+    [44.4,46,'R1',['双夹点立柱','Post with two fixings'],['上下两个夹点固定玻璃。立柱间距越大，玻璃和夹具受力越大。','Two fixings hold each pane. Wider post spacing puts more load on glass and clamps.']],
+    [9,73,'R14',['踏步前缘','Step edge'],['深浅两色让人看清台阶边缘。量扶手高度时，从踏步前缘垂直往上量。','Contrasting bands make the step edge visible. Measure handrail height straight up from here.']]]},
+  {file:33,title:['站务客服中心','Service counter'],points:[
+    [25,56,'R3',['低位台面','Lower counter'],['坐轮椅的乘客也能靠近办理。规划时留出台面下方的容膝空间。','Wheelchair users can reach this part. Plan for knee space underneath.']],
+    [37.2,54,'R3',['内嵌屏幕','Built-in screen'],['开孔要按设备实物定，背后留散热和检修空间。','Cut the opening to the real device and allow for cooling and access behind it.']],
+    [70,53,'R3',['玻璃挡板','Glass screen'],['隔开工作区又不挡视线。说明高度、厚度和是否需要传递口。','Separates the work area without blocking the view. Give height, thickness and any pass-through.']],
+    [66.8,33,'R3',['标识立牌','Upright sign'],['中英文竖排，远处也能看到。字体、颜色要按线路的标识手册来。','Vertical bilingual sign, visible from a distance. Follow the line’s signage manual for type and colour.']],
+    [58,62,'R3',['台面收口','Counter edge'],['转角做成弧形，减少磕碰。异形台面最好附 1:1 放样图。','Rounded corners reduce knocks. For shaped counters, a full-size template helps.']]]},
+  {file:'grid',title:['黑框格栅门','Black-framed doors'],points:[
+    [20,42,'D5',['分格条','Glazing bars'],['把大玻璃在视觉上分成小格。说明是贯通的框料还是贴在玻璃上的装饰条。','Divide the pane visually. Say whether they are structural bars or strips fixed to the glass.']],
+    [32.5,58,'D5',['拉手与锁','Handle and lock'],['拉手和锁体装在边框上。双扇门要注明哪一扇常开。','Handle and lock sit in the frame. For double doors, say which leaf opens first.']],
+    [22,87,'D5',['下部实板','Solid base panel'],['耐踢，也挡住地面杂物。高度可以和室内踢脚线对齐。','Takes kicks and hides clutter. Its height can line up with the skirting.']],
+    [92,30,'D5',['门框与墙面交接','Frame to wall'],['缝隙在这里收口。请给出墙面完成厚度，避免框料埋进抹灰。','The gap is closed here. Give the finished wall thickness so plaster does not bury the frame.']]]},
+  {file:42,title:['坡道三道扶手','Ramp rails'],points:[
+    [33,27.5,'R2',['上层扶手','Upper rail'],['转角处弯成连续圆弧，手可以一直滑过去。','Bent in one smooth curve, so a hand can slide all the way round.']],
+    [31,57,'R2',['中层扶手','Middle rail'],['照顾身高较低和坐轮椅的使用者。上下两层的高度要分别写清。','Serves shorter people and wheelchair users. Give the height of each rail separately.']],
+    [25,14,'R13',['弯顶立柱','Looped posts'],['扁钢弯成环形，顶部没有尖角，两根并排也更稳。','Flat bar bent into a loop leaves no sharp top, and the paired uprights are steadier.']],
+    [55,80.5,'R13',['落地底板','Base plate'],['底板用锚栓固定。室外要说明基础做法和排水，底板边不能长期积水。','Anchored to the ground. For outdoor work, describe the footing and drainage so water does not sit at the plate.']]]}
+];
+
+;
+'use strict';
+// A short burst of welding sparks answers a completed action. It never plays on its own.
+function weldSparks(target) {
+  if (!target || matchMedia('(prefers-reduced-motion:reduce)').matches || !target.animate) return;
+  const box = target.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'sparks';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.left = box.left + box.width / 2 + 'px';
+  layer.style.top = box.top + box.height / 2 + 'px';
+  (target.closest('dialog[open]') || document.body).append(layer);
+  for (let i = 0; i < 16; i++) {
+    const spark = document.createElement('i'),
+      angle = Math.PI * (1.05 + 0.9 * Math.random()),
+      reach = 34 + Math.random() * 62;
+    const x = Math.cos(angle) * reach,
+      y = Math.sin(angle) * reach,
+      turn = (Math.atan2(y, x) * 180) / Math.PI;
+    layer.append(spark);
+    spark.animate(
+      [
+        { transform: 'rotate(' + turn + 'deg) scaleX(.4)', opacity: 1 },
+        {
+          transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + turn + 'deg) scaleX(1)',
+          opacity: 1,
+          offset: 0.55
+        },
+        {
+          transform: 'translate(' + x * 1.25 + 'px,' + (y * 0.75 + 46) + 'px) rotate(75deg) scaleX(.3)',
+          opacity: 0
+        }
+      ],
+      { duration: 620 + Math.random() * 380, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'forwards' }
+    );
+  }
+  setTimeout(() => layer.remove(), 1100);
+}
+
+function installDetails({
+  byId: $,
+  all,
+  make,
+  t,
+  add,
+  notify,
+  product,
+  icon,
+  button,
+  show,
+  copyText,
+  materials,
+  projects,
+  shotsFor,
+  pictureFor,
+  thumbFor,
+  openPhoto,
+  openSet,
+  openList
+}) {
+  const sheet = $('sheet'),
+    body = $('sheet-body'),
+    foot = $('sheet-actions'),
+    back = $('sheet-back');
+  let trail = [],
+    redraw = null;
+  const say = pair => t(...pair);
+  const block = (title, ...nodes) => {
+    const s = make('section', undefined, 'sheet-block');
+    s.append(make('h3', title), ...nodes);
+    return s;
+  };
+  const list = (items, cls) => {
+    const ul = make('ul', undefined, cls);
+    for (const x of items) {
+      const li = make('li');
+      li.append(x);
+      ul.append(li);
+    }
+    return ul;
+  };
+  const cite = keys => {
+    const p = make('p', undefined, 'sheet-refs');
+    for (const key of keys) {
+      const [label, url] = references[key],
+        a = make('a', say(label) + ' ↗');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      p.append(a);
+    }
+    return p;
+  };
+  function present(draw, { keep = false, restore } = {}) {
+    if (!keep && sheet.open && redraw) {
+      const controls = all('button,a,input', body);
+      const index = controls.indexOf(document.activeElement);
+      trail.push({
+        draw: redraw,
+        index,
+        top: body.scrollTop,
+        tabLeft: body.querySelector('.catalogue-tabs')?.scrollLeft
+      });
+    }
+    if (!sheet.open) trail = [];
+    redraw = draw;
+    body.replaceChildren();
+    foot.replaceChildren();
+    draw();
+    back.hidden = !trail.length;
+    const previous = restore && all('button,a,input', body)[restore.index];
+    show(sheet, { focus: previous || $('sheet-title') });
+    body.scrollTop = restore?.top || 0;
+    const tabs = body.querySelector('.catalogue-tabs');
+    if (tabs) tabs.scrollLeft = restore?.tabLeft || 0;
+    if (previous) previous.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  back.onclick = () => {
+    const last = trail.pop();
+    if (last) present(last.draw, { keep: true, restore: last });
+  };
+  sheet.addEventListener('close', () => {
+    if (!sheet.open) {
+      redraw = null;
+      trail = [];
+    }
+  });
+  const heading = (title, note) => {
+    $('sheet-title').textContent = title;
+    if (note) body.append(make('p', note, 'sheet-lead'));
+  };
+  const viewList = () => button(t('查看询价清单', 'View RFQ list'), 'outline', openList);
+  function addButton(id, spec, label) {
+    const b = button(label || t('加入询价清单', 'Add to list'), 'primary', () => {
+      if (!add(id, spec)) return;
+      b.textContent = t('已加入，再加一行', 'Added. Add another');
+      weldSparks(b);
+      notify(product(id).name() + t('已加入清单', ' added to list'));
+    });
+    return b;
+  }
+  const productLink = id => {
+    const b = button(undefined, 'chip', () => openProduct(id));
+    b.append(make('span', product(id).name()), icon('arrow'));
+    return b;
+  };
+  function photoStrip(shots) {
+    const strip = make('div', undefined, 'sheet-photos');
+    shots.slice(0, 8).forEach((shot, i) => {
+      const b = button(undefined, 'sheet-photo', () => openSet(shots, i));
+      b.setAttribute('aria-label', t('放大查看', 'View photo · ') + shot.title());
+      b.append(pictureFor(shot.file));
+      strip.append(b);
+    });
+    return strip;
+  }
+  function openProduct(id) {
+    present(() => {
+      const item = product(id),
+        note = item,
+        shots = shotsFor(id);
+      heading(item.name(), say(note.what));
+      if (shots.length) body.append(photoStrip(shots));
+      body.append(block(t('常见位置', 'Typical places'), make('p', say(note.use))));
+      const wanted = item.prompts();
+      body.append(block(t('询价时请写', 'Include in your request'), list(wanted, 'ticks')));
+      const tip = make('p', say(note.tip), 'sheet-tip');
+      body.append(block(t('量尺提示', 'Before you measure'), tip));
+      if (note.std) {
+        const rules = note.std.map(key => {
+          const div = make('div');
+          div.append(make('p', say(codeNotes[key].text)), cite(codeNotes[key].refs));
+          return div;
+        });
+        body.append(
+          block(
+            t('标准与依据', 'Codes and sources'),
+            ...rules,
+            make(
+              'p',
+              t(
+                '摘自公开页面，供核对图纸时参考。实际要求以项目设计和当地主管部门为准。',
+                'Read from public pages to help compare drawings. The project design and local authority govern.'
+              ),
+              'sheet-fine'
+            )
+          )
+        );
+      }
+      const used = projects.filter(row => row[7].split(' ').includes(id));
+      if (used.length)
+        body.append(
+          block(
+            t('列有同类产品的工程', 'Projects listing this type'),
+            list(
+              used.map(row => button(t(row[2], row[3]), 'link', () => openProject(row[0]))),
+              'plain'
+            )
+          )
+        );
+      const near = materials.filter(m => m.group === item.group && m.id !== id).slice(0, 4);
+      if (near.length) {
+        const row = make('div', undefined, 'chips');
+        row.append(...near.map(m => productLink(m.id)));
+        body.append(block(t('同类产品', 'Related products'), row));
+      }
+      const share = button(t('复制产品链接', 'Copy link'), 'link', () => {
+        const url = new URL(location.href);
+        url.hash = 'product-' + id;
+        copyText(url.href, { success: t('产品链接已复制', 'Product link copied') });
+      });
+      if (location.protocol === 'https:') foot.append(share);
+      foot.append(viewList(), addButton(id, ''));
+    });
+  }
+  function openProject(id) {
+    present(() => {
+      const row = projects.find(p => p[0] === id),
+        note = projectNotes[id],
+        codes = row[7] ? row[7].split(' ') : [];
+      heading(
+        t(row[2], row[3]),
+        t(row[4], row[5]) + (row[4] === note.place[0] ? '' : ' · ' + say(note.place))
+      );
+      if (row[9]) {
+        const b = button(undefined, 'sheet-hero', () => openPhoto(row[9]));
+        b.setAttribute('aria-label', t('查看实拍 · ', 'View photograph · ') + t(row[2], row[3]));
+        b.append(pictureFor(row[9]));
+        body.append(b);
+      }
+      if (note.facts.length) {
+        const facts = make('dl', undefined, 'facts');
+        for (const [name, value] of note.facts) {
+          const div = make('div');
+          div.append(make('dt', say(name)), make('dd', say(value)));
+          facts.append(div);
+        }
+        body.append(facts);
+      }
+      body.append(make('p', say(note.text)));
+      if (note.refs.length) body.append(cite(note.refs));
+      body.append(
+        make(
+          'p',
+          note.refs.length
+            ? t(
+                '公开报道按项目名称查得，介绍的是整个项目。立圣的供货范围以公司资料为准，未据此推断数量、金额或验收。',
+                'Reports were matched by project name and describe the whole project. Lisheng’s scope follows the company’s own records. Quantities, value and acceptance are not implied.'
+              )
+            : t(
+                '暂未找到可公开核对的项目报道，这里只列公司提供的名称和范围。',
+                'No public report was found for this project. Only the name and scope supplied by the company are shown.'
+              ),
+          'sheet-fine'
+        )
+      );
+      if (codes.length) {
+        const row2 = make('div', undefined, 'chips');
+        row2.append(...codes.map(productLink));
+        body.append(block(t('涉及的产品', 'Products involved'), row2));
+        foot.append(
+          viewList(),
+          button(t('按同类项目询价', 'Request something similar'), 'primary', () => {
+            for (const code of codes)
+              if (
+                !add(
+                  code,
+                  t('参考', 'Reference: ') +
+                    t(row[2], row[3]) +
+                    ' · ' +
+                    t('按本项目图纸', 'use my project drawings')
+                )
+              )
+                break;
+            openList();
+          })
+        );
+      } else {
+        foot.append(
+          button(t('看看全部产品', 'Browse all products'), 'outline', () => openCatalogue()),
+          viewList()
+        );
+      }
+      const order = projects.map(p => p[0]),
+        at = order.indexOf(id),
+        next = projects[(at + 1) % projects.length];
+      body.append(
+        button(t('下一个项目　', 'Next project　') + t(next[2], next[3]), 'text-link', () => {
+          redraw = null;
+          openProject(next[0]);
+        })
+      );
+    });
+  }
+  const families = [
+    ['', '全部', 'All'],
+    ['rail', '栏杆扶手', 'Railings'],
+    ['door', '门系统', 'Doors'],
+    ['desk', '服务台', 'Counters'],
+    ['barrier', '分流设施', 'Barriers'],
+    ['amenity', '乘客设施', 'Amenities'],
+    ['floor', '防汛地面', 'Flood and floor'],
+    ['custom', '定制加工', 'Custom'],
+    ['steel', '钢材', 'Steel'],
+    ['aluminium', '铝材', 'Aluminium'],
+    ['glass', '玻璃', 'Glass'],
+    ['openings', '铝门窗', 'Windows']
+  ];
+  const plain = s => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  function openCatalogue(group = '', word = '') {
+    present(function draw() {
+      heading(t('全部产品', 'All products'));
+      const box = make('input');
+      box.type = 'search';
+      box.value = word;
+      box.maxLength = 60;
+      box.id = 'catalogue-search';
+      box.placeholder = t(
+        '产品名、材料或用途，如“玻璃护栏”',
+        'Product, material or use, e.g. glass railings'
+      );
+      const label = make('label', t('搜索中英文产品', 'Search in English or Chinese'), 'search-label');
+      label.htmlFor = box.id;
+      const tabs = make('div', undefined, 'catalogue-tabs'),
+        out = make('div', undefined, 'catalogue'),
+        count = make('p', undefined, 'sheet-fine');
+      count.setAttribute('role', 'status');
+      tabs.setAttribute('role', 'group');
+      tabs.setAttribute('aria-label', t('产品类别', 'Product categories'));
+      const reset = button(t('清除搜索与筛选', 'Clear search and filters'), 'outline', () => {
+        group = '';
+        word = '';
+        box.value = '';
+        fill();
+        box.focus();
+      });
+      const fill = () => {
+        const key = plain(word);
+        const found = materials.filter(m => {
+          const match = m.id.toLowerCase() === key;
+          const text = plain([...m.label, ...(m.aliases || []), ...m.hint, ...m.what, ...m.use].join(' '));
+          return (!group || m.group === group) && (match || text.includes(key));
+        });
+        reset.hidden = found.length > 0;
+        count.textContent = found.length
+          ? t(
+              '共 ' + found.length + ' 种，选择产品查看规格和询价建议。',
+              'Showing ' + found.length + '. Choose a product for details and quoting tips.'
+            )
+          : t(
+              '没有匹配的产品。请缩短关键词或清除筛选。',
+              'No matching products. Try fewer words or clear the filters.'
+            );
+        out.replaceChildren(
+          ...found.map(m => {
+            const b = button(undefined, 'catalogue-item', () => openProduct(m.id)),
+              shot = shotsFor(m.id)[0],
+              words = make('span');
+            const thumb = make('span', undefined, 'thumb');
+            if (shot) thumb.append(thumbFor(shot));
+            else if (['steel', 'aluminium', 'glass', 'openings'].includes(m.group)) {
+              thumb.className = 'thumb crop ' + m.group;
+              thumb.append(make('span'));
+            } else thumb.append(icon('plus'));
+            words.append(make('b', m.name()), make('small', say(m.use)));
+            b.append(thumb, words, icon('arrow'));
+            return b;
+          })
+        );
+        for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.group === group));
+      };
+      for (const [key, zh, en] of families) {
+        const b = button(t(zh, en), 'filter-chip', () => {
+          group = key;
+          fill();
+        });
+        b.dataset.group = key;
+        tabs.append(b);
+      }
+      box.oninput = () => {
+        word = box.value.trim();
+        fill();
+      };
+      body.append(label, box, tabs, count, reset, out);
+      fill();
+      foot.append(viewList());
+    });
+  }
+  const dayMs = 86400000;
+  function openCredential(index) {
+    present(() => {
+      const note = credentialNotes[index],
+        row = all('#qualifications .credentials>div')[index];
+      heading(row.querySelector('strong').textContent, say(note.means));
+      const end = Date.parse(note.until + 'T23:59:59+08:00'),
+        now = Date.now(),
+        left = Math.ceil((end - now) / dayMs);
+      const clock = make('div', undefined, 'validity');
+      clock.append(
+        make(
+          'strong',
+          left > 0
+            ? left.toLocaleString(t('zh-CN', 'en-CA')) + t(' 天', ' days')
+            : t('证载日期已过', 'Listed date has passed')
+        ),
+        make('span', t('距证载到期日 ', 'until the listed expiry, ') + note.until.replaceAll('-', '.'))
+      );
+      if (note.from) {
+        const start = Date.parse(note.from + 'T00:00:00+08:00'),
+          bar = make('progress');
+        bar.max = end - start;
+        bar.value = Math.max(0, Math.min(end - start, now - start));
+        bar.setAttribute(
+          'aria-label',
+          t('证载有效期已过去的比例', 'Share of the listed validity already elapsed')
+        );
+        clock.append(bar);
+      }
+      body.append(
+        clock,
+        block(t('证书覆盖', 'Covers'), list([say(note.covers)], 'ticks')),
+        block(t('证书不覆盖', 'Does not cover'), list([say(note.excludes)], 'crosses'))
+      );
+      body.append(
+        block(
+          t('自己核实', 'Check it yourself'),
+          make(
+            'p',
+            t(
+              '在下方平台输入企业全称或统一社会信用代码 91510106667566627H，看证书状态和范围是否一致。天数按您设备的日期计算，不代表证书当前有效。',
+              'Search the platform by company name or credit code 91510106667566627H and compare the status and scope. The day count uses your device’s date and does not confirm that the certificate is currently valid.'
+            )
+          ),
+          cite(note.refs)
+        )
+      );
+      foot.append(button(t('复制信用代码', 'Copy credit code'), 'outline', () => copy('91510106667566627H')));
+      const next = (index + 1) % credentialNotes.length;
+      foot.append(
+        button(t('下一项证书', 'Next certificate'), 'primary', () => {
+          redraw = null;
+          openCredential(next);
+        })
+      );
+    });
+  }
+  const prepared = processNotes.map(() => new Set());
+  function openStep(index) {
+    present(() => {
+      const note = processNotes[index],
+        item = all('#process li')[index],
+        done = prepared[index];
+      heading(item.querySelector('h3').textContent, item.querySelector('p').textContent);
+      const status = make('p', undefined, 'sheet-fine');
+      status.setAttribute('role', 'status');
+      const box = make('div', undefined, 'prep');
+      const tell = () => {
+        status.textContent =
+          done.size === note.give.length
+            ? t('这一步的资料齐了。', 'Everything for this step is ready.')
+            : t(
+                '已备 ' + done.size + ' / ' + note.give.length + ' 项',
+                done.size + ' of ' + note.give.length + ' ready'
+              );
+      };
+      note.give.forEach((pair, i) => {
+        const label = make('label'),
+          tick = make('input');
+        tick.type = 'checkbox';
+        tick.checked = done.has(i);
+        tick.onchange = () => {
+          if (tick.checked) done.add(i);
+          else done.delete(i);
+          tell();
+          if (done.size === note.give.length) weldSparks(tick);
+        };
+        label.append(tick, make('span', say(pair)));
+        box.append(label);
+      });
+      tell();
+      body.append(
+        block(t('您可以先备好', 'What to prepare'), box, status),
+        block(t('这一步要谈定', 'Settle at this step'), make('p', say(note.settle))),
+        block(t('容易忽略', 'Often missed'), make('p', say(note.watch), 'sheet-tip'))
+      );
+      foot.append(
+        button(t('复制这份准备清单', 'Copy this checklist'), 'outline', () =>
+          copy(
+            item.querySelector('h3').textContent +
+              '\n' +
+              note.give.map((p, i) => (done.has(i) ? '☑ ' : '□ ') + say(p)).join('\n')
+          )
+        )
+      );
+      if (index < processNotes.length - 1)
+        foot.append(
+          button(t('下一步', 'Next step'), 'primary', () => {
+            redraw = null;
+            openStep(index + 1);
+          })
+        );
+      else foot.append(button(t('打开询价清单', 'Open RFQ list'), 'primary', openList));
+    });
+  }
+  const copy = text => copyText(text);
+  all('[data-copy]').forEach(b => {
+    b.onclick = () => copy(b.dataset.copy);
+  });
+  all('[data-cred]').forEach(b => {
+    b.onclick = () => openCredential(+b.dataset.cred);
+  });
+  all('[data-step]').forEach(b => {
+    b.onclick = () => openStep(+b.dataset.step);
+  });
+  all('[data-product]').forEach(b => {
+    b.onclick = () => openProduct(b.dataset.product);
+  });
+
+  // Close-up photographs: every numbered point is also a row in the list beside it.
+  let view = 0,
+    point = 0;
+  const seen = new Set();
+  function showPoint(i, focus = false) {
+    point = i;
+    const [, , id, title, text] = closeUps[view].points[i];
+    all('#closeup-photo .dot').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    all('#closeup-list button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    $('closeup-text').replaceChildren(make('h3', say(title)), make('p', say(text)));
+    const more = button(t('了解', 'About ') + product(id).name(), 'text-link', () => openProduct(id));
+    more.append(icon('arrow'));
+    $('closeup-text').append(more);
+    seen.add(view + '-' + i);
+    const total = closeUps.reduce((n, c) => n + c.points.length, 0);
+    $('closeup-progress').textContent =
+      seen.size === total
+        ? t('全部看点都看过了，好眼力。', 'You found every detail. Sharp eyes.')
+        : t('已看 ' + seen.size + ' / ' + total + ' 处', seen.size + ' of ' + total + ' details viewed');
+    if (focus) all('#closeup-photo .dot')[i].focus({ preventScroll: true });
+    if (seen.size === total && !showPoint.done) {
+      showPoint.done = true;
+      weldSparks($('closeup-progress'));
+    }
+  }
+  function showCloseUp(i) {
+    view = i;
+    const c = closeUps[i],
+      stage = $('closeup-photo');
+    all('#closeup-tabs button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    const svg = pictureFor(c.file);
+    stage.replaceChildren(svg);
+    const [w, h] = stationPhotos.images[c.file];
+    stage.style.aspectRatio = w + '/' + h;
+    c.points.forEach(([x, y, , title], n) => {
+      const dot = button(String(n + 1), 'dot', () => {
+        showPoint(n);
+      });
+      dot.style.left = x + '%';
+      dot.style.top = y + '%';
+      dot.setAttribute('aria-label', n + 1 + ' · ' + say(title));
+      stage.append(dot);
+    });
+    $('closeup-list').replaceChildren(
+      ...c.points.map(([, , , title], n) => {
+        const b = button(undefined, '', () => showPoint(n));
+        b.append(make('i', String(n + 1)), make('span', say(title)));
+        return b;
+      })
+    );
+    showPoint(0);
+  }
+  function drawCloseUps() {
+    const keep = point;
+    $('closeup-tabs').replaceChildren(
+      ...closeUps.map((c, i) => button(say(c.title), 'filter-chip', () => showCloseUp(i)))
+    );
+    showCloseUp(view);
+    showPoint(keep);
+  }
+  $('closeup-photo').addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const n = closeUps[view].points.length;
+    e.preventDefault();
+    showPoint((point + (e.key === 'ArrowRight' ? 1 : -1) + n) % n, true);
+  });
+
+  $('choose-another').onclick = () => openCatalogue();
+  for (const button of all('[data-catalogue]')) button.onclick = () => openCatalogue();
+  return {
+    openProduct,
+    openProject,
+    openCatalogue,
+    refresh() {
+      drawCloseUps();
+      if (sheet.open && redraw) present(redraw, { keep: true });
+    }
+  };
+}
+
+;
+'use strict';
+
+// Only the public GitHub Pages build loads this module. Drafts remain local.
+function installRequests({
+  byId: $,
+  make,
+  t,
+  list,
+  show,
+  copyText,
+  ready,
+  canSubmit,
+  draft,
+  product,
+  description,
+  reviewForWechat,
+  complete
+}) {
+  const dialog = $('checkout'),
+    form = $('checkout-form'),
+    submit = $('send-inquiry'),
+    buyer = $('buyer-contact');
+  const endpoint = 'https://lisheng-rfq.molastria.workers.dev/api/inquiries';
+  const sitekey = '0x4AAAAAAHEncvWSfAd0i8Jt';
+  // Keep this boundary in sync with the Worker and the Turnstile hostname.
+  if (
+    location.origin !== 'https://www.cdlishengmetal.com' ||
+    !/^\/(?:company\/|en\/)?(?:index\.html)?$/.test(location.pathname)
+  )
+    return;
+  document.body.classList.add('online');
+  const fields = {
+    phone: ['回电号码', 'Phone number', '含区号或国家代码', 'Include area or country code', 'tel', 'tel'],
+    wechat: ['微信号', 'WeChat ID', '请填写可添加的微信号', 'Enter your WeChat ID', 'text', 'off'],
+    email: ['电子邮箱', 'Email address', 'name@example.com', 'name@example.com', 'email', 'email']
+  };
+  let inFlight = false,
+    token = '',
+    widget = null,
+    loadPromise,
+    timer,
+    cycle = 0;
+  let snapshot,
+    lastBody = '',
+    requestId = '',
+    lastReceipt = null;
+  const contacts = { phone: '', wechat: '', email: '' };
+  let previous = 'phone';
+
+  function contactType() {
+    contacts[previous] = buyer.value;
+    previous = $('buyer-method').value;
+    const [zh, en, ph, eph, type, autocomplete] = fields[previous];
+    $('contact-label').textContent = t(zh, en);
+    buyer.type = type;
+    buyer.autocomplete = autocomplete;
+    buyer.value = contacts[previous];
+    buyer.placeholder = t(ph, eph);
+    clearError(buyer);
+  }
+  $('buyer-method').onchange = contactType;
+  function clearError(input) {
+    input.setCustomValidity('');
+    input.removeAttribute('aria-invalid');
+    $(input.id + '-error').hidden = true;
+  }
+  function invalid(input, text) {
+    const field = $(input.id + '-error');
+    field.textContent = text;
+    field.hidden = false;
+    input.setCustomValidity(text);
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
+  for (const input of [buyer, $('buyer-name'), $('consent')]) {
+    input.addEventListener('input', () => clearError(input));
+    input.addEventListener('invalid', () => {
+      const text =
+        input === $('consent')
+          ? t('请先确认本次询价的联系用途。', 'Please confirm how your details will be used.')
+          : input === buyer
+            ? t('请按选择的渠道填写联系方式。', 'Enter contact details for the selected method.')
+            : t('请填写您的称呼。', 'Enter your name.');
+      const field = $(input.id + '-error');
+      field.textContent = text;
+      field.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+    });
+  }
+
+  function message(text = '') {
+    $('submission-error').textContent = text;
+    $('submission-error').hidden = !text;
+    if (text) $('submission-error').focus();
+  }
+  function verification(text = '', retry = false) {
+    $('challenge-note').textContent = text;
+    $('reload-check').hidden = !retry;
+    $('manual-review').hidden = !retry;
+  }
+  function lockSending(active) {
+    inFlight = active;
+    for (const el of [
+      'edit-list',
+      'leave-checkout',
+      'buyer-name',
+      'buyer-contact',
+      'buyer-method',
+      'consent',
+      'reload-check'
+    ]) {
+      $(el).disabled = active;
+    }
+    submit.disabled = active || !token;
+    submit.querySelector('span').textContent = active
+      ? t('正在提交…', 'Submitting…')
+      : t('确认提交询价', 'Submit request');
+    form.setAttribute('aria-busy', String(active));
+  }
+  function loadVerifier() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (loadPromise) return loadPromise;
+    loadPromise = new Promise((resolve, reject) => {
+      const script = make('script');
+      const timeout = setTimeout(() => {
+        script.remove();
+        reject(new Error('verification'));
+      }, 13000);
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.onload = () => {
+        clearTimeout(timeout);
+        if (window.turnstile) resolve(window.turnstile);
+        else reject(new Error('verification'));
+      };
+      script.onerror = () => {
+        clearTimeout(timeout);
+        script.remove();
+        reject(new Error('verification'));
+      };
+      document.head.append(script);
+    }).catch(e => {
+      loadPromise = null;
+      throw e;
+    });
+    return loadPromise;
+  }
+  function clearChallenge() {
+    cycle++;
+    clearTimeout(timer);
+    token = '';
+    submit.disabled = true;
+    if (widget !== null && window.turnstile) {
+      try {
+        window.turnstile.remove(widget);
+      } catch {}
+      widget = null;
+    }
+    $('challenge').replaceChildren();
+  }
+  async function verify() {
+    clearChallenge();
+    const id = cycle;
+    const failed = () => {
+      if (id !== cycle) return;
+      clearTimeout(timer);
+      token = '';
+      submit.disabled = true;
+      verification(
+        t(
+          '验证暂时不可用，可重试或通过下方微信联系。',
+          'Verification unavailable. Retry or use WeChat below.'
+        ),
+        true
+      );
+    };
+    verification(t('正在载入安全验证…', 'Loading verification…'));
+    try {
+      const service = await loadVerifier();
+      if (!dialog.open || id !== cycle) return;
+      timer = setTimeout(failed, 45000);
+      widget = service.render($('challenge'), {
+        sitekey,
+        action: 'lisheng_rfq',
+        theme: 'light',
+        language: t('zh-cn', 'en'),
+        size: $('challenge').clientWidth < 300 ? 'compact' : 'flexible',
+        'response-field': false,
+        retry: 'never',
+        'before-interactive-callback': () => {
+          if (id === cycle)
+            verification(t('请完成左侧或上方的验证。', 'Complete the verification to continue.'));
+        },
+        'after-interactive-callback': () => {
+          if (id === cycle) verification();
+        },
+        callback: value => {
+          if (id !== cycle) return;
+          clearTimeout(timer);
+          token = value;
+          submit.disabled = inFlight;
+          verification();
+        },
+        'expired-callback': () => {
+          if (id === cycle) {
+            token = '';
+            submit.disabled = true;
+            verification(t('验证已过期，请重新验证。', 'Verification expired. Please retry.'), true);
+          }
+        },
+        'error-callback': () => {
+          failed();
+          return true;
+        },
+        'timeout-callback': failed
+      });
+    } catch {
+      failed();
+    }
+  }
+  $('reload-check').onclick = () => {
+    if (!inFlight) void verify();
+  };
+  $('manual-review').onclick = () => {
+    if (inFlight) return;
+    dialog.close();
+    show(list, { focus: $('continue-submit') });
+    reviewForWechat();
+  };
+  function summary() {
+    snapshot = JSON.parse(JSON.stringify(draft()));
+    const count = snapshot.rows.length;
+    $('summary-title').textContent =
+      (snapshot.fields[0] || t('材料清单', 'Material list')) +
+      t(' · 共 ' + count + ' 项', ' · ' + count + ' line' + (count > 1 ? 's' : ''));
+    const box = $('summary-items');
+    box.replaceChildren();
+    for (const row of snapshot.rows) {
+      const line = make('div');
+      line.append(make('b', product(row.id).name()), make('span', description(row)));
+      if (row.spec) line.append(make('p', row.spec));
+      box.append(line);
+    }
+    const [, location, date, notes] = snapshot.fields;
+    if (location) box.append(make('p', t('交货地点　', 'Delivery location · ') + location));
+    if (date) box.append(make('p', t('期望交期　', 'Requested date · ') + date));
+    if (notes) box.append(make('p', t('其他要求　', 'Other requirements · ') + notes));
+  }
+  $('continue-submit').onclick = () => {
+    if (!canSubmit() || !ready()) return;
+    summary();
+    contactType();
+    message();
+    $('consent').checked = false;
+    $('receipt').hidden = true;
+    form.hidden = false;
+    for (const input of [buyer, $('buyer-name'), $('consent')]) clearError(input);
+    $('checkout-title').textContent = t('确认询价', 'Confirm your request');
+    list.close();
+    show(dialog);
+    form.querySelector('.dialog-body').scrollTop = 0;
+    lockSending(false);
+    void verify();
+  };
+  $('edit-list').onclick = () => {
+    if (inFlight) return;
+    dialog.close();
+    show(list, { focus: $('continue-submit') });
+  };
+  dialog.addEventListener('cancel', e => {
+    if (inFlight) e.preventDefault();
+  });
+  $('leave-checkout').onclick = () => {
+    if (!inFlight) dialog.close();
+  };
+  dialog.addEventListener('close', () => {
+    clearChallenge();
+    if (!$('receipt').hidden) {
+      $('buyer-name').value = '';
+      buyer.value = '';
+      for (const key of Object.keys(contacts)) contacts[key] = '';
+    }
+  });
+  $('finish').onclick = () => dialog.close();
+  $('copy-number').onclick = async () => {
+    const source = $('reference-number');
+    if (await copyText(source.textContent, { source })) $('copy-number').textContent = t('已复制', 'Copied');
+  };
+  function showReceipt(receipt) {
+    complete();
+    clearChallenge();
+    form.hidden = true;
+    $('receipt').hidden = false;
+    $('checkout-title').textContent = t('收单回执', 'Receipt');
+    $('reference-number').textContent = receipt.reference;
+    $('copy-number').textContent = t('复制单号', 'Copy reference');
+    $('received-at').textContent =
+      t('登记时间　', 'Received · ') + new Date(receipt.received * 1000).toLocaleString(t('zh-CN', 'en-CA'));
+    $('receipt').querySelector('h3').focus();
+  }
+  function requestIdentifier() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const data = crypto.getRandomValues(new Uint8Array(16));
+    data[6] = (data[6] & 15) | 64;
+    data[8] = (data[8] & 63) | 128;
+    return Array.from(data, b => b.toString(16).padStart(2, '0'))
+      .join('')
+      .replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/, '$1-$2-$3-$4-$5');
+  }
+  function errorText(error) {
+    if (error === 'verification')
+      return t('安全验证未通过，请重新验证再提交。', 'Verification failed. Please verify again.');
+    if (error === 'too_many')
+      return t(
+        '请求较多，请稍后再试或直接联系付先生。',
+        'Too many requests. Please try later or contact Mr. Fu.'
+      );
+    if (error === 'size')
+      return t('清单过长，请分批提交。', 'This request is too long. Please split it into smaller requests.');
+    if (['invalid_fields', 'quantity', 'date', 'items', 'contact', 'consent'].includes(error))
+      return t('请检查联系信息、材料数量和日期。', 'Check the contact details, quantities and date.');
+    return t(
+      '未取得回执。内容已保留，重试相同清单不会重复收单。也可返回复制清单，发给付先生。',
+      'No receipt yet. Your list is still here. Retry with the same details, or go back and copy your request for Mr. Fu.'
+    );
+  }
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (inFlight || !token || !snapshot || !canSubmit() || !$('consent').checked) return;
+    const method = $('buyer-method').value,
+      contact = buyer.value.trim(),
+      name = $('buyer-name').value.trim();
+    if (!name) {
+      invalid($('buyer-name'), t('请填写您的称呼。', 'Enter your name.'));
+      return;
+    }
+    const good = {
+      phone: /^[+\d][\d(). \-]{5,28}$/.test(contact) && contact.replace(/\D/g, '').length >= 7,
+      wechat: /^[+a-zA-Z0-9][\w-]{4,49}$/.test(contact),
+      email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)
+    };
+    if (!good[method]) {
+      invalid(buyer, t('请检查联系方式和所选渠道。', 'Check your contact details and selected method.'));
+      return;
+    }
+    const [project, destination, date, notes] = snapshot.fields;
+    const payload = {
+      project,
+      location: destination,
+      delivery: date,
+      notes,
+      rows: snapshot.rows,
+      name,
+      contact,
+      method,
+      language: t('zh', 'en'),
+      consent: true,
+      policy: 'rfq-1',
+      website: $('unfilled').value
+    };
+    const content = JSON.stringify(payload);
+    if (lastBody !== content) {
+      lastBody = content;
+      requestId = requestIdentifier();
+      lastReceipt = null;
+    }
+    if (lastReceipt) {
+      showReceipt(lastReceipt);
+      return;
+    }
+    lockSending(true);
+    message();
+    const controller = new AbortController();
+    const retryTimer = setTimeout(() => controller.abort(), 18000);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+        headers: { 'content-type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({ ...payload, requestId, token })
+      });
+      const result = await response.json();
+      if (
+        !response.ok ||
+        result.ok !== true ||
+        !/^LS-\d{6}-[0-9A-F]{10}$/.test(result.reference) ||
+        !Number.isInteger(result.received)
+      ) {
+        throw new Error(result.error || 'unavailable');
+      }
+      lastReceipt = result;
+      showReceipt(result);
+    } catch (e) {
+      message(errorText(e.message));
+      void verify();
+    } finally {
+      clearTimeout(retryTimer);
+      lockSending(false);
+    }
+  };
+}
+
+;
+'use strict';
+(() => {
+  const byId = id => document.getElementById(id);
+  const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const make = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  let english =
+    location.hash === '#en' ||
+    document.documentElement.lang === 'en' ||
+    new URLSearchParams(location.search).get('lang') === 'en';
+  const t = (zh, en) => (english ? en : zh);
+  const translations = ['en', 'ph', 'label', 'alt'].flatMap(key => {
+    const attr = { en: 'textContent', ph: 'placeholder', label: 'ariaLabel', alt: 'alt' }[key];
+    return all('[data-' + key + ']').map(node => [
+      node,
+      attr,
+      node.dataset['zh' + key[0].toUpperCase() + key.slice(1)] ?? node[attr],
+      node.dataset[key]
+    ]);
+  });
+  byId('sign-plaque').onclick = () => {
+    byId('plaque-image').setAttribute('href', document.querySelector('.store-sign img').src);
+    ui.show(byId('plaque-frame'));
+  };
+  const base = { byId, all, make, t };
+  const categories = document.querySelector('.categories');
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        categories.classList.add('materials-ready');
+        observer.disconnect();
+      },
+      { rootMargin: '500px' }
+    );
+    observer.observe(categories);
+  } else categories.classList.add('materials-ready');
+  const ui = createInterface(base);
+  const currentSection = installNavigation(base);
+  const materials = productData.map(item => ({
+    ...item,
+    name: () => t(...item.label),
+    prompt: () => t(...item.hint),
+    prompts: () =>
+      t(...item.hint)
+        .split(t('、', ', '))
+        .flatMap(part => part.split(t('与', ' and ')))
+        .map(s => s.trim())
+        .filter(Boolean)
+  }));
+  const products = new Map(materials.map(m => [m.id, m]));
+  const product = id => products.get(id);
+  let details;
+  const actions = {
+    ...base,
+    ...ui,
+    product,
+    materials,
+    openProduct: id => details.openProduct(id),
+    openProject: id => details.openProject(id)
+  };
+  const inquiry = installInquiry(actions);
+  const shared = { ...actions, add: inquiry.add, openList: inquiry.openList };
+  const gallery = installGallery(shared);
+  byId('product-total').textContent = products.size;
+  byId('project-total').textContent = projectList.length;
+  byId('photo-total').textContent = gallery.total;
+  const refreshPortfolio = installPortfolio({ ...shared, ...gallery });
+  details = installDetails({ ...shared, projects: projectList, ...gallery });
+
+  function changeLanguage() {
+    for (const [node, attr, zh, en] of translations) node[attr] = t(zh, en);
+    document.documentElement.lang = t('zh-Hans', 'en');
+    byId('lang').lang = t('en', 'zh-Hans');
+    for (const link of all('[data-guide]')) {
+      link.setAttribute('href', t('/', '/en/') + 'products/' + link.dataset.guide + '/');
+    }
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.href = document.querySelector('link[hreflang="' + t('zh-Hans', 'en') + '"]').href;
+      document.querySelector('meta[property="og:url"]').content = canonical.href;
+    }
+    document.title = t(
+      '成都立圣金属结构有限公司 | 不锈钢工程、玻璃护栏与门窗系统',
+      'Lisheng Metal | Stainless Steelwork, Railings, Doors and Windows'
+    );
+    inquiry.refresh();
+    gallery.refresh();
+    refreshPortfolio();
+    details.refresh();
+    currentSection();
+  }
+  byId('lang').onclick = () => {
+    english = !english;
+    changeLanguage();
+    const next = new URL(location.href);
+    if (document.body.hasAttribute('data-home')) {
+      next.pathname = t('/', '/en/');
+      next.searchParams.delete('lang');
+    } else if (english) next.searchParams.set('lang', 'en');
+    else next.searchParams.delete('lang');
+    if (next.hash === '#en') next.hash = '';
+    try {
+      history.replaceState(null, '', next);
+    } catch {
+      /* file viewers may block URL updates */
+    }
+  };
+  inquiry.connect();
+  changeLanguage();
+  const asset = path => (document.body.dataset.assets || '') + path;
+  byId('view-card').onclick = () => {
+    const key = t('contact', 'contact-en');
+    const photo = byId('contact-card');
+    const src = stationPhotos.cards?.[key] || asset('assets/' + key + '.png');
+    photo.src = src;
+    photo.alt =
+      t('立圣金属 · 付先生', 'Lisheng Metal · Mr. Fu') +
+      t(
+        ' · 中国 +86 182 0047 5850 · 北美 +1 416 457 3476 · 微信 18200475850',
+        ' · China +86 182 0047 5850 · North America +1 416 457 3476 · WeChat 18200475850'
+      );
+    byId('download-card').href = src;
+    byId('download-card').download = t('立圣金属-微信名片.png', 'Lisheng-Metal-Contact.png');
+    ui.show(byId('card'));
+  };
+  byId('copy-wechat').onclick = byId('wechat').onclick = async event => {
+    const number = event.currentTarget.querySelector('strong');
+    await ui.copyText(number.textContent, {
+      source: number,
+      success: t('已复制付先生的微信号。', 'WeChat ID copied.')
+    });
+  };
+  byId('vcard').onclick = () => {
+    const name = t('付先生', 'Mr. Fu'),
+      org = t('成都立圣金属结构有限公司', 'Chengdu Lisheng Metal Structure Co., Ltd.');
+    const phone = id => byId(id).getAttribute('href').slice(4);
+    const wechat = byId('wechat').querySelector('strong').textContent;
+    const entries = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      'N:' + t('付', 'Fu') + ';;;;',
+      'FN:' + name,
+      'ORG:' + org.replaceAll(',', '\\,'),
+      'item1.TEL;TYPE=CELL,VOICE:' + phone('tel-china'),
+      'item1.X-ABLabel:' + t('中国', 'China'),
+      'item2.TEL;TYPE=WORK,VOICE:' + phone('tel-america'),
+      'item2.X-ABLabel:' + t('北美', 'North America'),
+      'NOTE:WeChat ' + wechat,
+      'URL:https://www.cdlishengmetal.com/' + t('', 'en/'),
+      'END:VCARD',
+      ''
+    ];
+    inquiry.download('Lisheng-Fu.vcf', 'text/vcard;charset=utf-8', entries.join('\r\n'));
+  };
+  function openFromLink() {
+    if (document.querySelector('dialog[open]')) return;
+    const hash = location.hash.slice(1);
+    if (hash === 'inquiry') {
+      inquiry.openList();
+    } else if (hash === 'catalogue') {
+      details.openCatalogue();
+    } else if (hash.startsWith('product-') && product(hash.slice(8))) {
+      details.openProduct(hash.slice(8));
+    } else return;
+    try {
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch {
+      /* local file */
+    }
+  }
+  window.addEventListener('hashchange', openFromLink);
+  openFromLink();
+})();
