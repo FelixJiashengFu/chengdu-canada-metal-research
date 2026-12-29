@@ -57,6 +57,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     fun agree() {
         store.consent = CONSENT
+        // A new policy also needs a new answer about positions.
+        store.locationConsent = false
         agreed = true
         resume()
     }

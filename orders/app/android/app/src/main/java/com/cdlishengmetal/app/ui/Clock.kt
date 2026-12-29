@@ -137,6 +137,7 @@ private fun Month(attendance: Attendance) = Panel {
         Text("${month.year} 年 ${month.monthValue} 月", style = MaterialTheme.typography.titleMedium)
         TextButton({ attendance.show(month.plusMonths(1)) }, enabled = !attendance.reading && month < YearMonth.from(attendance.now())) { Text("下个月") }
     }
+    attendance.listProblem?.let { Notice("记录没有更新。$it") }
     Hint(if (attendance.reading) "正在载入…" else if (attendance.shifts.isEmpty()) "这个月没有打卡记录。" else "已结束班次合计 ${duration(attendance.seconds)}。按上班日归档。")
 }
 

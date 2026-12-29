@@ -29,13 +29,20 @@ class ClockReminder : BroadcastReceiver() {
         fun schedule(context: Context, store: Store) {
             val alarms = context.getSystemService(AlarmManager::class.java)
             for ((action, minutes) in listOf(IN to store.clockInReminder, OUT to store.clockOutReminder)) {
-                val target = PendingIntent.getBroadcast(context, 0, Intent(context, ClockReminder::class.java).setAction(action),
+                fun target(number: Int) = PendingIntent.getBroadcast(context, number, Intent(context, ClockReminder::class.java).setAction(action),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                val next = minutes?.let { nextReminder(ZonedDateTime.now(), it, store.workdays) }
-                if (next == null) alarms.cancel(target)
-                // Android 12 and later keep exact alarms behind a special permission. Ten minutes is the shortest window without it.
-                else if (Build.VERSION.SDK_INT >= 31) alarms.setWindow(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), 10 * 60_000L, target)
-                else alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), target)
+                val at = minutes?.let { nextReminder(ZonedDateTime.now(), it, store.workdays) }?.toInstant()?.toEpochMilli()
+                if (at == null) {
+                    alarms.cancel(target(0))
+                    alarms.cancel(target(1))
+                } else if (Build.VERSION.SDK_INT < 31) {
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, target(0))
+                } else {
+                    // Exact alarms need a special permission here. The first is on time within ten minutes but waits while the
+                    // phone sleeps deeply, the second reaches a sleeping phone. Whichever comes first moves both to the next day.
+                    alarms.setWindow(AlarmManager.RTC_WAKEUP, at, 10 * 60_000L, target(0))
+                    alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, target(1))
+                }
             }
         }
     }

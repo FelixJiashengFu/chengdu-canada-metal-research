@@ -136,7 +136,7 @@ fun MePage(activity: MainActivity, model: AppModel, session: AppModel.Session) {
                 asking = Question("撤回隐私同意？", "会退出登录、关闭提醒和指纹登录，然后关闭应用。以后再打开时需要重新同意。保存在“文件”里的内容不会删除，卸载应用时一并清除。", "撤回并退出") { model.withdrawConsent(activity.deviceKey); activity.finishAndRemoveTask() }
             }
             Line("注销账号", "删除账号和个人信息") {
-                asking = Question("申请注销账号？", "会打开邮件，请直接发送。公司核实是您本人后，在 15 个工作日内注销账号，并删除与您有关的个人信息。法律规定需要保留的考勤和业务记录，到期后删除。注销后不能恢复。", "写邮件申请") {
+                asking = Question("申请注销账号？", "会打开邮件，请直接发送。公司核实是您本人后，在 15 个工作日内注销账号，删除登录信息和设备，并隐去业务记录里的姓名。考勤记录按隐私政策的期限保存，到期删除。注销后不能恢复。", "写邮件申请") {
                     activity.write("申请注销立圣业务账号", "申请人：${person.name}\n账号编号：${person.id}\n\n请注销我的账号，并删除相关个人信息。")
                 }
             }

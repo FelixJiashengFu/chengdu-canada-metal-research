@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import com.cdlishengmetal.app.data.Advice
+import com.cdlishengmetal.app.data.Api
 import com.cdlishengmetal.app.data.DeviceKey
 import com.cdlishengmetal.app.ui.Root
 import com.cdlishengmetal.app.work.Notices
@@ -58,6 +59,12 @@ class MainActivity : FragmentActivity() {
         office = Office(this, model)
         if (savedInstanceState == null) follow(intent)
         setContent { Root(this, model) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The session lasts 14 days and can run out while the app is in the background.
+        if (model.session != null && !Api.signedIn()) model.expired()
     }
 
     override fun onNewIntent(intent: Intent) {

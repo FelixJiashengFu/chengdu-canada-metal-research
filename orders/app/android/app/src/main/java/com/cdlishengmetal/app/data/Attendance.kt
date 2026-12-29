@@ -57,6 +57,9 @@ class Attendance(private val scope: CoroutineScope, private val locator: Locator
     var more by mutableStateOf<Long?>(null); private set
     var reading by mutableStateOf(false); private set
 
+    /** Why the list below may be out of date. */
+    var listProblem by mutableStateOf<String?>(null); private set
+
     private data class Punch(val key: String, val id: String, val shift: Long?)
     private var punch: Punch? = null
     private var clockOffset = 0L
@@ -89,6 +92,7 @@ class Attendance(private val scope: CoroutineScope, private val locator: Locator
                 val rows = data.getJSONArray("rows").map(::shift)
                 shifts = if (before == null) rows else shifts + rows
                 month = chosen
+                listProblem = null
                 seconds = data.getJSONObject("summary").getLong("seconds")
                 more = if (data.isNull("next")) null else data.getLong("next")
                 val asked = uncertain
@@ -99,8 +103,8 @@ class Attendance(private val scope: CoroutineScope, private val locator: Locator
                 if (asked) note = Note("已核对服务器记录，当前" + (if (open == null) "未在岗" else "在岗") + "。确认没有登记后再打卡。")
                 else if (note?.tone == Tone.BAD) note = null
             } catch (error: ApiError) {
-                // A list that did not load must not hide the receipt of a punch.
-                if (note?.tone != Tone.GOOD) note = Note(explain(error), Tone.BAD)
+                // The receipt of a punch stays. The next tap would otherwise start the opposite punch.
+                if (note?.tone == Tone.GOOD) listProblem = explain(error) else note = Note(explain(error), Tone.BAD)
             } finally {
                 reading = false
             }
