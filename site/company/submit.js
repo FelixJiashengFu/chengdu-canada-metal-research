@@ -26,7 +26,9 @@ function installRequests({
   // Keep this boundary in sync with the Worker and the Turnstile hostname.
   if (
     location.origin !== 'https://www.cdlishengmetal.com' ||
-    !/^\/(?:company\/|en\/)?(?:index\.html)?$/.test(location.pathname)
+    !['/', '/company/', '/en/', '/about/', '/en/about/', '/products/', '/en/products/'].includes(
+      location.pathname.replace(/\/index\.html$/, '/')
+    )
   )
     return;
   document.body.classList.add('online');

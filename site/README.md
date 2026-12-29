@@ -8,6 +8,19 @@
 
 [![立圣金属官网首页，展示工程实景、产品目录、工程项目与企业资料入口](../docs/images/lisheng-home.webp)](https://www.cdlishengmetal.com/)
 
+## 横向浏览与首页入口
+
+| 顶栏入口 | 中文 | English | 内容 |
+| --- | --- | --- | --- |
+| 关于立圣 | [发展历程](https://www.cdlishengmetal.com/about/) | [About Lisheng](https://www.cdlishengmetal.com/en/about/) | 2007 年成立、2022 年材料采购成交、2025 年许可及认证、工程与服务 |
+| 产品体系 | [产品体系](https://www.cdlishengmetal.com/products/) | [Products](https://www.cdlishengmetal.com/en/products/) | 五类产品可逐页查看。可按分类打开目录、对比产品、看照片和填写询价清单。 |
+
+点击年份或产品分类、左右箭头，或用触屏、鼠标拖动、触控板横滑。用键盘时，左右方向键切换，标签上的 Home、End 跳到首尾。系统启用减少动态效果时即时切换。
+
+- [首页纵向产品区](https://www.cdlishengmetal.com/#applications)保留搜索、场景和多选功能。[公司简介与登记信息](https://www.cdlishengmetal.com/#about)仍可通过旧链接访问。
+- [门窗系统](https://www.cdlishengmetal.com/products/?slide=doors)和[许可及认证](https://www.cdlishengmetal.com/about/?slide=2025)可直接分享。切换语言保留当前页，浏览器后退可返回离开时的位置。在同一页面实例内切换两个栏目和首页会保留询价清单，跨文档刷新仍遵循原有暂存规则。
+- 右侧微信与 WhatsApp 图标、联系区与电子名片共用一个双语弹窗。打开后可保存原码、打开对应聊天链接或复制付经理的微信号或电话。
+
 ## 现场示意图
 
 在[现场示意图](https://www.cdlishengmetal.com/#closeup)按场景找照片，点击编号查看构件与关联产品。共 **4 类场景、10 张示意图、41 个标注**。“查看全图”可打开大图。
@@ -57,7 +70,7 @@
 
 公开公司站可直接打开[中文询价单](https://www.cdlishengmetal.com/#inquiry)或[英文询价单](https://www.cdlishengmetal.com/en/#inquiry)。客户在清单中添加产品，进入确认页填写联系方式并同意用途后才能提交。提交成功会返回可复制的询价编号。验证服务不可用时，可返回清单复制后交给联系人。
 
-`overview.py` 为 `public` 与 `production` 构建装配提交页和联网限制。脚本只允许在受支持的 `https://www.cdlishengmetal.com` 首页路径启用。更改公开域名时需同时调整来源白名单、页面连接策略、Turnstile 域名和链接测试。客户资料、微信应用密钥、后台入口邀请和员工登录码不写入静态文件。服务配置见[后台说明](../orders/README.md)。
+`overview.py` 为 `public` 与 `production` 构建装配提交页和联网限制。脚本只在 `https://www.cdlishengmetal.com` 的首页、旧公司入口及中英文横向浏览页启用。更改公开域名时需同时调整来源白名单、页面连接策略、Turnstile 域名和链接测试。客户资料、微信应用密钥、后台入口邀请和员工登录码不写入静态文件。服务配置见[后台说明](../orders/README.md)。
 
 ## 本地构建
 
@@ -92,6 +105,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 | 要改什么 | 维护入口 |
 | --- | --- |
 | 公司首页与产品 | [company/](company/) 的 `app.js` 初始化并切换语言，`interface.js` 负责导航、弹窗和复制，`catalogue.js` 处理搜索与对比，`details.js` 渲染产品详情和现场示意图。 |
+| 横向浏览 | [company/pages.js](company/pages.js) 管理网址、返回位置和同页切换，[company/chapters.js](company/chapters.js) 管理年份、分类、手势与操作。[tools/chapters.py](tools/chapters.py) 提供独立入口、页面标题和禁用脚本时的链接。 |
 | 清单、暂存与联网 | [inquiry.js](company/inquiry.js) 处理清单与导出，[drafts.js](company/drafts.js) 校验与暂存，[submit.js](company/submit.js) 仅用于联网收单。 |
 | 公开研究页 | [overview.html](overview.html) 和 [public.js](public.js) 提供中英文研究概览及企业分布地图。 |
 | 首页共用交互 | [sections/](sections/) 提供片段。[explore.js](explore.js)、[explore-data.js](explore-data.js) 与 [explore.css](explore.css) 管理省份、幕墙、章节图、通话时间、术语及小题。数量来自构建汇总。 |
@@ -129,7 +143,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 
 项目公示分开标明成交与推荐。实景照片用于说明产品类型，不能据图将具体站点、后续供货或施工验收归到某一公告。公司对外电话为 +86 182 0047 5850，微信号为 18200475850，邮箱为 info@cdlishengmetal.com。更新后请同步复核微信和 WhatsApp 二维码、名片、拨号与邮件链接、电子联系人、打印抬头、产品指南和双语页面的结构化数据。
 
-门店照片保留正面示意说明。实景与公告的对应关系请分别核对。业务系统中的编号白名单由 [orders/src/products.mjs](../orders/src/products.mjs) 维护。
+门店图注用“立圣金属门店”，图像来源与处理说明见 [ASSETS.md](ASSETS.md)。实景与公告的对应关系请分别核对。业务系统中的编号白名单由 [orders/src/products.mjs](../orders/src/products.mjs) 维护。
 
 </details>
 
@@ -169,7 +183,7 @@ node site/tests/browser.cjs - .
 - **询价与后台**　使用 `node site/tests/quote-routes.cjs ../pages-preview chrome` 检查两种询价方式。该测试使用本地公开构建并阻止订单请求。部署到 GitHub Pages 后可将目录参数改成 `--live`，只读取公司站的静态文件。临时测试链接、私人审阅包和收单服务目录均不在发布清单内。
 - **发布清单**　发布校验检查正式目录、产品分组、域名、双语和规范链接、站点地图、结构化数据、内部跳转与收单来源。浏览器套件拦截所有请求，使用本地文件和模拟验证组件。要复测更多内核，可运行 `site/tests/node_modules/.bin/playwright install webkit firefox`，再把 `production.cjs` 最后的浏览器参数分别改为 `webkit`、`firefox`。Chrome 额外运行 axe。发布前还应使用读屏软件抽查动态状态、焦点返回和图片替代说明。
 
-`production.cjs` 同时运行 `company-profile.cjs` 和 `buyer-journey.cjs`。前者检查五项证照的证载日期、核实链接、信用代码复制、键盘焦点与七座城市的项目切换，后者检查搜索词序、对比链接、不同单位、从详情加行、暂存与清除、存储不可用及 99 至 101 行边界。收单成功后清除暂存另由 `orders/tests/browser.cjs` 在生产构建副本和本机模拟库上检查。
+`production.cjs` 同时运行 `chapters.cjs`、`company-profile.cjs` 和 `buyer-journey.cjs`。横滑页测试覆盖移动端触摸、鼠标拖动、键盘、前进后退、全目录映射、扫码入口、禁用脚本的备用链接及清单保留。`company-profile.cjs` 检查五项证照的证载日期、核实链接、信用代码复制、键盘焦点与七座城市的项目切换，`buyer-journey.cjs` 检查搜索词序、对比链接、不同单位、从详情加行、暂存与清除、存储不可用及 99 至 101 行边界。收单成功后清除暂存另由 `orders/tests/browser.cjs` 在生产构建副本和本机模拟库上检查。
 
 <details>
 <summary><strong>研究页专项测试与统计模型</strong></summary>
@@ -189,7 +203,7 @@ node site/tests/mobile.cjs ../company-release --research
 
 ## 加载策略和回归测试
 
-- [全站屏宽测试](tests/phone-widths.cjs)覆盖 16 个官网规范网址、404 页和 4 个离线入口。每个页面连续切换 19 种视口，检查页宽、导航、图表触控区和关键标题。可将参数 `chrome` 换成 `webkit` 或 `firefox`。
+- [全站屏宽测试](tests/phone-widths.cjs)覆盖 20 个官网规范网址、404 页和 4 个离线入口。每个页面连续切换 19 种视口，检查页宽、导航、图表触控区和关键标题。可将参数 `chrome` 换成 `webkit` 或 `firefox`。
 - [官网交互](tests/company-flow.cjs)核对首图与全图回退、目录按需下载、选型、跨语言重试与清单恢复。[离线阅读与统计](tests/reader-flow.cjs)核对超时重试、市场简报、章节跳转及现金流水。
 - [生产构建压缩](tools/compact.py)只用于正式发布，调整 CSS、脚本和地图路径的编码。指南和 404 的样式摘要由构建器写入页面，勿手改输出文件。
 
@@ -205,7 +219,7 @@ node site/tests/mobile.cjs ../company-release --research
 
 ```sh
 node site/tests/resilience.cjs ../company-release ../member-portal chrome
-for profile in home en research en-research doors en-doors railings en-railings materials en-materials custom en-custom transit en-transit brief en-brief 404; do
+for profile in home en products en-products about en-about research en-research doors en-doors railings en-railings materials en-materials custom en-custom transit en-transit brief en-brief 404; do
   node site/tests/mobile.cjs ../company-release "--$profile" || exit 1
 done
 for profile in member handbook reader member-brief; do
@@ -259,7 +273,7 @@ GitHub Pages 的源是 `company-home` 分支根目录。只同步 `production` �
 
 - [中文首页](https://www.cdlishengmetal.com/)与[英文首页](https://www.cdlishengmetal.com/en/)直接提供正文。`/company/` 和旧名片的 `?lang=en` 链接继续可用。
 - [公开研究概览](https://www.cdlishengmetal.com/research.html)采用独立的双语研究模板，站点地图同时收录两个研究页和两份简报。离线资料包与网站发布清单分开维护。
-- [站点地图](https://www.cdlishengmetal.com/sitemap.xml)列出两个首页、五组双语产品指南、两种语言的研究页与市场简报，共 16 个规范网址。[抓取规则](https://www.cdlishengmetal.com/robots.txt)指向该地图。百度验证材料在 `site/domain/`，原样发布。
+- [站点地图](https://www.cdlishengmetal.com/sitemap.xml)列出两个首页、两组双语横向浏览页、五组双语产品指南、两种语言的研究页与市场简报，共 20 个规范网址。[抓取规则](https://www.cdlishengmetal.com/robots.txt)指向该地图。百度验证材料在 `site/domain/`，原样发布。
 - 发布后核对 Pages 构建提交、首页正文、旧链接和询价入口，再到[百度普通收录](https://ziyuan.baidu.com/linksubmit/index)按配额提交可直接访问的规范网址。提交与实际收录是两个状态。不要把平台的 API 凭据写入项目或网站。
 
 [返回研究首页](../README.md)　·　[业务后台部署与维护](../orders/README.md)　·　[历史审阅版](../previews/lisheng/README.md)

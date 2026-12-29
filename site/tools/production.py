@@ -6,7 +6,7 @@ import json
 import re
 
 from .catalog import SITE, read
-from . import compact
+from . import compact, chapters
 from .company import ROOT, PHOTOS, BANNER, SHEETS, SCRIPTS
 from .guides import GUIDES, products, link_guides, guide_path, guide_body, lead_image
 from .overview import PUBLIC_PATHS, public_site, validate_public
@@ -24,7 +24,7 @@ DESCRIPTIONS = (
     '成都立圣金属结构有限公司成立于 2007 年，提供不锈钢构件、玻璃护栏、门窗系统与轨道交通设施的供货及安装。查看工程实拍、产品规格和询价方式。',
     'Chengdu Lisheng supplies and installs stainless steel components, glass railings, doors, windows and transit fittings. Browse site photos, product guides and request a quote.')
 HOMES = ('/', '/en/')
-PATHS = (*HOMES, *(guide_path(slug, en) for slug in GUIDES for en in (False, True)))
+PATHS = (*HOMES, *chapters.ROUTES, *(guide_path(slug, en) for slug in GUIDES for en in (False, True)))
 RESEARCH_PATHS = ('/research.html','/en/research.html','/market-brief.html','/en/market-brief.html')
 IMAGES = {lead_image(item[1]) for item in GUIDES.values()} | {
     'company/assets/previews/storefront.webp',
@@ -112,14 +112,14 @@ def join_assets(out):
     js = ['station', *SCRIPTS[:-1], 'submit', SCRIPTS[-1]]
     css = [*SHEETS, 'submit']
     for names, ext, separator in [(css, 'css', '\n'), (js, 'js', '\n;\n')]:
-        body = separator.join(out[f'company/{key}.{ext}'] for key in names)
+        body = separator.join(out[f'company/{key}.{ext}'] for key in names if key != 'chapters')
         out['company/website.'+ext] = compact.script(body) if ext == 'js' else compact.stylesheet(body)
     out['company/guide.css'] = compact.stylesheet(read(ROOT/'guide.css'))
     out['assets/portal.css'] = compact.stylesheet(out['assets/portal.css'])
     out['assets/portal.js'] = compact.script(out['assets/portal.js'])
 
 
-def home(template, out, en):
+def home(template, out, en, page=None):
     html = link_guides(template)
     # These two asset URLs must also work on /en/ and the historical /company/ URL.
     html = html.replace('src="assets/', 'src="/company/assets/').replace('"mark.svg"', '"/company/mark.svg"')
@@ -128,6 +128,8 @@ def home(template, out, en):
     narrow = 'media="(max-width: 850px)"'
     preload = (f'<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{small}.avif" {narrow}>\n'
                f'  <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{wide}.avif" media="(min-width: 851px)">')
+    if page:
+        preload = ''
     html = html.replace('<meta name="theme-color"',preload+'\n  <meta name="theme-color"')
     html = html.replace('srcset="assets/', 'srcset="/company/assets/')
     if html.count(f'src="{wide}.webp"') != 1 or any(f'srcset="{path}.avif"' not in html for path in (wide,small)):
@@ -135,7 +137,12 @@ def home(template, out, en):
     # A native lazy image may be requested while the interactive sections above
     # it are still empty. Reserve its box, and load the sign only as it nears view.
     def storefront(match):
-        image = match[0].replace(' width=', ' srcset="/company/assets/previews/storefront.webp" width=', 1)
+        # Keep old public filenames, but invalidate the two sizes as a pair.
+        def photo(folder):
+            name = 'company/assets/'+folder+'/storefront.webp'
+            return '/'+name+'?v='+sha256(out[name]).hexdigest()[:12]
+        image = match[0].replace('/company/assets/works/storefront.webp',photo('works'))
+        image = image.replace(' width=', f' srcset="{photo("previews")}" width=', 1)
         return ('<div class="store-view"><template id="store-template">' + image
                 + '</template><noscript>' + image + '</noscript></div>')
     html, stores = re.subn(r'<img src="/company/assets/works/storefront\.webp"[^>]+>', storefront, html)
@@ -143,7 +150,11 @@ def home(template, out, en):
         raise ValueError('Expected one storefront photograph')
     html = html.replace('<body id="top">','<body id="top" data-home data-assets="/company/">')
     html = re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n', '', html)
-    html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,HOMES,TITLES[en],DESCRIPTIONS[en],BANNER), html)
+    paths, titles, descriptions, photo = HOMES, TITLES, DESCRIPTIONS, BANNER
+    if page:
+        _, titles, descriptions, photo = chapters.CHAPTERS[page]
+        paths = chapters.CHAPTER_PATHS[page]
+    html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,paths,titles[en],descriptions[en],photo), html)
     html, nstyles = re.subn(r'  <link rel="stylesheet" href="[^"]+">\n','',html)
     html, nscripts = re.subn(r'<script src="[^"]+" defer></script>\n','',html)
     if nstyles != len(SHEETS)+1 or nscripts != len(SCRIPTS)+2:
@@ -154,10 +165,20 @@ def home(template, out, en):
     script = version('company/website.js',out['company/website.js'])
     if en:
         html = english_html(html)
+    html = chapters.navigation(html,en)
+    chapter_script = version('company/chapters.js',out['company/chapters.js'])
+    chapter_style = version('company/chapters.css',out['company/chapters.css'])
+    if page:
+        html = chapters.entry(html,page,en)
+        sheet += compact.stylesheet(out['company/chapters.css'])
+        html = html.replace('</head>',f'<script src="{chapter_script}" defer></script>\n</head>')
+    else:
+        html = html.replace('data-assets="/company/"', 'data-assets="/company/" '
+                            f'data-chapter-script="{chapter_script}" data-chapter-style="{chapter_style}"')
     html = html.replace('</head>', f'  <style>{sheet}</style>\n</head>')
     # Discover the photo before the larger deferred bundle competes for bandwidth.
     html = html.replace('</body>', f'<script src="{script}" defer></script>\n</body>')
-    other = '<a href="/" lang="zh-Hans">中文</a>' if en else '<a href="/en/" lang="en">English</a>'
+    other = f'<a href="{paths[0]}" lang="zh-Hans">中文</a>' if en else f'<a href="{paths[1]}" lang="en">English</a>'
     return html.replace('<!-- LOCALE_LINK -->', '<noscript>'+other+'</noscript>')
 
 
@@ -278,6 +299,8 @@ def production_site(shared):
     data = products()
     for en in (False, True):
         out[HOMES[en][1:]+'index.html'] = home(template, out, en)
+        for page, paths in chapters.CHAPTER_PATHS.items():
+            out[paths[en][1:]+'index.html'] = home(template, out, en, page)
         for slug in GUIDES:
             out[guide_path(slug, en)[1:]+'index.html'] = guide(out, slug, en, data)
     out['company/index.html'] = out['index.html']

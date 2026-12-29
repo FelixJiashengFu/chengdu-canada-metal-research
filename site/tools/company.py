@@ -31,8 +31,8 @@ MAP_DIGEST = '6e1619e6dae6d297b05db8233c0bca6d8b5aa37125b82415ffc54a148d373ac0'
 # The first photograph in the home page banner. Regenerate previews/banner* when it changes.
 BANNER = '41'
 DETAIL_VIEWS = {name:f'assets/views/{name}.webp' for name in ('fins','lattice','11','39')}
-SHEETS = ('style','home','station','works','details','catalogue')
-SCRIPTS = ('products','interface','drafts','inquiry','portfolio','notes','catalogue','details','app')
+SHEETS = ('style','home','station','works','details','catalogue','chapters')
+SCRIPTS = ('products','interface','drafts','inquiry','portfolio','notes','catalogue','details','chapters','pages','app')
 PREVIEWS = tuple(f'assets/previews/{name}{suffix}.webp'
                  for name in PHOTOS for suffix in ('', '-small')) + tuple(
     f'assets/previews/banner{size}.{ext}' for size in ('', '-small') for ext in ('avif', 'webp')) + (

@@ -46,6 +46,14 @@ function createProductSearch(materials, families) {
   };
 }
 
+const productFamilies = {
+  railings: 'rail',
+  doors: 'door',
+  transit: 'desk barrier amenity floor canopy',
+  materials: 'steel aluminium glass openings',
+  custom: 'custom decor'
+};
+
 function installCatalogue({
   byId: $,
   make,
@@ -103,6 +111,7 @@ function installCatalogue({
   const itemName = id => product(id).name();
   const displayLink = hash => {
     const link = new URL(document.querySelector('link[rel=canonical]')?.href || location.href);
+    if (document.body.hasAttribute('data-home')) link.pathname = t('/', '/en/');
     link.search = '';
     link.hash = hash;
     return link.href;
@@ -436,20 +445,16 @@ function installCatalogue({
   };
   $('compare-open').onclick = () => openComparison();
   // Editions without guide pages open the matching part of the catalogue instead.
-  const systems = {
-    railings: 'rail',
-    doors: 'door',
-    transit: 'desk barrier amenity floor canopy',
-    materials: 'steel aluminium glass openings',
-    custom: 'custom decor'
-  };
+  function openFamily(key) {
+    Object.assign(filters, { word: '', group: productFamilies[key], online: false });
+    openCatalogue();
+  }
   for (const card of all('[data-system]:not([data-guide])'))
     card.onclick = e => {
       e.preventDefault();
-      Object.assign(filters, { word: '', group: systems[card.dataset.system], online: false });
-      openCatalogue();
+      openFamily(card.dataset.system);
     };
   $('choose-another').onclick = () => openCatalogue('');
   for (const link of all('[data-catalogue]:not([type="submit"])')) link.onclick = () => openCatalogue('');
-  return { openCatalogue, openComparison, productInfo, refresh, displayLink, canCompare };
+  return { openCatalogue, openFamily, openComparison, productInfo, refresh, displayLink, canCompare };
 }

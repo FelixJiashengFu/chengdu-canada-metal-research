@@ -15,7 +15,7 @@ const count={paths:0,views:0};
 (async()=>{
  const sourcesText=await readFile(path.join(primary,'sitemap.xml'),'utf8');
  const urls=[...sourcesText.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
- assert.equal(urls.length,16);
+ assert.equal(urls.length,20);
  urls.push(site+'/404.html',...[ '/', '/guide/', '/research/', '/market-brief.html' ].map(p=>local+p));
  const browser=engine==='chrome'?await engines.chromium.launch({channel:'chrome'}):await engines[engine].launch();
  try{
