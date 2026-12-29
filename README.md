@@ -87,6 +87,7 @@
 - **选型**　在[产品目录](https://www.cdlishengmetal.com/#catalogue)输入“商场 自动门”，或选 2 至 3 款[对比门型](https://www.cdlishengmetal.com/#compare-D1,D2,D3)，核对量尺要求、计量单位与询价渠道。
 - **询价**　选好规格后加入[工程询价清单](https://www.cdlishengmetal.com/#inquiry)。在线提交后保留回执编号。微信询价需自行核对并发送。离线版可编辑、下载和打印。
 - **跟进**　授权人员登录[业务系统](https://lisheng-rfq.molastria.workers.dev/admin/)处理询价、报价和收款。[查看演示和操作说明](orders/README.md)。
+- **手机办公**　[扫码安装立圣业务系统](orders/APP.md)或[打开考勤打卡](https://lisheng-rfq.molastria.workers.dev/admin/#/attendance)。负责人可在门店或工地设置打卡范围，给员工开通仅限考勤的账号。
 
 ## 04　做项目
 

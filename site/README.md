@@ -114,7 +114,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 - 首页各版块的样式集中在 [company/home.css](company/home.css)，颜色变量在 [company/style.css](company/style.css) 开头。弹窗、清单和目录的样式在其余文件。横幅四张图的标题与说明在 [company/station.js](company/station.js) 的 `heroSlides`，第一张须与模板中的主标题一致。宽屏下横幅每 6.5 秒切换，访客操作后停止，系统设为减少动态效果时不自动切换。
 - 项目、场景和城市分布在 [company/portfolio.js](company/portfolio.js)，背景资料、证书、标准和流程在 [company/notes.js](company/notes.js)，相册及产品关系在 [company/station.js](company/station.js)。修改图片请参阅[图片与标识说明](ASSETS.md)。
 - 公司模板的 `data-en` 只用于纯文字节点。对应占位符、可访问名称、替代文字紧挨着 `data-ph`、`data-label`、`data-alt`。英文页由构建器直接生成，在浏览器中切换语言会保留已填写的清单。
-- 正式首页把合并后的 CSS 写入页面，延迟执行带版本标识的脚本。静态选型页单独加载 `guide.css`。新增文件须同时登记在 [tools/company.py](tools/company.py) 的资源清单与模板，检查单文件离线版。直接编辑发布目录里的 `website.js` 或 `website.css` 会在下次构建时丢失。
+- 正式首页把合并后的 CSS 写入页面，延迟执行带版本标识的脚本。选型页和 404 页内嵌压缩后的指南样式并校验内容摘要。保留 `guide.css` 兼容旧链接。新增文件须同时登记在 [tools/company.py](tools/company.py) 的资源清单与模板，检查单文件离线版。直接编辑发布目录里的 `website.js` 或 `website.css` 会在下次构建时丢失。
 
 </details>
 
@@ -155,6 +155,9 @@ npm ci --prefix site/tests
 npm --prefix site/tests run format:check
 node site/tests/production.cjs ../company-release chrome
 node site/tests/field-details.cjs ../company-release ../company-portable chrome
+node site/tests/company-flow.cjs ../company-release chrome
+node site/tests/reader-flow.cjs ../company-release ../member-portal chrome
+node site/tests/phone-widths.cjs ../company-release ../member-portal chrome
 node site/tests/mobile.cjs ../company-release
 node site/tests/quote-routes.cjs ../company-release chrome
 node site/tests/browser.cjs ../pages-preview ../member-portal
@@ -186,6 +189,10 @@ node site/tests/mobile.cjs ../company-release --research
 
 ## 加载策略和回归测试
 
+- [全站屏宽测试](tests/phone-widths.cjs)覆盖 16 个官网规范网址、404 页和 4 个离线入口。每个页面连续切换 19 种视口，检查页宽、导航、图表触控区和关键标题。可将参数 `chrome` 换成 `webkit` 或 `firefox`。
+- [官网交互](tests/company-flow.cjs)核对首图与全图回退、目录按需下载、选型、跨语言重试与清单恢复。[离线阅读与统计](tests/reader-flow.cjs)核对超时重试、市场简报、章节跳转及现金流水。
+- [生产构建压缩](tools/compact.py)只用于正式发布，调整 CSS、脚本和地图路径的编码。指南和 404 的样式摘要由构建器写入页面，勿手改输出文件。
+
 - 官网研究页内置非住宅投资、HS 761010 和全部经营地点数据。其他月度序列从同域的 `assets/market-monthly.js` 按需载入。文件由 `tools/production.py` 从同一批统计表生成，版本与完整性校验值写入双语页面。载入期间隐藏旧数字并禁用导出，失败可重试。不可单独替换数据脚本。
 - 解压版与仓库版保留完整月度序列。打开搜索时才载入本地索引，加载失败仍有快捷入口。重建工程手册请先执行 `python3 -B canada-construction-entry/methods/build.py`，再构建 `checkout` 并同步根目录首页与 `site/generated/`。只重建网页时不需改动原始调查资料。
 - `tests/resilience.cjs` 验证数据请求延迟和失败、快速切换、跨日和夏令时、图片回退、长询价单、搜索索引重试、检查单阅读器与流水。使用独立浏览器上下文，本地模拟网站和文件故障。第三个参数可换成已安装的 `webkit` 或 `firefox`。
@@ -198,10 +205,10 @@ node site/tests/mobile.cjs ../company-release --research
 
 ```sh
 node site/tests/resilience.cjs ../company-release ../member-portal chrome
-for profile in home en research en-research guide brief 404; do
+for profile in home en research en-research doors en-doors railings en-railings materials en-materials custom en-custom transit en-transit brief en-brief 404; do
   node site/tests/mobile.cjs ../company-release "--$profile" || exit 1
 done
-for profile in member handbook; do
+for profile in member handbook reader member-brief; do
   node site/tests/mobile.cjs ../member-portal "--$profile" || exit 1
 done
 ```
