@@ -65,6 +65,6 @@
   tables.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.className='tab';b.textContent=item.title;b.onclick=()=>peek(i);tabs.append(b);});
   peek(0);
   $('business').onchange=showDistribution;
-  window.addEventListener('pageshow',showDistribution);
+  window.addEventListener('pageshow',event=>{if(event.persisted)showDistribution();});
   showDistribution();
 })();

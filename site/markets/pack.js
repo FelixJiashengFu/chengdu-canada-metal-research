@@ -2,7 +2,7 @@
 // Exact minimum set cover over the ten survey tags. The unit is a provincial
 // profile, not a legal entity. A partial match is never used to fill a gap.
 const marketPack = (() => {
-  const { data, t, name, build, member, word, link, $, options, action, focus, download } = marketKit;
+  const { data, t, build, member, word, link, $, action, focus, download } = marketKit;
   const { tags, buckets } = data.match;
   const bit = k => 1 << tags.indexOf(k);
   const fromMask = mask => tags.filter(k => mask & bit(k));
@@ -27,26 +27,15 @@ const marketPack = (() => {
           best.set(combined, [...choice, mask]);
       }
     }
-    const blocks = best
-      .get(possible)
-      .map(mask => ({
-        items: fromMask(mask),
-        count: [...groups].reduce((n, [x, hits]) => n + ((x & mask) === mask ? hits : 0), 0)
-      }));
+    const blocks = best.get(possible).map(mask => ({
+      items: fromMask(mask),
+      count: [...groups].reduce((n, [x, hits]) => n + ((x & mask) === mask ? hits : 0), 0)
+    }));
     return { missing: fromMask(goal & ~possible), blocks };
   }
   function draw(items, sector) {
     const area = $('pack-area'),
       output = $('pack-results');
-    options(
-      area,
-      ['E', ...data.provinces].map(p => [p, p === 'E' ? t('允许跨省', 'Across all six') : name(p)]),
-      area.value
-    );
-    area.onchange = () => {
-      $('match-message').replaceChildren();
-      draw(items, sector);
-    };
     const { blocks, missing } = plan(items, area.value, sector);
     const products = keys => keys.map(k => word(exploreText.products[k])).join(' + ');
     const headline = !items.length

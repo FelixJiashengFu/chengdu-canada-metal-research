@@ -8,8 +8,21 @@ const { extname, resolve, sep } = require('node:path');
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const directory = process.argv[2];
-const research = process.argv[3] === '--research';
-if (!directory) throw Error('Pass the production build directory');
+const profile = process.argv[3] || '--home';
+const profiles = {
+  '--home': ['/', 155000],
+  '--en': ['/en/', 155000],
+  '--research': ['/research.html', 145000],
+  '--en-research': ['/en/research.html', 145000],
+  '--guide': ['/products/doors/', 40000],
+  '--brief': ['/market-brief.html', 18000],
+  '--member': ['/', 208000],
+  '--handbook': ['/guide/', 210000],
+  '--404': ['/404.html', 35000]
+};
+if (!directory || !Object.hasOwn(profiles, profile))
+  throw Error('Pass the build directory and a valid profile');
+const [pathname, budget] = profiles[profile];
 const base = resolve(directory);
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -52,6 +65,11 @@ async function visit(browser, url) {
     reducedMotion: 'reduce'
   });
   try {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('response', r => {
+      if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
+    });
     const dev = await page.context().newCDPSession(page);
     await dev.send('Network.enable');
     await dev.send('Network.emulateNetworkConditions', {
@@ -63,7 +81,7 @@ async function visit(browser, url) {
     });
     await dev.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await page.addInitScript(() => {
-      const report = { cls: 0, lcp: 0 };
+      const report = { cls: 0, lcp: 0, blocking: 0 };
       window.mobileMetrics = report;
       new PerformanceObserver(list => {
         for (const entry of list.getEntries()) if (!entry.hadRecentInput) report.cls += entry.value;
@@ -71,10 +89,14 @@ async function visit(browser, url) {
       new PerformanceObserver(list => {
         for (const entry of list.getEntries()) report.lcp = entry.startTime;
       }).observe({ type: 'largest-contentful-paint', buffered: true });
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) report.blocking += Math.max(0, entry.duration - 50);
+      }).observe({ type: 'longtask', buffered: true });
     });
     await page.goto(url, { waitUntil: 'networkidle' });
     // Observe any final movement after load and initial image decoding.
     await page.waitForTimeout(550);
+    assert.deepEqual(errors, []);
     return await page.evaluate(() => {
       const resources = [
         ...performance.getEntriesByType('navigation'),
@@ -84,6 +106,8 @@ async function visit(browser, url) {
         fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime),
         lcp: Math.round(window.mobileMetrics.lcp),
         cls: +window.mobileMetrics.cls.toFixed(4),
+        dom: Math.round(resources[0].domContentLoadedEventEnd),
+        blocking: Math.round(window.mobileMetrics.blocking),
         bytes: resources.reduce((sum, item) => sum + item.transferSize, 0),
         resources: resources.map(item => new URL(item.name).pathname)
       };
@@ -97,17 +121,23 @@ async function visit(browser, url) {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
-    const url = 'http://127.0.0.1:' + server.address().port + (research?'/research.html':'/');
+    const url = 'http://127.0.0.1:' + server.address().port + pathname;
     const runs = [];
     for (let i = 0; i < 3; i++) runs.push(await visit(browser, url));
     const median = key => runs.map(row => row[key]).sort((a, b) => a - b)[1];
-    const summary = Object.fromEntries(['fcp', 'lcp', 'cls', 'bytes'].map(key => [key, median(key)]));
-    console.log(JSON.stringify({ browser: browser.version(), runs, median: summary }, null, 2));
+    const summary = Object.fromEntries(
+      ['fcp', 'lcp', 'cls', 'bytes', 'dom', 'blocking'].map(key => [key, median(key)])
+    );
+    console.log(JSON.stringify({ browser: browser.version(), profile, runs, median: summary }, null, 2));
     assert(
       runs.every(run => run.lcp > 0 && run.fcp > 0),
       'Missing paint measurement'
     );
-    assert(summary.bytes < 230000, 'Mobile transfer budget exceeded');
+    assert(summary.bytes < budget, profile + ' mobile transfer budget exceeded');
+    assert(
+      runs.every(run => !run.resources.some(file => /\/(?:market-monthly|search-index)\.js$/.test(file))),
+      'Unexpected secondary data on first view'
+    );
     assert(summary.cls < 0.1, 'Layout shift budget exceeded');
   } finally {
     server.close();

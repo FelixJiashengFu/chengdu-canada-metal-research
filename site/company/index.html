@@ -98,7 +98,12 @@
 </header>
 <main id="main" tabindex="-1">
   <section class="hero" id="hero" aria-labelledby="main-title">
-    <div id="hero-frame" aria-hidden="true"><img width="1500" height="1000" src="assets/station/detail-41.webp" alt="" fetchpriority="high"></div>
+    <div id="hero-frame" aria-hidden="true"><picture>
+      <source media="(max-width: 850px)" type="image/avif" srcset="assets/previews/banner-small.avif">
+      <source media="(max-width: 850px)" srcset="assets/previews/banner-small.webp">
+      <source type="image/avif" srcset="assets/previews/banner.avif">
+      <img width="1500" height="1000" src="assets/previews/banner.webp" alt="" fetchpriority="high">
+    </picture></div>
     <div class="wrap cover">
       <div id="hero-copy">
         <h1 id="main-title" data-en="Stainless steelwork and door systems">不锈钢工程与门窗系统</h1>
@@ -575,16 +580,16 @@
 <!-- ONLINE_CONFIRM -->
 <div id="printout"></div>
 <div id="message" role="status" aria-atomic="true" hidden></div>
-<script src="products.js"></script>
-<script src="interface.js"></script>
-<script src="drafts.js"></script>
-<script src="inquiry.js"></script>
-<script src="station.js"></script>
-<script src="portfolio.js"></script>
-<script src="notes.js"></script>
-<script src="catalogue.js"></script>
-<script src="details.js"></script>
+<script src="products.js" defer></script>
+<script src="interface.js" defer></script>
+<script src="drafts.js" defer></script>
+<script src="inquiry.js" defer></script>
+<script src="station.js" defer></script>
+<script src="portfolio.js" defer></script>
+<script src="notes.js" defer></script>
+<script src="catalogue.js" defer></script>
+<script src="details.js" defer></script>
 <!-- ONLINE_SCRIPT -->
-<script src="app.js"></script>
+<script src="app.js" defer></script>
 </body>
 </html>

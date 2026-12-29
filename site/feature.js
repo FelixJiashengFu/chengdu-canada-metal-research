@@ -5,6 +5,7 @@
   const nav=$('primary'), menu=$('menu');
   const navLinks=all('a',nav).map(link=>[link,$(link.hash.slice(1))]).filter(item=>item[1]);
   function menuOpen(open){
+    if(nav.classList.contains('open')===open)return;
     nav.classList.toggle('open',open);
     menu.setAttribute('aria-expanded',String(open));
     menu.querySelector('use').setAttribute('href',open?'#close':'#menu-icon');
@@ -18,23 +19,32 @@
   document.addEventListener('click',e=>{if(!menu.contains(e.target))menuOpen(false);});
   document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))menuOpen(false);});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape' && nav.classList.contains('open')){menuOpen(false);menu.focus();}
+    if(!nav.classList.contains('open'))return;
+    if(e.key==='Tab'&&e.shiftKey&&e.target===navLinks[0][0]){
+      e.preventDefault();menu.focus();
+    }
+    if(e.key==='Escape'){menuOpen(false);menu.focus();}
   });
+  let active;
   function currentSection(){
     const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
-    const visible=bottom?navLinks.at(-1):navLinks.filter(([,el])=>el.getBoundingClientRect().top<=115).at(-1);
+    const visible=bottom?navLinks.at(-1):navLinks.findLast(([,el])=>el.getBoundingClientRect().top<=115);
+    if(visible===active)return;
+    active=visible;
     for(const item of navLinks){
       if(item===visible)item[0].setAttribute('aria-current','location');
       else item[0].removeAttribute('aria-current');
     }
   }
   let scheduled=false;
-  window.addEventListener('scroll',()=>{
+  function schedule(){
     if(!scheduled)requestAnimationFrame(()=>{scheduled=false;currentSection();});
     scheduled=true;
-  },{passive:true});
-  window.addEventListener('resize',()=>{if(innerWidth>920)menuOpen(false);currentSection();});
-  currentSection();
+  }
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',()=>{if(innerWidth>920)menuOpen(false);schedule();});
+  window.addEventListener('site-language',schedule);
+  schedule();
 
   const slides=all('.page');
   let index=0,touch;

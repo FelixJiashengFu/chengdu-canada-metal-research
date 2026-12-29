@@ -1,4 +1,5 @@
 """Build the company-home branch. Only reviewed public inputs may reach this tree."""
+from base64 import b64encode
 from hashlib import sha256
 from html import escape, unescape
 import json
@@ -27,11 +28,9 @@ RESEARCH_PATHS = ('/research.html','/en/research.html','/market-brief.html','/en
 IMAGES = {lead_image(item[1]) for item in GUIDES.values()} | {
     'company/assets/previews/storefront.webp',
     # No longer shown, but earlier pages and shared links still point here.
-    'company/assets/previews/hero.webp', 'company/assets/previews/hero.avif',
-    *(f'company/assets/previews/banner{size}.{ext}' for size in ('', '-small') for ext in ('avif', 'webp'))}
-RESEARCH_IMAGES = ('assets/toronto-wide.avif','assets/toronto-small.avif')
-EXTRAS = {'CNAME', BAIDU_FILE, 'research.html', '404.html', 'robots.txt', 'sitemap.xml',
-          *RESEARCH_IMAGES,
+    'company/assets/previews/hero.webp', 'company/assets/previews/hero.avif'}
+MONTHLY = 'assets/market-monthly.js'
+EXTRAS = {'CNAME', BAIDU_FILE, 'research.html', '404.html', 'robots.txt', 'sitemap.xml', MONTHLY,
           'company/guide.css', 'company/website.css', 'company/website.js',
           *IMAGES}
 PRODUCTION_PATHS = ((PUBLIC_PATHS - {'market-brief-en.html'}) | EXTRAS
@@ -126,12 +125,9 @@ def home(template, out, en):
     preload = (f'<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{small}.avif" {narrow}>\n'
                f'  <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{wide}.avif" media="(min-width: 851px)">')
     html = html.replace('<meta name="theme-color"',preload+'\n  <meta name="theme-color"')
-    original = f'<img width="1500" height="1000" src="/company/{PHOTOS[BANNER]}" alt="" fetchpriority="high">'
-    if html.count(original) != 1:
+    html = html.replace('srcset="assets/', 'srcset="/company/assets/')
+    if html.count(f'src="{wide}.webp"') != 1 or any(f'srcset="{path}.avif"' not in html for path in (wide,small)):
         raise ValueError('Check the lead image and preload links')
-    html = html.replace(original, f'<picture><source {narrow} type="image/avif" srcset="{small}.avif">'
-                                  f'<source {narrow} srcset="{small}.webp"><source type="image/avif" srcset="{wide}.avif">'
-                                  f'<img width="1500" height="1000" src="{wide}.webp" alt="" fetchpriority="high"></picture>')
     # A native lazy image may be requested while the interactive sections above
     # it are still empty. Reserve its box, and load the sign only as it nears view.
     def storefront(match):
@@ -145,7 +141,7 @@ def home(template, out, en):
     html = re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n', '', html)
     html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,HOMES,TITLES[en],DESCRIPTIONS[en],BANNER), html)
     html, nstyles = re.subn(r'  <link rel="stylesheet" href="[^"]+">\n','',html)
-    html, nscripts = re.subn(r'<script src="[^"]+"></script>\n','',html)
+    html, nscripts = re.subn(r'<script src="[^"]+" defer></script>\n','',html)
     if nstyles != len(SHEETS)+1 or nscripts != len(SCRIPTS)+2:
         raise ValueError('Keep the asset inventory and company template in sync')
     sheet = out['company/website.css'].replace('url(assets/', 'url(/company/assets/')
@@ -154,7 +150,9 @@ def home(template, out, en):
     script = version('company/website.js',out['company/website.js'])
     if en:
         html = english_html(html)
-    html = html.replace('</head>', f'  <style>{sheet}</style>\n  <script src="{script}" defer></script>\n</head>')
+    html = html.replace('</head>', f'  <style>{sheet}</style>\n</head>')
+    # Discover the photo before the larger deferred bundle competes for bandwidth.
+    html = html.replace('</body>', f'<script src="{script}" defer></script>\n</body>')
     other = '<a href="/" lang="zh-Hans">中文</a>' if en else '<a href="/en/" lang="en">English</a>'
     return html.replace('<!-- LOCALE_LINK -->', '<noscript>'+other+'</noscript>')
 
@@ -176,6 +174,35 @@ def guide(out, slug, en, data):
   <link rel="stylesheet" href="{sheet}">
 </head>
 {guide_body(slug, en, data)}'''
+
+
+def split_series(template, out):
+    """Ship the two default series and all employment bands in the page.
+
+    Other series share one versioned local file across both languages. The
+    private, checkout and generic preview editions stay fully self-contained.
+    """
+    pattern = r'(<script type="application/json" id="market-data">)([^<]+)(</script>)'
+    def split(m):
+        data = json.loads(m[2])
+        extra = {}
+        for kind, default in [('invest', 'nonres'), ('trade', '761010')]:
+            source = data[kind]
+            extra[kind] = {k:v for k,v in source.items() if not k.startswith(default+'-')}
+            data[kind] = {k:v for k,v in source.items() if k not in extra[kind]}
+            if len(data[kind]) != 2:
+                raise ValueError('Invalid default series for '+kind)
+        script = 'window.marketMonthly='+json.dumps(extra, separators=(',', ':'))+';\n'
+        out[MONTHLY] = script
+        data['monthly'] = {
+            'url':version(MONTHLY,script),
+            'integrity':'sha256-'+b64encode(sha256(script.encode()).digest()).decode()
+        }
+        return m[1]+json.dumps(data,ensure_ascii=False,separators=(',', ':')).replace('<',r'\u003c')+m[3]
+    html,n = re.subn(pattern,split,template)
+    if n!=1:
+        raise ValueError('Expected one market data block')
+    return html
 
 
 def research_page(template,out,en):
@@ -206,11 +233,6 @@ def research_page(template,out,en):
     css=out['assets/portal.css'].replace('url(', 'url(/assets/')
     if '</style' in css.lower():
         raise ValueError('Unexpected markup in research stylesheet')
-    hints=[]
-    for image,media in zip(RESEARCH_IMAGES, ('(min-width:720.01px)','(max-width:720px)')):
-        hints.append(f'<link rel="preload" href="/{image}" as="image" type="image/avif" fetchpriority="high" media="{media}">')
-        css+=f'\n@media{media}{{.toronto:before{{background-image:image-set(url(/{image}) type("image/avif"),url(/assets/toronto.webp) type("image/webp"))}}}}'
-    html=html.replace('<link rel="preload" href="assets/toronto.webp" as="image">','\n  '.join(hints))
     if en:
         html=english_html(html.replace('<br class="wide">',''))
         html=html.replace('aria-roledescription="轮播"', 'aria-roledescription="carousel"')
@@ -220,6 +242,8 @@ def research_page(template,out,en):
         html=html.replace('>拆开看</button>', '>Pull apart</button>')
         html=re.sub(r'<noscript><p>[^<]+</p></noscript>',
                     '<noscript><p>Real non-residential investment in the six provinces fell 1.89% year over year in January to October 2026. Enable JavaScript for charts.</p></noscript>',html)
+    other = '<a href="/research.html" lang="zh-Hans">中文</a>' if en else '<a href="/en/research.html" lang="en">English</a>'
+    html=html.replace('<!-- RESEARCH_LOCALE -->','<noscript>'+other+'</noscript>')
     sheet='assets/portal.css'
     html=html.replace(f'<link rel="stylesheet" href="{sheet}">',f'<style>{css}</style>')
     # Switching language updates the base path in-place. Favicons and images
@@ -233,10 +257,10 @@ def production_site(shared):
     if HOST != 'www.cdlishengmetal.com' or ORIGIN not in read(ROOT/'submit.js'):
         raise ValueError('Confirm the production host and RFQ integration')
     out = public_site(shared)
-    for name in (*IMAGES,*RESEARCH_IMAGES):
+    for name in IMAGES - out.keys():
         out[name] = (SITE/name).read_bytes()
     join_assets(out)
-    overview = out.pop('index.html')
+    overview = split_series(out.pop('index.html'), out)
     del out['market-brief-en.html']
     for en in (False,True):
         out[RESEARCH_PATHS[en][1:]]=research_page(overview,out,en)
@@ -255,6 +279,6 @@ def production_site(shared):
     out['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                           + urls + '\n</urlset>\n')
-    out['404.html'] = read(DOMAIN/'404.html')
+    out['404.html'] = read(DOMAIN/'404.html').replace('/company/guide.css',version('company/guide.css',out['company/guide.css']))
     validate_public(out, production=True)
     return out

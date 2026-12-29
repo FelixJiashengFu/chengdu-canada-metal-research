@@ -35,6 +35,7 @@ def md(text,i):
 def render_body(doc,i):
     html=[]
     sub=0
+    table_number=0
     lines=doc.strip().splitlines()
     j=0
     while j<len(lines):
@@ -64,7 +65,8 @@ def render_body(doc,i):
                     tag='td' if idx else 'th scope="row"'
                     cells.append(f'<{tag}>{md(t,i)}</{tag[:2]}>')
                 tr.append('<tr>'+''.join(cells)+'</tr>')
-            html.append(f'<div class="tablewrap" role="region" aria-label="{escape(heads[0])}，可横向滚动" tabindex="0"><table class="{cls} cols{count}"><thead><tr>{ths}</tr></thead><tbody>{"".join(tr)}</tbody></table></div>')
+            table_number+=1
+            html.append(f'<div class="tablewrap" role="region" aria-label="表 {i}-{table_number} · {escape(heads[0])}，可横向滚动" tabindex="0"><table class="{cls} cols{count}"><thead><tr>{ths}</tr></thead><tbody>{"".join(tr)}</tbody></table></div>')
         elif re.match(r'^(\d+\. |- )',raw):
             typ='ul' if raw.startswith('- ') else 'ol'
             pat=r'^- ' if typ=='ul' else r'^\d+\. '

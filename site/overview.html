@@ -12,7 +12,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
   <title>中加金属研究 · 加拿大东部六省金属与幕墙市场研究</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/toronto.webp" as="image">
+  <link rel="preload" href="assets/toronto-small.avif" as="image" type="image/avif" fetchpriority="high" media="(max-width:720px)">
+  <link rel="preload" href="assets/toronto-wide.avif" as="image" type="image/avif" fetchpriority="high" media="(min-width:720.01px)">
   <link rel="stylesheet" href="assets/portal.css">
 </head>
 <body class="public" id="home">
@@ -31,6 +32,7 @@
       <a href="#members" data-en="Resources">研究资料</a>
     </nav>
     <div class="tools">
+      <!-- RESEARCH_LOCALE -->
       <button class="find-launch" type="button" id="open-finder" aria-haspopup="dialog" aria-label="搜索研究内容" data-label="Search research">@ICON_SEARCH@</button>
       <button class="language" type="button" id="lang" aria-label="EN · Switch to English" data-label="中 · 切换至中文">@ICON_GLOBE@<span data-en="中">EN</span></button>
       <a class="corporate" href="company/" data-company><span data-en="Lisheng">立圣金属</span> @ICON_NE@</a>
@@ -118,6 +120,7 @@
           <button id="reset-map" type="button" hidden data-en="Reset">重置筛选</button>
         </div>
         <div class="bars" id="bars">@BARS@</div>
+        <noscript><p><a href="market-brief.html#regions" data-en="View provincial counts and market figures in the brief">查看简报中的分省数据与市场对照</a></p></noscript>
         <p class="chart-info" data-en="A business operating in multiple provinces can appear in each. Counts describe the sample, not market share.">同一经营组合跨省时分别计数。档案数量反映样本分布，不代表市场份额。</p>
       </div>
     </div>
@@ -196,7 +199,7 @@
 </dialog>
 <script type="application/json" id="regional-data">@REGIONS@</script>
 <script type="application/json" id="insight-data">@INSIGHTS@</script>
+<script src="assets/portal.js" defer></script>
 <script type="application/json" id="market-data">@MARKET_DATA@</script>
-<script src="assets/portal.js"></script>
 </body>
 </html>

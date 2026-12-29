@@ -77,6 +77,15 @@ def lead_image(photo):
     return f'company/assets/previews/{photo}-guide.webp'
 
 
+def guide_picture(photo, alt):
+    # 49 is a landscape crop of a portrait photo. Keep the approved crop on phones.
+    height = {'grid':841, '49':788}.get(photo, 747)
+    source = '' if photo == '49' else (
+        f'<source media="(max-width: 480px)" srcset="/company/assets/previews/{photo}.webp">')
+    return (f'<picture>{source}<img src="/{lead_image(photo)}" width="1120" height="{height}" '
+            f'alt="{escape(alt)}" fetchpriority="high"></picture>')
+
+
 def guide_links(en, active=None):
     links = []
     for slug, (_, _, titles, *_) in GUIDES.items():
@@ -133,6 +142,7 @@ def guide_body(slug, en, data):
   <a class="brand" href="{home}">{LOGO}{t('立圣金属','Lisheng Metal')}</a>
   <a href="{other}" hreflang="{t('en','zh-Hans')}" lang="{t('en','zh-Hans')}">{t('English','中文')}</a>
   <a class="quote" href="{home}#inquiry">{t('询价清单','RFQ list')}</a>
+  <noscript><a class="quote" href="{home}#contact">{t('联系我们','Contact')}</a></noscript>
 </div></header>
 <main id="main" tabindex="-1">
   <div class="wrap">
@@ -142,7 +152,7 @@ def guide_body(slug, en, data):
       <div><h1>{title_text}</h1><p>{escape(intro[en])}</p>
         <a class="guide-compare" href="{home}#compare-{','.join(compare)}">{escape(compare_label[en])} <span aria-hidden="true">→</span></a>
       </div>
-      <img src="/{lead_image(photo)}" alt="{escape(alt[en])}" fetchpriority="high">
+      {guide_picture(photo, alt[en])}
     </div>
     <nav class="jump" aria-label="{t('本页产品','On this page')}">{''.join(jumps)}</nav>
     {''.join(rows)}

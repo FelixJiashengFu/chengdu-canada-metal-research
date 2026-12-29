@@ -1,4 +1,5 @@
 """Enhance the two single-file readers without changing archived originals or their hashes."""
+from itertools import count
 import re
 import json
 from .catalog import SITE, REPORT, read, encoded
@@ -17,7 +18,7 @@ def common(doc):
     head = '<meta name="robots" content="noindex,nofollow">\n<link rel="icon" href="'+mark+'">\n'
     doc = change(doc, '</head>', head+'</head>')
     doc = change(doc, '</style>', '\n'+read(SITE/'readers.css')+'\n</style>')
-    home = ('<a class="portal-home" href="../index.html" aria-label="返回中加金属研究首页">'
+    home = ('<a class="portal-home" href="../index.html">'
             f'<img width="39" height="39" alt="" src="{mark}">'
             '<span>中加金属研究<small>← 返回研究首页</small></span></a>')
     return doc, home
@@ -25,6 +26,20 @@ def common(doc):
 
 def study_reader(doc):
     doc,home = common(doc)
+    # Repeated table headings need distinct names in the region navigation list.
+    tables=count(1)
+    doc=re.sub(r'role="region" aria-label="([^"]+对照表)"',
+               lambda m:f'role="region" aria-label="表 {next(tables)} · {m[1]}"',doc)
+    # Retain the archive's exact match rules. Build its normalized full-text maps
+    # on the first text query, never for an empty or purely categorical filter.
+    for var in ('keywords', 'sourceKey'):
+        declaration=re.search(rf'^const {var}=(new Map\(.+\));$',doc,re.M)
+        if not declaration:
+            raise ValueError('Check the archived search index: '+var)
+        doc=change(doc,declaration[0],f'let {var};\nfunction load_{var}(){{return {var}??={declaration[1]};}}')
+        doc=change(doc,f'{var}.get(',f'load_{var}().get(')
+    doc=change(doc,"tokens=norm(el('query').value).split(' ')", "tokens=norm(el('query').value).split(' ').filter(Boolean)")
+    doc=change(doc,"tokens=norm(raw).split(' ')", "tokens=norm(raw).split(' ').filter(Boolean)")
     old = re.search(r'<a href="#top" class="brand".*?</a>',doc,re.S)[0]
     doc=change(doc,old,home)
     # Keep the dated public-source snapshot distinct from later first-party material.
@@ -42,7 +57,8 @@ def study_reader(doc):
     doc=change(doc,'<div class="pages" id="companyPages"></div>',
                '<div class="pages" id="companyPages"></div><p class="return-filter">'
                '<a href="#directory">返回筛选 ↑</a></p>')
-    doc=change(doc,'function renderSel(){','function renderSel(){\n updateTray();drawMix();dossierNav();')
+    doc=change(doc,'function renderSel(){','function renderSel(){\n updateTray();dossierNav();')
+    doc=change(doc,"el('export').disabled=shown.length===0;", "el('export').disabled=shown.length===0;drawMix();")
     doc=change(doc,'<div class="filterbottom">',read(SITE/'sections/multi.html')+'<div class="filterbottom">')
     doc=change(doc,'function clearFilters(){','function clearFilters(){\n clearBundle();')
     doc=change(doc,'shown=rows.filter(v=>','shown=rows.filter(v=>matchesBundle(v)&&')
@@ -66,5 +82,7 @@ def guide_reader(doc):
     doc,home=common(doc)
     original=re.search(r'<a class="logo".*?</a>',doc,re.S)[0]
     doc=change(doc,original,home)
-    doc=change(doc,'</script>', '\n'+read(SITE/'guide-extension.js')+'\n'+read(SITE/'explore-data.js').replace("'use strict';\n",'')+'\n'+read(SITE/'guide-extension-tools.js')+'\n</script>')
+    extension = '\n'.join([read(SITE/'guide-extension.js'),read(SITE/'explore-data.js').replace("'use strict';\n",''),
+                           read(SITE/'guide-extension-tools.js')])
+    doc=change(doc,'</script>\n</body>', '\n'+extension+'\n</script>\n</body>')
     return doc

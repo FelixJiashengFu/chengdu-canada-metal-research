@@ -284,6 +284,19 @@ async function fallbacks(browser) {
     await page.locator('[data-guide=doors]').click();
     assert.equal(new URL(page.url()).pathname, start + 'products/doors/');
     assert((await page.locator('article').count()) >= 3);
+    assert(!(await page.locator('header .wrap > .quote').isVisible()));
+    assert(!(await page.locator('.request-link').first().isVisible()));
+    await page.locator('noscript a.quote').click();
+    assert.equal(new URL(page.url()).hash, '#contact');
+    assert(await page.locator('#company-email').isVisible());
+    await page.goto(origin + start + 'research.html');
+    assert(!(await page.locator('#series-select').isVisible()));
+    assert(!(await page.locator('#open-finder').isVisible()));
+    assert(await page.locator('#market .brief-link').isVisible());
+    await page.locator('#match noscript a').click();
+    assert.equal(new URL(page.url()).pathname, start + 'market-brief.html');
+    assert.equal(new URL(page.url()).hash, '#coverage');
+    assert(await page.locator('#coverage').isVisible());
     await page.close();
   }
   const { page } = await fixture(browser, 390);

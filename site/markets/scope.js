@@ -1,11 +1,11 @@
 'use strict';
 // These are prompts to look up the CBSA product definition, not rules for assigning duty.
-const marketScope = view => {
+const marketScope = state => {
   const { $, t, build, link } = marketKit;
   const desk = $('scope-desk');
-  desk.hidden = !view.trade;
-  if (!view.trade) return;
-  const code = view.state.item;
+  desk.hidden = state.mode !== 'trade';
+  if (desk.hidden) return;
+  const code = state.item;
   const panel = $('scope-detail'),
     references = JSON.parse($('official-links').textContent);
   const source = (k, label) => {

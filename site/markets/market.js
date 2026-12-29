@@ -41,6 +41,46 @@
   const modeButtons = all('[data-mode]');
   const remembered = {};
   let view;
+  // Only the hosted edition has an extra set of monthly observations.
+  // A shared promise coalesces quick selection changes and can be retried.
+  let loading,
+    revision = 0;
+  function needsMonthly() {
+    return (
+      data.monthly &&
+      state.mode !== 'locations' &&
+      !Object.hasOwn(data[state.mode], state.item + '-' + state.basis)
+    );
+  }
+  function monthly() {
+    if (loading) return loading;
+    loading = new Promise((resolve, reject) => {
+      const script = build('script');
+      script.src = data.monthly.url;
+      script.integrity = data.monthly.integrity;
+      const timer = setTimeout(() => finish(false), 15000);
+      function finish(ok) {
+        clearTimeout(timer);
+        script.onload = script.onerror = null;
+        script.remove();
+        const extra = window.marketMonthly;
+        delete window.marketMonthly;
+        if (!ok || !extra?.invest || !extra?.trade) {
+          reject(new Error('Monthly data unavailable'));
+          return;
+        }
+        Object.assign(data.invest, extra.invest);
+        Object.assign(data.trade, extra.trade);
+        resolve();
+      }
+      script.onload = () => finish(true);
+      script.onerror = () => finish(false);
+      document.head.append(script);
+    }).finally(() => {
+      loading = null;
+    });
+    return loading;
+  }
   function filters() {
     const m = modes[state.mode];
     for (const b of modeButtons) b.setAttribute('aria-pressed', String(state.mode === b.dataset.mode));
@@ -85,14 +125,14 @@
     );
     filters();
   }
-  function selectArea(p, scroll = false) {
+  function selectArea(p, scroll = false, trigger = p) {
     state.area = p;
     area.value = p;
     draw();
     if (scroll || matchMedia('(max-width: 850px)').matches) focus('plot-title');
     else
       $('market-rows')
-        .querySelector('[data-area="' + p + '"]')
+        .querySelector('[data-area="' + trigger + '"]')
         ?.focus({ preventScroll: true });
   }
   function headline() {
@@ -140,7 +180,7 @@
         track,
         build('b', valueText(d.value, business)),
         build('span', percent(prop, !business) + (d.sparse && prop != null ? '*' : '')),
-        () => selectArea(state.area === d.p ? 'E' : d.p)
+        () => selectArea(state.area === d.p ? 'E' : d.p, false, d.p)
       );
       b.dataset.area = d.p;
       b.setAttribute('aria-pressed', String(d.p === state.area));
@@ -353,14 +393,49 @@
       )
     );
   }
+  const details = $('detail-values');
+  let tableView;
+  function refreshTable() {
+    if (details.open && view && tableView !== view) {
+      values();
+      tableView = view;
+    }
+  }
+  details.addEventListener('toggle', refreshTable);
   function draw() {
-    $('market-message').replaceChildren();
+    const request = ++revision;
+    const message = $('market-message');
+    message.replaceChildren();
+    const missing = Boolean(needsMonthly());
+    marketScope(state);
+    details.hidden = missing;
+    $('market-export').disabled = $('market-share').disabled = missing;
+    $('market-results').hidden = missing;
+    if (missing) {
+      view = null;
+      message.textContent = t('正在载入月度数据…', 'Loading monthly data…');
+      monthly().then(
+        () => {
+          if (request === revision) draw();
+        },
+        () => {
+          if (request !== revision) return;
+          message.replaceChildren(
+            t(
+              '月度数据载入失败。请检查网络或选择其他指标。',
+              'Monthly data unavailable. Check your connection or select another series. '
+            ),
+            action(t('重试', 'Try again'), draw, 'jump-link')
+          );
+        }
+      );
+      return;
+    }
     view = read(state);
     headline();
     marketPlot(view);
     analysis();
-    marketScope(view);
-    values();
+    refreshTable();
   }
   for (const b of modeButtons) b.onclick = () => choose({ mode: b.dataset.mode });
   for (const [select, key] of [

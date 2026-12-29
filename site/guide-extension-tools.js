@@ -3,7 +3,7 @@
   const total=new Map(),railLinks=all('#toc a');
   for(const task of tasks)total.set(task.dataset.step,(total.get(task.dataset.step)||0)+1);
   chapters.forEach((chapter,i)=>{
-    const nav=el('nav','chapter-foot'),number=k=>String(k+1).padStart(2,'0');nav.setAttribute('aria-label','前后章节');
+    const nav=el('nav','chapter-foot'),number=k=>String(k+1).padStart(2,'0');nav.setAttribute('aria-label','第 '+number(i)+' 章的前后章节');
     const link=(k,word)=>{const a=el('a',word==='下一章'?'next':'');a.href='#'+chapters[k].id;a.append(el('small','',word),el('span','',number(k)+'　'+chapters[k].querySelector('h2').textContent));return a;};
     if(i)nav.append(link(i-1,'上一章'));
     if(i<chapters.length-1)nav.append(link(i+1,'下一章'));
@@ -60,9 +60,15 @@
   }
   const marks=railLinks.map(a=>{const m=el('em','chapter-count');a.append(m);return m;});
   function perChapter(quiet){
+    const counts=new Map();
+    for(const {dataset:{step,flag}} of tasks){
+      if(flag==='done'||flag==='na')counts.set(step,(counts.get(step)||0)+1);
+    }
     railLinks.forEach((a,i)=>{
-      const step=String(i+1).padStart(2,'0'),closed=tasks.filter(t=>t.dataset.step===step&&['done','na'].includes(t.dataset.flag)).length,all_=total.get(step);
-      marks[i].textContent=closed?closed+'/'+all_:'';marks[i].classList.toggle('full',closed===all_);
+      const step=String(i+1).padStart(2,'0'),closed=counts.get(step)||0,all_=total.get(step);
+      const text=closed?closed+'/'+all_:'';
+      if(marks[i].textContent!==text)marks[i].textContent=text;
+      marks[i].classList.toggle('full',closed===all_);
       if(closed===all_&&!finished.has(step)){
         finished.add(step);
         if(!quiet){toast('第 '+step+' 章的 '+all_+' 项都处理完了。记得导出进度。');sparks($('done-count'));}
@@ -76,11 +82,13 @@
   // Slide along the cash curve to read any day.
   const plot=$('plot');
   plot.style.touchAction='pan-y';plot.tabIndex=0;plot.setAttribute('aria-describedby','plotlegend');
-  let day=null;
+  let day=null,flow;
   const svgEl=(tag,props)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);return n;};
   function readDay(d){
     if(!lastFlow.length)return;
-    const end=lastFlow.at(-1)[0];day=Math.max(0,Math.min(end,Math.round(d)));
+    const end=lastFlow.at(-1)[0],selected=Math.max(0,Math.min(end,Math.round(d)));
+    if(flow===lastFlow&&selected===day)return;
+    flow=lastFlow;day=selected;
     const past=lastFlow.filter(r=>r[0]<=day),row=past.at(-1),today=past.filter(r=>r[0]===day);
     const values=[0,...lastFlow.map(r=>r[4])],high=Math.max(...values),low=Math.min(...values),range=Math.max(1,high-low);
     const x=85+437*day/end,y=20+186*(high-row[4])/range;
@@ -93,8 +101,11 @@
   plot.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)fromPointer(e);});
   plot.addEventListener('pointerdown',fromPointer);
   plot.addEventListener('keydown',e=>{
-    const step={ArrowLeft:-7,ArrowRight:7}[e.key];if(!step)return;
-    e.preventDefault();readDay((day??0)+step);
+    if(!lastFlow.length)return;
+    const start=flow===lastFlow?day:0;
+    const target={ArrowLeft:start-7,ArrowRight:start+7,Home:0,End:lastFlow.at(-1)[0]}[e.key];
+    if(typeof target!=='number')return;
+    e.preventDefault();readDay(target);
   });
   plot.after(el('p','fine chart-hint','按住曲线左右滑，可以看任意一天的余额。键盘方向键每次移动 7 天。'));
 }

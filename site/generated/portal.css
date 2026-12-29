@@ -64,6 +64,8 @@ kbd{font:var(--t-mark)/1.4 var(--sans);min-width:20px;padding:1px 5px;color:var(
 .page{background:linear-gradient(#193756,var(--navy)) 0 var(--photo)/100% 240px no-repeat}
 .page:before{content:"";display:block;height:var(--photo);background:center/cover no-repeat}
 .toronto:before{background-image:url(../assets/toronto.webp);background-position:center 58%}
+@media(min-width:720.01px){.toronto:before{background-image:image-set(url(../assets/toronto-wide.avif) type("image/avif"),url(../assets/toronto.webp) type("image/webp"))}}
+@media(max-width:720px){.toronto:before{background-image:image-set(url(../assets/toronto-small.avif) type("image/avif"),url(../assets/toronto.webp) type("image/webp"))}}
 .profiles:before{background-image:url(../assets/profiles.webp)}
 .welding:before{background-image:url(../assets/welding.webp)}
 .cover{display:grid;grid-template-columns:var(--axis) 1fr;grid-template-rows:auto 1fr var(--strip);padding-top:48px}
@@ -162,7 +164,7 @@ select:hover{border-color:var(--ink)}
 .materials td a:after{position:absolute;inset:0;content:""}
 .materials .fine{margin-top:var(--s2)}
 .workshop{position:relative;background:var(--navy)}
-.workshop:before{content:"";display:block;height:430px;background:url(../assets/welding.webp) 88% 50%/cover}
+.workshop>img{display:block;width:100%;height:430px;object-fit:cover;object-position:88% 50%}
 .work-tools{color:#fff;display:grid;grid-template-columns:1fr 1fr}
 .work-tools a{padding:var(--s3);gap:14px}
 .work-tools a+a{border-left:1px solid #ffffff2e}
@@ -251,14 +253,14 @@ body:has(dialog[open]){overflow:hidden}
   .search-launch kbd,.search-launch span{display:none}
   .menu{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px}
   #primary{display:none;position:absolute;inset:100% 0 auto;height:auto;background:var(--paper);padding:8px var(--gutter) 24px;border-top:1px solid var(--line);box-shadow:0 24px 32px #102a461f}
-  #primary.open{display:block}
+  #primary.open{display:block;max-height:calc(100vh - var(--height));max-height:calc(100dvh - var(--height));overflow-y:auto;overscroll-behavior:contain}
   #primary a{padding:0;margin:0;justify-content:space-between;height:56px;font-size:var(--t-head);border-bottom:1px solid var(--line)}
   #primary a:after{position:static;width:9px;height:9px;background:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:4px}
   #primary a[aria-current]{color:var(--red);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px}
   #primary a[aria-current]:after{transform:rotate(45deg)}
   .sitehead{overflow:visible}
   .procurement,.manual{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
-  .workshop:before{height:auto;aspect-ratio:2}
+  .workshop>img{height:auto;aspect-ratio:2}
   .materials th,.materials td{padding-block:12px}
   .cover{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto var(--strip);padding-top:32px}
   .page h2{grid-row:1;padding:0 0 var(--s2)}
@@ -2098,6 +2100,47 @@ button.market-row[aria-pressed='true'] {
   .market-filters,
   .match-tools {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Leave the static brief, sources, downloads and contact routes usable. */
+@media (scripting: none) {
+  .sitehead .tools button,
+  .switchbar,
+  .public .metrics,
+  .research-actions button,
+  .research-modes,
+  .market-filters,
+  #market-results,
+  #detail-values,
+  #match .research-heading p,
+  .match-tools,
+  .match-content,
+  #pack,
+  #match-method,
+  .sector-label,
+  .province-view,
+  #calls,
+  #facade,
+  #journey,
+  #terms,
+  #quiz,
+  #primary a:is([href='#facade'], [href='#journey']),
+  #references button {
+    display: none !important;
+  }
+  .public .distribution figure,
+  .public .bars {
+    display: none;
+  }
+  .public .distribution {
+    display: block;
+  }
+  .sitehead noscript a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-weight: 600;
   }
 }
 @media (forced-colors: active) {

@@ -19,9 +19,10 @@ function createProductSearch(materials, families) {
   return function search(query, group, eligible) {
     const words = [...new Set(terms(query))];
     const full = words.join('');
+    const groups = group ? new Set(group.split(' ')) : null;
     const matches = [];
     for (const { item, key, names, fields } of entries) {
-      if ((group && !group.split(' ').includes(item.group)) || !eligible(item.id)) continue;
+      if ((groups && !groups.has(item.group)) || !eligible(item.id)) continue;
       let score = 0;
       if (full === key) score = 1000;
       else if (names.includes(full)) score = 500;
@@ -86,7 +87,7 @@ function installCatalogue({
     ['glass', '玻璃', 'Glass'],
     ['openings', '铝门窗', 'Windows']
   ];
-  const search = createProductSearch(materials, families);
+  let search;
   const selection = new Set();
   const filters = { group: '', word: '', online: false };
   const max = 3;
@@ -122,6 +123,7 @@ function installCatalogue({
     for (const control of all('[data-compare-id]', sheet)) {
       const id = control.dataset.compareId,
         checked = selection.has(id);
+      if (control.getAttribute('aria-pressed') === String(checked)) continue;
       control.setAttribute('aria-pressed', String(checked));
       control.querySelector('use').setAttribute('href', checked ? '#tick' : '#plus');
       control.closest('.catalogue-entry')?.classList.toggle('selected', checked);
@@ -226,6 +228,9 @@ function installCatalogue({
       only.append(online, make('span', t('仅在线询价', 'Online RFQ only')));
       only.hidden = !document.body.classList.contains('online');
       const results = make('div', undefined, 'catalogue');
+      // Reuse localized buttons and thumbnails for the life of this catalogue.
+      const entries = new Map();
+      let previous;
       const reset = button(t('清除搜索与筛选', 'Clear search and filters'), 'outline', () => {
         Object.assign(filters, { group: '', word: '', online: false });
         input.value = categories.value = '';
@@ -234,7 +239,11 @@ function installCatalogue({
         input.focus();
       });
       function fill() {
+        search ??= createProductSearch(materials, families);
         const items = search(filters.word, filters.group, id => !filters.online || availableOnline(id));
+        const order = items.map(item => item.id).join(',');
+        if (order === previous) return;
+        previous = order;
         count.textContent = items.length
           ? t(
               '找到 ' + items.length + ' 种产品',
@@ -242,13 +251,21 @@ function installCatalogue({
             )
           : t('没有匹配项，请调整搜索词或筛选。', 'No matching products. Try fewer words or clear filters.');
         reset.hidden = items.length > 0;
-        results.replaceChildren(...items.map(catalogueItem));
+        results.replaceChildren(
+          ...items.map(item => {
+            if (!entries.has(item.id)) entries.set(item.id, catalogueItem(item));
+            return entries.get(item.id);
+          })
+        );
         updateSelection();
       }
-      input.oninput = () => {
+      const onQuery = event => {
+        if (event.isComposing) return;
         filters.word = input.value;
         fill();
       };
+      input.oninput = onQuery;
+      input.addEventListener('compositionend', onQuery);
       categories.onchange = () => {
         filters.group = categories.value;
         fill();

@@ -10,7 +10,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>中加金属研究 · 六省企业名录与工程准入手册</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="assets/toronto.webp">
+  <link rel="preload" href="assets/toronto-small.avif" as="image" type="image/avif" fetchpriority="high" media="(max-width:720px)">
+  <link rel="preload" href="assets/toronto-wide.avif" as="image" type="image/avif" fetchpriority="high" media="(min-width:720.01px)">
+  <script src="assets/portal.js" defer></script>
   <link rel="stylesheet" href="assets/portal.css">
 </head>
 <body class="members" id="home">
@@ -173,6 +175,7 @@
     </div>
     <div class="manual">
       <div class="workshop">
+        <img src="assets/welding.webp" alt="" width="2172" height="724" loading="lazy" decoding="async">
         <div class="work-tools">
           <a href="guide/index.html#tasks">@ICON_CLIP@<div><strong>执行检查单</strong><span>按阶段核对 @CHECKS@ 项手续</span></div>@ICON_ARR@</a>
           <a href="guide/index.html#finance">@ICON_CALC@<div><strong>项目资金测算</strong><span>试算报价、垫资和回款</span></div>@ICON_ARR@</a>
@@ -243,7 +246,5 @@
 <script id="insight-data" type="application/json">@INSIGHTS@</script>
 <script id="market-data" type="application/json">@MARKET_DATA@</script>
 <script id="peek-data" type="application/json">@PEEK@</script>
-<script src="assets/portal.js"></script>
-<script src="assets/search-index.js" defer></script>
 </body>
 </html>

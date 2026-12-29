@@ -439,6 +439,22 @@ footer b {
     align-items: baseline;
   }
 }
+@media screen and (max-width: 27rem) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 4px;
+  }
+  nav a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  .cap h1 {
+    text-wrap: balance;
+  }
+}
 @page {
   size: A4;
   margin: 0;

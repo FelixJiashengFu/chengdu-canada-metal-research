@@ -18,6 +18,7 @@ COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(nam
 PUBLIC_PATHS = frozenset({
     '.nojekyll','index.html','market-brief.html','market-brief-en.html','assets/portal.js','assets/portal.css','assets/brand.svg',
     'assets/toronto.webp','assets/profiles.webp','assets/welding.webp',
+    'assets/toronto-small.avif','assets/toronto-wide.avif',
     'company/index.html',*('company/'+name for name in COMPANY_FILES),
 })
 
@@ -121,7 +122,7 @@ def public_site(out):
         out['assets/portal.'+ext] += assets(ext, public=True)
     for name in COMPANY_FILES:
         path=COMPANY/name
-        out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png','.jpg')) else read(path)
+        out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png','.jpg','.avif')) else read(path)
     out['company/index.html']=online_company()
     validate_public(out)
     return out
@@ -139,7 +140,7 @@ def online_company():
         '<!-- ONLINE_CONFIRM -->':read(COMPANY/'submit.html'),
         '<!-- ONLINE_QUICK -->':read(COMPANY/'quick.html'),
         'id="contact-card"':f'id="contact-card" data-version="{CARDS["contact"][:8]}{CARDS["contact-en"][:8]}"',
-        '<!-- ONLINE_SCRIPT -->':'<script src="submit.js"></script>',
+        '<!-- ONLINE_SCRIPT -->':'<script src="submit.js" defer></script>',
     }
     for token,value in replacements.items():
         if html.count(token)!=1:

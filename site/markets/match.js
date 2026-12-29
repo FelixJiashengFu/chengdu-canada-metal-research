@@ -282,14 +282,29 @@
       next.append(refs);
     }
   }
+  const pack = $('pack');
+  const packArea = $('pack-area');
+  function refreshPack() {
+    if (pack.open) marketPack.draw(picked(), sector.value);
+  }
+  pack.addEventListener('toggle', refreshPack);
+  packArea.onchange = () => {
+    $('match-message').replaceChildren();
+    refreshPack();
+  };
+  // Individual counts only depend on the sector and the evidence threshold.
+  // Changing the selected combination only changes the footer and outcome.
+  let matrixKey;
   function draw() {
     $('match-message').replaceChildren();
     const counts = stats(),
       peak = Math.max(1, ...areas.flatMap(p => Object.values(counts[p].items)));
+    const key = [document.documentElement.lang, sector.value, scope.value].join('/');
     tags.forEach((k, i) => {
       const row = matrix.tBodies[0].rows[i];
       row.classList.toggle('checked', selected.has(k));
       row.querySelector('input').checked = selected.has(k);
+      if (key === matrixKey) return;
       areas.forEach((p, j) => {
         const n = counts[p].items[k],
           cell = row.cells[j + 1];
@@ -298,11 +313,12 @@
         cell.title = name(p) + ' · ' + label(k) + ' · ' + n;
       });
     });
+    matrixKey = key;
     areas.forEach(
       (p, j) => (matrix.tFoot.rows[0].cells[j + 1].textContent = selected.size ? counts[p].hits : '—')
     );
     outcome(counts);
-    marketPack.draw(picked(), sector.value);
+    refreshPack();
   }
   function setItems(items) {
     selected = new Set(items);
@@ -318,6 +334,12 @@
     kit.focus({ preventScroll: true });
   }
   function setup() {
+    options(
+      packArea,
+      areaKeys.map(p => [p, p === 'E' ? t('允许跨省', 'Across all six') : name(p)]),
+      packArea.value || filters('pack', areaKeys, 'E')
+    );
+    matrixKey = undefined;
     const sectors = [
       ['', t('全部业务方向', 'All sectors')],
       ...Object.entries(survey.sectors).map(([k, v]) => [k, word(v)])
@@ -382,9 +404,5 @@
   };
   window.addEventListener('site-language', setup);
   setup();
-  if (['E', ...areas].includes(query.get('pack'))) {
-    $('pack-area').value = query.get('pack');
-    $('pack').open = true;
-    marketPack.draw(picked(), sector.value);
-  }
+  if (areaKeys.includes(query.get('pack'))) pack.open = true;
 })();

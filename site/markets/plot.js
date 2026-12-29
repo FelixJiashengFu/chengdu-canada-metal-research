@@ -128,7 +128,7 @@ const marketPlot = (() => {
         });
       }
     }
-    if (!peak)
+    if (now.every(v => v == null) && prior.every(v => v == null))
       fig.append(
         svg(
           'text',
@@ -186,9 +186,20 @@ const marketPlot = (() => {
     };
     read();
   }
-  new ResizeObserver(() => {
-    if (lastWidth !== Math.max(230, Math.floor(box.getBoundingClientRect().width))) render();
-  }).observe(box);
+  let pending = false;
+  const resize = () => {
+    if (pending) return;
+    pending = true;
+    // Updating the plot can also change its height. Write outside the
+    // observer delivery cycle, and ignore panels hidden during a data load.
+    requestAnimationFrame(() => {
+      pending = false;
+      const width = Math.floor(box.getBoundingClientRect().width);
+      if (width && lastWidth !== Math.max(230, width)) render();
+    });
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(box);
+  else window.addEventListener('resize', resize);
   return view => {
     model = view;
     slider.max = String(view.current.length - 1);

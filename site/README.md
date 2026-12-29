@@ -14,14 +14,54 @@
 
 ```sh
 node site/tests/market-model.cjs ../company-release
-node site/tests/research.cjs ../company-release ../member-portal
-node site/tests/research.cjs ../company-release .
+node site/tests/research.cjs ../company-release ../member-portal chrome
+node site/tests/research.cjs ../company-release . chrome
 node site/tests/mobile.cjs ../company-release --research
 ```
 
-2026-12-29 的本机复测采用下文相同的移动网络和 CPU 设置，Chrome 159 各测三次。原版研究页 LCP 中位数为 1,460 ms，传输 259,074 字节。增加数据后使用两档 AVIF 与内联样式，最终生产目录的 LCP 为 780 ms、FCP 为 568 ms、CLS 为 0，传输 178,084 字节。该结果只用于相同环境下对照。浏览器、缓存、硬件和实际网络均会改变结果。
+在本次性能调整之前，研究功能上线时曾采用下文相同的移动网络和 CPU 设置，Chrome 159 各测三次。原版研究页 LCP 中位数为 1,460 ms，传输 259,074 字节。增加数据后使用两档 AVIF 与内联样式，最终生产目录的 LCP 为 780 ms、FCP 为 568 ms、CLS 为 0，传输 178,084 字节。该结果只用于相同环境下对照。浏览器、缓存、硬件和实际网络均会改变结果。
 
 市场专项回归可追加 `chrome`、`webkit` 或 `firefox` 作为第三个参数。2026-12-29 版覆盖 320、390、768、1024 与 1440 像素，测试统计切换、日期校验、内容搜索、双语跳转、链接、导出、拆分与离线明细。模型测试独立核对 528 种统计视图、342 个自选月份区间、20,460 组产品筛选及 420 个拆分案例。
+
+## 加载策略和回归测试
+
+- 官网研究页内置非住宅投资、HS 761010 和全部经营地点数据。其他月度序列从同域的 `assets/market-monthly.js` 按需载入。文件由 `tools/production.py` 从同一批统计表生成，版本与完整性校验值写入双语页面。载入期间隐藏旧数字并禁用导出，失败可重试。不可单独替换数据脚本。
+- 解压版与仓库版保留完整月度序列。打开搜索时才载入本地索引，加载失败仍有快捷入口。重建工程手册请先执行 `python3 -B canada-construction-entry/methods/build.py`，再构建 `checkout` 并同步根目录首页与 `site/generated/`。原始调查快照和校验文件保持不变。
+- `tests/resilience.cjs` 验证数据请求延迟和失败、快速切换、跨日和夏令时、图片回退、长询价单、搜索索引重试、检查单阅读器与流水。使用独立浏览器上下文，本地模拟网站和文件故障。第三个参数可换成已安装的 `webkit` 或 `firefox`。
+
+在仓库根目录用同一版本的正式和离线构建运行以下命令。性能测试逐个执行，避免多个浏览器同时争用处理器。
+
+```sh
+node site/tests/resilience.cjs ../company-release ../member-portal chrome
+for profile in home en research en-research guide brief 404; do
+  node site/tests/mobile.cjs ../company-release "--$profile" || exit 1
+done
+for profile in member handbook; do
+  node site/tests/mobile.cjs ../member-portal "--$profile" || exit 1
+done
+```
+
+各入口的传输量预算在 `tests/mobile.cjs` 顶部。测试同时检查页面错误、HTTP 错误、布局偏移，以及初次加载是否提前下载了搜索索引或扩展月度序列。输出中的 `dom` 是 DOMContentLoaded 事件结束时间，`blocking` 是观测期内各长任务超过 50 毫秒部分的合计，单位均为毫秒。
+
+### 2026-12-29 本机对照
+
+对照版本为 `5100604`。以下是用 Chrome 159、390 × 844 视口、4 倍 CPU 降速与限速网络，从本机提供 gzip 文件时的三次冷启动中位数。实际访问受网络、设备和缓存影响。成员资料包以本机静态服务测传输量，双击打开时资源从磁盘读取。
+
+|页面与指标|调整前|调整后|
+|---|---:|---:|
+|中文官网首页 LCP|556 ms|476 ms|
+|中文官网首页传输|138,198 B|139,450 B|
+|中文研究页传输|177,807 B|122,289 B|
+|中文门窗指南传输|约 55 KB|约 31 KB|
+|成员首页传输|约 710 KB|约 191 KB|
+|工程手册 CLS|0.727|0|
+|业务后台登录页传输|约 59 KB|约 39 KB|
+
+首页脚本移到正文后，给首图优先使用带宽。试过在文档头提前请求脚本，首图显示更慢，未采用。首页增加了轮播失败回退和清单校验，首次传输略有增加。窄屏上依次查看另外三张轮播图片，正常加载共用 211,314 字节的封面，原图合计 835,804 字节。
+
+首次查看其他投资或进口序列时还需载入约 59 KB 的压缩数据。中英文切换和同页重复筛选复用已加载的序列。研究页 LCP 在两次测试间变化不足 10 毫秒，主要收益是减少首次传输。目录和相册的原图、查询明细和导出内容均保留。
+
+询价单保留原有输入框，只更新受影响的行号和关联说明。曾试用 `content-visibility: auto` 跳过不可见行的布局，WebKit 快速滚动后撤销按钮出现位置偏移，已取消该做法。长清单的回归包含删除、复制、撤销、双语切换、无效草稿与分单位合计。
 
 ## 页面和资料
 
@@ -108,7 +148,7 @@ node site/tests/browser.cjs - .
 
 `mobile.cjs` 在回环地址提供 gzip 静态文件，使用本机 Chrome、390 × 844 视口、2 倍像素密度、125 毫秒延迟、每秒下载 220000 字节、上传 125000 字节及 4 倍 CPU 降速。每次运行创建三个独立浏览上下文，输出首次内容绘制（FCP）、最大内容绘制（LCP）、累计布局偏移（CLS）、资源清单与传输量的中位数。对比版本时请保持环境一致，注意真实访客和其他网络条件下的表现会有差异。
 
-本轮在同一设备上对照测试，记录如下。各组来自功能相同的本地构建。
+下表为早期首页首图与内联样式的独立试验。各组来自当时功能相同的本地构建。
 
 |试验|LCP 中位数|结论|
 |---|---:|---|
@@ -117,7 +157,7 @@ node site/tests/browser.cjs - .
 |仅内联首页样式|536 ms|保留|
 |内联首页样式并优先使用 AVIF|472 ms|保留两项，支持 WebP 回退|
 
-上轮正式版的本地对照为 672 ms。本轮完成门店照片按需加载、文字重排和浏览器回归后的最终构建为 440 ms。英文与中文首页的 HTML 会随内联样式变大。脚本和选型页样式仍按独立资源缓存。检查移动端传输量和布局稳定性时，以复测结果为准。
+当时的正式版本地对照为 672 ms，完成门店照片按需加载、文字重排和浏览器回归后测得 440 ms。英文与中文首页的 HTML 会随内联样式变大。脚本和选型页样式仍按独立资源缓存。检查移动端传输量和布局稳定性时，以复测结果为准。
 
 ## 正式发布
 
@@ -125,7 +165,7 @@ GitHub Pages 的源是 `company-home` 分支根目录。只同步 `production` �
 
 - [中文首页](https://www.cdlishengmetal.com/)与[英文首页](https://www.cdlishengmetal.com/en/)直接提供正文。`/company/` 和旧名片的 `?lang=en` 链接继续可用。
 - [公开研究概览](https://www.cdlishengmetal.com/research.html)采用独立的双语研究模板，站点地图同时收录两个研究页和两份简报。离线资料包与网站发布清单分开维护。
-- [站点地图](https://www.cdlishengmetal.com/sitemap.xml)列出两个首页和五组双语产品指南。[抓取规则](https://www.cdlishengmetal.com/robots.txt)指向该地图。百度验证材料在 `site/domain/`，原样发布。
+- [站点地图](https://www.cdlishengmetal.com/sitemap.xml)列出两个首页、五组双语产品指南、两种语言的研究页与市场简报，共 16 个规范网址。[抓取规则](https://www.cdlishengmetal.com/robots.txt)指向该地图。百度验证材料在 `site/domain/`，原样发布。
 - 发布后核对 Pages 构建提交、首页正文、旧链接和询价入口，再到[百度普通收录](https://ziyuan.baidu.com/linksubmit/index)按配额提交可直接访问的规范网址。提交与实际收录是两个状态。不要把平台的 API 凭据写入项目或网站。
 
 ## 询价入口

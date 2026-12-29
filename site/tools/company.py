@@ -32,7 +32,9 @@ BANNER = '41'
 SHEETS = ('style','home','station','works','details','catalogue')
 SCRIPTS = ('products','interface','drafts','inquiry','portfolio','notes','catalogue','details','app')
 PREVIEWS = tuple(f'assets/previews/{name}{suffix}.webp'
-                 for name in PHOTOS for suffix in ('', '-small'))
+                 for name in PHOTOS for suffix in ('', '-small')) + tuple(
+    f'assets/previews/banner{size}.{ext}' for size in ('', '-small') for ext in ('avif', 'webp')) + (
+    'assets/previews/20-guide.webp', 'assets/previews/33-guide.webp', 'assets/previews/grid-guide.webp')
 
 
 # Public pages cited by the detail sheets. Anything else that looks like a document link is rejected.
@@ -83,28 +85,34 @@ def data_uri(path):
 
 def standalone():
     html = (ROOT / 'index.html').read_text('utf-8')
+    # Keep one copy of each large data URI, even if it appears in several views.
+    material = data_uri(ROOT / 'assets/materials.webp')
+    html = html.replace('</head>', '<style>:root{--sheet-image:url('+material+')}</style>\n</head>')
     for sheet in SHEETS:
         css = (ROOT / f'{sheet}.css').read_text('utf-8')
-        if 'url(assets/materials.webp)' in css:
-            css = css.replace('url(assets/materials.webp)', 'url(' + data_uri(ROOT / 'assets/materials.webp') + ')')
+        css = css.replace('url(assets/materials.webp)', 'var(--sheet-image)')
         html = html.replace(f'<link rel="stylesheet" href="{sheet}.css">', f'<style>{css}</style>')
     html = html.replace('"mark.svg"', '"' + data_uri(ROOT / 'mark.svg') + '"')
     html = html.replace('"'+STOREFRONT+'"', '"'+data_uri(ROOT / STOREFRONT)+'"')
     html = html.replace('"'+CHINA_MAP+'"', '"'+data_uri(ROOT / CHINA_MAP)+'"')
     files = {name:data_uri(ROOT / path) for name,path in PHOTOS.items()}
-    html = html.replace('src="'+PHOTOS[BANNER]+'"', 'src="'+files[BANNER]+'"')
+    html, count = re.subn(r'<picture>\s*<source [^<]+(?:<source [^<]+)*<img [^>]*src="assets/previews/banner.webp"[^>]*>\s*</picture>',
+                          '<img width="1500" height="1000" src="'+files.pop(BANNER)+'" alt="" fetchpriority="high">', html)
+    if count != 1 or 'srcset=' in html:
+        raise ValueError('Expected the single self-contained banner')
     station = (ROOT / 'station.js').read_text('utf-8')
     shots=re.findall(r"""\[\s*['"]?(\w+)['"]?,\s*['"][0-9 ]+['"],\s*['"][RDC]\d+['"]""", station)
-    if sorted(shots)!=sorted(files):
+    if sorted(shots)!=sorted(PHOTOS):
         raise ValueError('Photo inventory does not match station gallery')
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'
+    station += f'\nstationPhotos.files["{BANNER}"]=document.querySelector("#hero-frame img").src;'
     for code in ('qr-wechat', 'qr-whatsapp'):
         img = f'assets/{code}.png'
         html = html.replace('src="'+img+'"', 'src="'+data_uri(ROOT / img)+'"')
     cards = {name:data_uri(ROOT/'assets'/f'{name}.png') for name in ('contact', 'contact-en')}
     station += '\nstationPhotos.cards=' + json.dumps(cards, separators=(',', ':')) + ';'
     for key, script in [('station', station),*((name,(ROOT/f'{name}.js').read_text('utf-8')) for name in SCRIPTS)]:
-        html = html.replace(f'<script src="{key}.js"></script>', f'<script>{script}</script>')
+        html = html.replace(f'<script src="{key}.js" defer></script>', f'<script>{script}</script>')
     if re.search(r'<script src=|<link rel="stylesheet"|[a-zA-Z]:[\\/]Users[\\/]|\.rar\b|\.pdf\b', without_references(html)):
         raise ValueError('Unbundled script, stylesheet, or unexpected file reference')
     return html

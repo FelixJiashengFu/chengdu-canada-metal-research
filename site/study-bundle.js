@@ -1,5 +1,5 @@
 // Added inside the derived reader closure. The dated survey remains byte-identical.
-let requiredProducts=[];
+let requiredProducts=[],matchThreshold=2,matchAny=false;
 const extraEvidence=/* REVIEW_DATA */[];
 function reviewBlock(profile){
   const items=extraEvidence.filter(row=>row[0]===profile.id);
@@ -23,6 +23,8 @@ function setupBundle(){
 }
 function syncBundle(){
   requiredProducts=all('#bundle-products input:checked').map(input=>input.value);
+  matchThreshold=el('bundle-depth').value==='related'?1:2;
+  matchAny=el('bundle-rule').value==='any';
   const count=requiredProducts.length;
   el('bundle-status').textContent=count?count+' 项 · '+el('bundle-rule').selectedOptions[0].textContent+' · '+el('bundle-depth').selectedOptions[0].textContent:'未启用';
 }
@@ -42,9 +44,8 @@ function applyBundle(q){
 }
 function matchesBundle(profile){
   if(!requiredProducts.length)return true;
-  const threshold=el('bundle-depth').value==='related'?1:2;
-  const meets=k=>profile.matrix[k]>=threshold;
-  return el('bundle-rule').value==='any'?requiredProducts.some(meets):requiredProducts.every(meets);
+  const meets=k=>profile.matrix[k]>=matchThreshold;
+  return matchAny?requiredProducts.some(meets):requiredProducts.every(meets);
 }
 function exportBundle(){
   if(!requiredProducts.length||!shown.length)return;

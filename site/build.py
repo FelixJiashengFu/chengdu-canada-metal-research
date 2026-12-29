@@ -16,6 +16,8 @@ def shared():
         'assets/portal.css': read(SITE/'portal.css')+'\n'+read(SITE/'responsive.css'),
         **{'assets/'+name+'.webp': (SITE/'assets'/f'{name}.webp').read_bytes()
            for name in ['toronto','profiles','welding']},
+        **{f'assets/toronto-{size}.avif': (SITE/'assets'/f'toronto-{size}.avif').read_bytes()
+           for size in ('small','wide')},
     }
 
 

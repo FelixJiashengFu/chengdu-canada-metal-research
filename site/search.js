@@ -21,14 +21,31 @@
     ['来源','企业调查来源索引','按网址、公司或编号检索','research/index.html#sources'],
     ['来源','工程手册资料索引','按机构、主题或编号检索','guide/index.html#sources']
   ];
-  let records,scope='全部',matches=[],shown=0,waitingForEnter=false,terms=[];
+  let records,scope='全部',matches=[],shown=0,pending='',terms=[],loading=false,failed=false;
   const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[\s’'‘\u0060，、.…/()&·_\-–—]+/g,'');
-  function prepareIndex(){
-    if(records||!Array.isArray(window.portalIndex))return;
-    records=window.portalIndex.map(([type,title,info,url,extra,id])=>({
-      type,title,info,url,code:normalize(id),key:normalize(title),index:normalize([title,info,extra,id].join(' '))
-    }));
-    window.portalIndex=undefined;
+  // A classic script also works when the complete folder is opened over file://.
+  // Never fetch the index until the search dialog is opened, or more than once at a time.
+  function loadIndex(){
+    if(records||loading)return;
+    failed=false;loading=true;
+    const script=make('script');
+    script.src='assets/search-index.js';
+    script.onload=script.onerror=()=>{
+      script.remove();loading=false;
+      try{
+        if(!Array.isArray(window.portalIndex)||!window.portalIndex.length)throw Error('index');
+        records=window.portalIndex.map(([type,title,info,url,extra,id])=>({
+          type,title,info,url,code:normalize(id),key:normalize(title),index:normalize([title,info,extra,id].join(' '))
+        }));
+      }catch{failed=true;}
+      window.portalIndex=undefined;
+      const action=pending;pending='';
+      if(!dialog.open)return;
+      if(failed||query.value.trim())search();
+      if(records&&action==='lucky')lucky();
+      if(records&&action==='first'&&normalize(query.value))out.querySelector('a')?.click();
+    };
+    document.head.append(script);
   }
   // Marks matched words without touching the index text.
   function marked(tag,text,words=[]){
@@ -64,19 +81,18 @@
     for(const b of all('#scopes button')){b.setAttribute('aria-pressed',String(b.dataset.scope===scope));b.replaceChildren(b.dataset.scope);}
     out.replaceChildren();out.scrollTop=0;
     const raw=query.value.trim(),key=normalize(raw);
-    if(!key){
-      status.textContent='快捷入口';
+    if(!key||failed){
+      status.textContent=failed?'搜索索引未能载入。请保留完整的资料目录，或使用下方入口。':'快捷入口';
+      if(failed){
+        const retry=make('button','重新载入索引');
+        retry.type='button';retry.onclick=()=>{loadIndex();search();query.focus();};
+        out.append(retry);
+      }
       for(const item of shortcuts)if(scope==='全部'||item[0]===scope)out.append(hit(...item));
       return;
     }
-    prepareIndex();
-    if(!records&&document.readyState!=='complete'){
-      status.textContent='正在载入本地搜索索引…';
-      return;
-    }
     if(!records){
-      status.textContent='搜索索引尚未就绪，请稍后重试。各资料入口仍可直接打开。';
-      for(const item of shortcuts)out.append(hit(...item));
+      status.textContent='正在载入本地搜索索引…';
       return;
     }
     const parts=raw.split(/\s+/).map(normalize).filter(Boolean);
@@ -100,31 +116,24 @@
   }
   for(const name of categories){
     const b=make('button',name);b.type='button';b.dataset.scope=name;
-    b.onclick=()=>{scope=name;search();};
+    b.onclick=()=>{pending='';scope=name;search();};
     $('scopes').append(b);
   }
   function open(filter='全部'){
-    scope=filter;query.value='';waitingForEnter=false;search();dialog.showModal();query.focus();
-    requestAnimationFrame(prepareIndex);
+    scope=filter;query.value='';pending='';loadIndex();search();dialog.showModal();query.focus();
   }
-  function finishLoading(){
-    if(!dialog.open||!query.value.trim())return;
-    search();
-    if(waitingForEnter&&records)out.querySelector('a')?.click();
-    waitingForEnter=false;
-  }
-  window.addEventListener('load',finishLoading,{once:true});
   for(const b of all('[data-search]'))b.onclick=()=>open(b.dataset.search||'全部');
-  query.addEventListener('input',e=>{waitingForEnter=false;if(!e.isComposing)search();});
+  query.addEventListener('input',e=>{pending='';if(!e.isComposing)search();});
   query.addEventListener('compositionend',search);
-  $('lucky').onclick=()=>{
-    prepareIndex();
-    const firms=(records||[]).filter(r=>r.type==='企业');
+  function lucky(){
+    if(!records){pending='lucky';loadIndex();status.textContent='正在载入本地搜索索引…';return;}
+    const firms=records.filter(r=>r.type==='企业');
     if(!firms.length){status.textContent='搜索索引尚未就绪，请稍后再试。';return;}
     const r=firms[Math.floor(Math.random()*firms.length)];
     scope='企业';query.value=r.title;search();
     status.textContent='抽到 '+r.info.split(' · ')[0]+'，点开看档案，或再抽一家。';
-  };
+  }
+  $('lucky').onclick=lucky;
   window.portalSearch=word=>{open();query.value=word;search();};
   $('dismiss').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
@@ -137,12 +146,17 @@
     if(!dialog.open){
       const slash=e.key==='/'&&!e.metaKey&&!e.altKey&&!e.ctrlKey;
       const shortcut=e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey);
-      if((slash||shortcut)&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();open();}
+      // Firefox can deliver the next keystroke to the just-closed input.
+      if((slash||shortcut)&&!document.querySelector('dialog[open]')&&
+         (dialog.contains(e.target)||!e.target.closest('input,textarea,select,[contenteditable]'))){
+        e.preventDefault();open();
+      }
       return;
     }
     if(e.target===query && e.key==='Enter'){
       e.preventDefault();
-      if(query.value.trim()&&!records){waitingForEnter=document.readyState!=='complete';return;}
+      if(normalize(query.value)&&!records){pending='first';loadIndex();search();return;}
+      if(query.value.trim()&&!normalize(query.value))return;
       out.querySelector('a')?.click();return;
     }
     if(e.key==='Escape'&&e.target===query){e.preventDefault();dialog.close();return;}

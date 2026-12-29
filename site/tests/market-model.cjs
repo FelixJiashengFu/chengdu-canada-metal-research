@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const dir = process.argv[2];
@@ -14,6 +15,30 @@ const archive = JSON.parse(
 function payload(file) {
   const html = read(path.join(dir, file));
   const data = JSON.parse(html.match(/id="market-data">([^<]+)<\/script>/)[1]);
+  assert.match(data.monthly.url, /^\/assets\/market-monthly\.js\?v=[0-9a-f]{12}$/);
+  assert.equal(Object.keys(data.invest).length, 2);
+  assert.equal(Object.keys(data.trade).length, 2);
+  const body = read(path.join(dir, data.monthly.url.split('?')[0]));
+  const digest = createHash('sha256').update(body).digest();
+  assert.equal('sha256-' + digest.toString('base64'), data.monthly.integrity);
+  assert(data.monthly.url.endsWith(digest.toString('hex').slice(0, 12)));
+  const full = JSON.parse(body.match(/^window\.marketMonthly=(\{.*\});\n$/)[1]);
+  assert.deepEqual(Object.keys(full), ['invest', 'trade']);
+  for (const kind of Object.keys(full)) {
+    for (const [key, numbers] of Object.entries(full[kind])) {
+      assert(!Object.hasOwn(data[kind], key));
+      const [item, basis] = key.split('-');
+      const investment = kind === 'invest';
+      assert(Object.hasOwn(investment ? data.structures : data.products, item));
+      assert((investment ? ['real', 'nominal'] : ['world', 'CN']).includes(basis));
+      assert.deepEqual(Object.keys(numbers).sort(), [...data.provinces, 'CA'].sort());
+      for (const cells of Object.values(numbers)) {
+        assert.equal(cells.length, data.months.length);
+        assert(cells.every(value => value === null || Number.isSafeInteger(value)));
+      }
+      data[kind][key] = numbers;
+    }
+  }
   assert(!/(?:ON|QC|PE|NS|NB|NL)-\d{3}\b/.test(html));
   assert(!html.includes('S0384'));
   for (const { co } of archive.rows) if (co.length > 5) assert(!html.includes(co), co);
@@ -21,6 +46,17 @@ function payload(file) {
 }
 const data = payload('research.html');
 assert.deepEqual(data, payload('en/research.html'));
+const offline = read(path.join(root, 'index.html')).match(
+  /<script id="market-data" type="application\/json">([^<]+)<\/script>/
+);
+assert(offline, 'Missing checkout data. Regenerate the checkout edition.');
+const reassembled = { ...data };
+delete reassembled.monthly;
+assert.deepEqual(
+  reassembled,
+  JSON.parse(offline[1]),
+  'Every monthly observation must match the offline edition'
+);
 assert.equal(data.months.length, 46);
 const { tags, buckets } = data.match;
 const { provinces } = data;

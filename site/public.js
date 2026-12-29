@@ -106,6 +106,12 @@
   function language(){
     document.documentElement.lang=en?'en':'zh-Hans';
     document.title=t(zhTitle,'China–Canada Metal Research · Eastern Canada');
+    if(live){
+      const canonical=document.querySelector('link[rel="canonical"]');
+      canonical.href=document.querySelector('link[hreflang="'+t('zh-Hans','en')+'"]').href;
+      document.querySelector('meta[property="og:url"]').content=canonical.href;
+      document.querySelector('meta[property="og:title"]').content=document.title;
+    }
     for(const [node,zh,english] of words){
       if(en)node.textContent=english;else node.replaceChildren(...zh);
     }
@@ -136,5 +142,5 @@
   window.portalProvince=p=>{selected=p;update();$('mix').scrollIntoView({block:'center'});};
   window.portalSector=key=>{$('business').value=key;update();$('provinces').scrollIntoView();};
   language();
-  addEventListener('pageshow',update);
+  addEventListener('pageshow',event=>{if(event.persisted)update();});
 })();

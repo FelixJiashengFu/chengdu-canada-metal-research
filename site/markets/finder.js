@@ -166,7 +166,8 @@
       e.defaultPrevented ||
       e.isComposing ||
       e.altKey ||
-      e.target.closest('input, textarea, select, [contenteditable], dialog')
+      document.querySelector('dialog[open]') ||
+      (!dialog.contains(e.target) && e.target.closest('input, textarea, select, [contenteditable]'))
     )
       return;
     if (

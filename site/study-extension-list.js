@@ -2,9 +2,16 @@
 function drawMix(){
  const box=el('list-mix');if(!box||!shown)return;
  el('bundle-export').disabled=!requiredProducts.length||!shown.length;
- const counts=keys.map(k=>[k,shown.filter(v=>v.matrix[k]===2).length,shown.filter(v=>v.matrix[k]===1).length]);
+ const counts=keys.map(k=>[k,0,0]),places=new Map();
+ for(const v of shown){
+   places.set(v.city,(places.get(v.city)||0)+1);
+   for(const item of counts){
+     const level=v.matrix[item[0]];
+     if(level===2)item[1]++;
+     else if(level===1)item[2]++;
+   }
+ }
  const top=Math.max(1,...counts.map(c=>c[1]+c[2])),now=el('product').value;
- const places=new Map();for(const v of shown)places.set(v.city,(places.get(v.city)||0)+1);
  const cities=[...places].sort((a,b)=>b[1]-a[1]||coll.compare(a[0],b[0])).slice(0,8).filter(c=>c[1]>1);
  box.hidden=!shown.length;
  el('mix-bars').innerHTML=counts.map(([k,same,part])=>`<button type="button" data-mix="${k}" aria-pressed="${now===k}" title="${txt(D.tags[k][0])}　同类 ${same}　部分 ${part}"><span>${txt(D.tags[k][1])}</span><i><s style="width:${100*same/top}%"></s><s style="width:${100*part/top}%"></s></i><b>${same}</b></button>`).join('');
@@ -33,6 +40,6 @@ document.addEventListener('click',e=>{
  if(b.id==='lucky-firm'){const pool=shown.length?shown:rows;show(pool[Math.floor(Math.random()*pool.length)].id);}
 });
 document.addEventListener('keydown',e=>{
- if(!dialog.open||!current||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('input,select,textarea,.scrolltable'))return;
+ if(!dialog.open||!current||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('input,select,textarea,.scrolltable'))return;
  e.preventDefault();turnTo(neighbour(e.key==='ArrowLeft'?-1:1));
 });

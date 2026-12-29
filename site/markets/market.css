@@ -749,6 +749,47 @@ button.market-row[aria-pressed='true'] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Leave the static brief, sources, downloads and contact routes usable. */
+@media (scripting: none) {
+  .sitehead .tools button,
+  .switchbar,
+  .public .metrics,
+  .research-actions button,
+  .research-modes,
+  .market-filters,
+  #market-results,
+  #detail-values,
+  #match .research-heading p,
+  .match-tools,
+  .match-content,
+  #pack,
+  #match-method,
+  .sector-label,
+  .province-view,
+  #calls,
+  #facade,
+  #journey,
+  #terms,
+  #quiz,
+  #primary a:is([href='#facade'], [href='#journey']),
+  #references button {
+    display: none !important;
+  }
+  .public .distribution figure,
+  .public .bars {
+    display: none;
+  }
+  .public .distribution {
+    display: block;
+  }
+  .sitehead noscript a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-weight: 600;
+  }
+}
 @media (forced-colors: active) {
   #plot :is(path, line, circle, rect) {
     stroke: CanvasText;

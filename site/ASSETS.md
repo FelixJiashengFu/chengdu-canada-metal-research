@@ -2,13 +2,13 @@
 
 ## 研究概览
 
-研究页沿用既有的多伦多、材料和焊接示意图。首图原件是 `site/assets/toronto.webp`，保留原比例与 WebP 回退。官网使用小屏和宽屏两种 AVIF 传输版本，解压版继续复用原图。在仓库根目录安装现有的 `site/tests` 开发依赖后，运行 `node site/tools/research-assets.cjs` 可重建两种尺寸。普通 Python 构建不联网，也不重新编码。
+研究页沿用既有的多伦多、材料和焊接示意图。首图原件是 `site/assets/toronto.webp`，保留原比例与 WebP 回退。官网、通用预览和解压版共用小屏与宽屏两种 AVIF，浏览器按视口选择。在仓库根目录安装现有的 `site/tests` 开发依赖后，运行 `node site/tools/research-assets.cjs` 可重建两种尺寸。普通 Python 构建不联网，也不重新编码。
 
 ## 公司资料
 
 公司站收录 50 张实拍，分为 5 张建筑门窗与护栏照片、2 张钣金加工件照片、6 组共 43 张车站设施照片。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。店面图为 AI 辅助正面示意，单独标注，不计入实拍。
 
-`assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素指南首图均从已有图片生成。首页横幅第一张为 `banner`（宽屏）与 `banner-small`（850 像素以下），优先使用 AVIF，不支持时加载同名 WebP。横幅换图时，同步修改 `site/tools/company.py` 的 `BANNER`、`site/company/station.js` 的 `heroSlides`、模板中的首图地址和 `previews.sh`。钣金定制指南的首图为 `49-guide`。`hero.webp` 与 `hero.avif` 已不在页面上使用，为旧链接保留。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1、C3 使用自绘的产品示意图标。大图缩放与离线单文件使用原图。
+`assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素指南首图均从已有图片生成。首页横幅第一张为 `banner`（宽屏）与 `banner-small`（850 像素以下），优先使用 AVIF，不支持时加载同名 WebP。横幅换图时，同步修改 `site/tools/company.py` 的 `BANNER`、`site/company/station.js` 的 `heroSlides`、模板中的首图地址和 `previews.sh`。窄屏轮播的后三张使用对应的 1120 像素封面，载入失败时尝试一次原图。产品指南在手机上优先使用 640 像素版本，钣金定制保留横向裁切的 `49-guide`。404 页复用 `hero.webp` 与 `hero.avif`。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1、C3 使用自绘的产品示意图标。大图缩放与离线单文件使用原图。
 
 中文名片 `site/company/assets/contact.png` 和英文名片 `contact-en.png` 均为 1800 × 1080 横版。微信和 WhatsApp 联系码分别为 `qr-wechat.png`、`qr-whatsapp.png`，取自联系人提供的原码，保留码点和中央标志。页面、放大查看和名片共用同一组联系码。只收录二维码及其留白，个人主页截图不进入仓库。名片中的网址以文字印出。
 

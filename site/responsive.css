@@ -43,14 +43,14 @@ body:has(dialog[open]){overflow:hidden}
   .search-launch kbd,.search-launch span{display:none}
   .menu{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px}
   #primary{display:none;position:absolute;inset:100% 0 auto;height:auto;background:var(--paper);padding:8px var(--gutter) 24px;border-top:1px solid var(--line);box-shadow:0 24px 32px #102a461f}
-  #primary.open{display:block}
+  #primary.open{display:block;max-height:calc(100vh - var(--height));max-height:calc(100dvh - var(--height));overflow-y:auto;overscroll-behavior:contain}
   #primary a{padding:0;margin:0;justify-content:space-between;height:56px;font-size:var(--t-head);border-bottom:1px solid var(--line)}
   #primary a:after{position:static;width:9px;height:9px;background:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:4px}
   #primary a[aria-current]{color:var(--red);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px}
   #primary a[aria-current]:after{transform:rotate(45deg)}
   .sitehead{overflow:visible}
   .procurement,.manual{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
-  .workshop:before{height:auto;aspect-ratio:2}
+  .workshop>img{height:auto;aspect-ratio:2}
   .materials th,.materials td{padding-block:12px}
   .cover{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto var(--strip);padding-top:32px}
   .page h2{grid-row:1;padding:0 0 var(--s2)}

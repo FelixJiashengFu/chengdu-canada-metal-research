@@ -236,6 +236,8 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
   const banner = byId('hero-copy');
   const slides = heroSlides.map(([file, ...copy]) => ({ ...shots.find(p => p.file === file), copy }));
   let heroIndex = 0,
+    paintedHero = 0,
+    heroRequest = 0,
     current = 0,
     set = shots;
   const prefix = document.body.dataset.assets || '';
@@ -274,7 +276,9 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     img.decoding = 'async';
     if (!hero) img.loading = 'lazy';
     const original = source(p);
-    if (stationPhotos.files || hero) {
+    if (hero && !stationPhotos.files && !full && matchMedia('(max-width: 1120px)').matches) {
+      img.src = prefix + 'assets/previews/' + p.file + '-guide.webp';
+    } else if (stationPhotos.files || hero) {
       img.src = original;
     } else {
       img.onerror = () => {
@@ -312,7 +316,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     svg.append(img);
     return svg;
   }
-  function showHero(shift = 0) {
+  async function showHero(shift = 0) {
     const previous = heroIndex;
     heroIndex = (heroIndex + shift + slides.length) % slides.length;
     const slide = slides[heroIndex],
@@ -324,17 +328,36 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     if (previous === heroIndex) return;
     // Keep the old photograph in place until the next one can be painted.
     const target = heroIndex,
-      next = target === 0 ? firstFrame : preview(slide, { hero: true });
+      request = ++heroRequest;
+    if (target === paintedHero) return;
+    let next = target === 0 ? firstFrame : preview(slide, { hero: true });
     const photo = next.tagName === 'IMG' ? next : next.querySelector('img');
-    photo
-      .decode()
-      .catch(() => {})
-      .then(() => {
-        if (target === heroIndex && frame.lastElementChild !== next) {
-          frame.append(next);
-          while (frame.childElementCount > 2) frame.firstElementChild.remove();
-        }
-      });
+    try {
+      await photo.decode();
+    } catch {
+      if (request !== heroRequest) return;
+      // A preview may be unavailable while a deployment propagates. Try the
+      // original once, then return to the last complete slide and its caption.
+      try {
+        if (photo.getAttribute('src') === source(slide)) throw Error('photo');
+        next = preview(slide, { hero: true, full: true });
+        await next.decode();
+      } catch {
+        if (request !== heroRequest) return;
+        heroIndex = paintedHero;
+        showHero();
+        rotate(false);
+        rotation.stopped = true;
+        notify(t('图片暂时无法载入，请稍后重试。', 'Could not load the image. Try again later.'));
+        return;
+      }
+    }
+    if (request !== heroRequest) return;
+    paintedHero = target;
+    if (frame.lastElementChild !== next) {
+      frame.append(next);
+      while (frame.childElementCount > 2) frame.firstElementChild.remove();
+    }
   }
   // The banner advances by itself only on wide screens, and never against a
   // reduced motion setting. Any use of its controls hands it to the visitor.
@@ -352,7 +375,13 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
           active = document.activeElement;
         // Focus on the play button itself must not hold the slides it just started.
         const busy = hero.matches(':hover') || (hero.contains(active) && active !== button);
-        if (!document.hidden && !busy && scrollY < hero.offsetHeight / 2) showHero(1);
+        if (
+          !document.hidden &&
+          !busy &&
+          !document.querySelector('dialog[open]') &&
+          scrollY < hero.offsetHeight / 2
+        )
+          showHero(1);
       }, 6500);
   }
   function step(shift) {

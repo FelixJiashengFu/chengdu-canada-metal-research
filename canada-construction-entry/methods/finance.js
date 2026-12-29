@@ -1,7 +1,8 @@
 const CASES=@PRESETS@;
 const fmt=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:0});
 const currency=n=>(n<-.001?'−':'')+'$'+fmt.format(Math.abs(n));
-const decimal=n=>n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const decimalFormat=new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const decimal=n=>decimalFormat.format(n);
 const MAP={
  mainfields:[
  ['people','作业人数',1,1000,1],['international','其中境外引进',0,1000,1],['periods_4w','四周周期个数',1,100,1],['days','开票后回款天数',0,730,1],
@@ -85,6 +86,17 @@ function addRow(t,values){
  const row=el('tr');
  values.forEach((x,i)=>row.append(el(i?'td':'th','',String(x))));t.append(row);
 }
+const ledgerPanel=$('ledger').closest('details');
+let displayedFlow;
+function renderLedger(){
+ if(displayedFlow===lastFlow)return;
+ const fragment=document.createDocumentFragment();
+ for(const [d,t,...nums] of lastFlow)addRow(fragment,[d,t,...nums.map(decimal)]);
+ $('ledger').replaceChildren(fragment);
+ displayedFlow=lastFlow;
+}
+ledgerPanel.addEventListener('toggle',()=>{if(ledgerPanel.open)renderLedger();});
+addEventListener('beforeprint',renderLedger);
 function refresh(){
  const p={};let error='';const summary=[];
  for(const [k,{input,name,pct}] of fields){
@@ -119,11 +131,11 @@ function refresh(){
  $('calcwarn').textContent=(m.profit<0?'所填报价低于含风险成本，请重新核价。':'')+(p.withhold?'预扣已减少实收，不预设何时退还。':'')+'费用以表内假设为限，未包含中方专项备用金或未列明的待工与补考。';
  const delays=$('delays');delays.replaceChildren();
  for(const d of [...new Set([35,65,95,p.days])].sort((a,b)=>a-b)){
-   const a=model(p,d);addRow(delays,[d+' 天','第 '+(28+d)+' 天',currency(a.peak),currency(a.basis),currency(a.total)]);
+   const a=d===p.days?m:model(p,d);addRow(delays,[d+' 天','第 '+(28+d)+' 天',currency(a.peak),currency(a.basis),currency(a.total)]);
    if(d===p.days)delays.lastElementChild.className='current-row';
  }
- lastFlow=m.ledger;$('ledger').replaceChildren();
- for(const [d,t,...nums] of lastFlow)addRow($('ledger'),[d,t,...nums.map(decimal)]);
+ lastFlow=m.ledger;
+ if(ledgerPanel.open)renderLedger();
 }
 for(const b of all('[data-case]'))b.onclick=()=>loadCase(b.dataset.case);
 $('restore').onclick=()=>loadCase(currentCase);

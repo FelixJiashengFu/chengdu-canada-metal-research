@@ -64,6 +64,8 @@ kbd{font:var(--t-mark)/1.4 var(--sans);min-width:20px;padding:1px 5px;color:var(
 .page{background:linear-gradient(#193756,var(--navy)) 0 var(--photo)/100% 240px no-repeat}
 .page:before{content:"";display:block;height:var(--photo);background:center/cover no-repeat}
 .toronto:before{background-image:url(toronto.webp);background-position:center 58%}
+@media(min-width:720.01px){.toronto:before{background-image:image-set(url(toronto-wide.avif) type("image/avif"),url(toronto.webp) type("image/webp"))}}
+@media(max-width:720px){.toronto:before{background-image:image-set(url(toronto-small.avif) type("image/avif"),url(toronto.webp) type("image/webp"))}}
 .profiles:before{background-image:url(profiles.webp)}
 .welding:before{background-image:url(welding.webp)}
 .cover{display:grid;grid-template-columns:var(--axis) 1fr;grid-template-rows:auto 1fr var(--strip);padding-top:48px}
@@ -162,7 +164,7 @@ select:hover{border-color:var(--ink)}
 .materials td a:after{position:absolute;inset:0;content:""}
 .materials .fine{margin-top:var(--s2)}
 .workshop{position:relative;background:var(--navy)}
-.workshop:before{content:"";display:block;height:430px;background:url(welding.webp) 88% 50%/cover}
+.workshop>img{display:block;width:100%;height:430px;object-fit:cover;object-position:88% 50%}
 .work-tools{color:#fff;display:grid;grid-template-columns:1fr 1fr}
 .work-tools a{padding:var(--s3);gap:14px}
 .work-tools a+a{border-left:1px solid #ffffff2e}

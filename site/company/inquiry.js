@@ -68,7 +68,9 @@ function installInquiry({
       badge.hidden = rows.length === 0 && !family.contains(badge);
     }
     byId('insert').disabled = rows.length >= maxLines;
-    for (const control of all('[data-duplicate]', lines)) control.disabled = rows.length >= maxLines;
+    for (const control of all('[data-duplicate]', lines)) {
+      if (control.disabled !== rows.length >= maxLines) control.disabled = rows.length >= maxLines;
+    }
     if (rows.length >= maxLines) clearUndo();
     const online = document.body.classList.contains('online');
     const manual = rows.filter(row => !onlineProduct(row.id));
@@ -112,15 +114,10 @@ function installInquiry({
       return false;
     }
     const additions = pending.map(id => ({ id, spec, quantity: '', unit: product(id).unit }));
-    const start = rows.length;
     rows.push(...additions);
     markEdited();
-    if (list.open) {
-      if (!start) lines.replaceChildren();
-      additions.forEach((row, i) => appendRow(row, start + i));
-      progress();
-    }
-    updateCount();
+    if (list.open) renderRows();
+    else updateCount();
     return true;
   }
   const add = (id, spec = '') => addGroup([id], spec);
@@ -162,31 +159,40 @@ function installInquiry({
     label.append(make('span', name), control);
     return label;
   }
+  // Each line has its own object, even when the same product is used twice.
+  // Keep unchanged inputs, selection and validation feedback across edits.
+  let rowViews = new WeakMap();
   function renderRows() {
-    lines.replaceChildren();
-    if (!rows.length)
-      lines.append(
+    if (!rows.length) {
+      lines.replaceChildren(
         make(
           'p',
           t('在下方选择产品，点「添加一行」开始询价。', 'Choose a product below and select “Add line”.'),
           'empty'
         )
       );
-    rows.forEach(appendRow);
+    } else {
+      const sections = rows.map((row, i) => {
+        if (!rowViews.has(row)) rowViews.set(row, createRow(row));
+        return rowViews.get(row)(i);
+      });
+      const retained = new Set(sections);
+      for (const child of [...lines.children]) if (!retained.has(child)) child.remove();
+      sections.forEach((node, i) => {
+        const before = lines.children[i];
+        if (before !== node) lines.insertBefore(node, before || null);
+      });
+    }
     updateCount();
     progress();
   }
-  function appendRow(row, index) {
+  function createRow(row) {
+    let index;
     const m = product(row.id),
       section = make('div', undefined, 'rfq-line'),
       head = make('div', undefined, 'item-title');
     const remove = make('button');
     remove.type = 'button';
-    remove.dataset.remove = String(index);
-    remove.setAttribute(
-      'aria-label',
-      t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
-    );
     remove.append(icon('trash'));
     remove.onclick = () => {
       rows.splice(index, 1);
@@ -199,8 +205,6 @@ function installInquiry({
     };
     const duplicate = make('button', t('复制一行', 'Duplicate'), 'duplicate-line');
     duplicate.type = 'button';
-    duplicate.dataset.duplicate = String(index);
-    duplicate.setAttribute('aria-label', duplicate.textContent + ' · ' + (index + 1) + ' · ' + m.name());
     duplicate.onclick = () => {
       if (rows.length >= maxLines) return;
       clearUndo();
@@ -217,10 +221,9 @@ function installInquiry({
         )
       );
     };
-    head.append(make('strong', String(index + 1).padStart(2, '0') + '　' + m.name()), duplicate, remove);
-    head.firstChild.id = 'line-name-' + index;
+    const title = make('strong');
+    head.append(title, duplicate, remove);
     section.setAttribute('role', 'group');
-    section.setAttribute('aria-labelledby', head.firstChild.id);
     const grid = make('div', undefined, 'line-fields'),
       spec = make('input'),
       qty = make('input'),
@@ -240,12 +243,10 @@ function installInquiry({
     spec.oninput = () => {
       row.spec = spec.value;
       markEdited();
-      progress();
+      progress(false);
     };
     const error = make('p', '', 'field-error');
-    error.id = 'quantity-error-' + index;
     error.hidden = true;
-    qty.setAttribute('aria-describedby', error.id);
     qty.oninput = () => {
       row.quantity = qty.value;
       qty.setCustomValidity('');
@@ -266,8 +267,6 @@ function installInquiry({
     );
     const help = make('div', undefined, 'spec-tip'),
       label = make('span', t('点一下补进规格', 'Tap to add to the specification'));
-    label.id = 'tip-' + index;
-    spec.setAttribute('aria-describedby', label.id);
     help.append(label);
     for (const part of m.prompts()) {
       const chip = make('button', part, 'spec-chip');
@@ -289,7 +288,7 @@ function installInquiry({
         spec.value = text;
         row.spec = text;
         markEdited();
-        progress();
+        progress(false);
         spec.focus();
       };
       help.append(chip);
@@ -299,7 +298,24 @@ function installInquiry({
     about.onclick = () => openProduct(row.id);
     help.append(about);
     section.append(head, grid, error, help);
-    lines.append(section);
+    return position => {
+      if (index === position) return section;
+      index = position;
+      title.textContent = String(index + 1).padStart(2, '0') + '　' + m.name();
+      title.id = 'line-name-' + index;
+      section.setAttribute('aria-labelledby', title.id);
+      remove.dataset.remove = duplicate.dataset.duplicate = String(index);
+      remove.setAttribute(
+        'aria-label',
+        t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
+      );
+      duplicate.setAttribute('aria-label', duplicate.textContent + ' · ' + (index + 1) + ' · ' + m.name());
+      error.id = 'quantity-error-' + index;
+      qty.setAttribute('aria-describedby', error.id);
+      label.id = 'tip-' + index;
+      spec.setAttribute('aria-describedby', label.id);
+      return section;
+    };
   }
   // Quantities are typed by the customer. Never combine unlike units or
   // invent a number for a blank field. Six places match the intake contract.
@@ -340,8 +356,8 @@ function installInquiry({
     if (box.lastElementChild.textContent !== text) box.lastElementChild.textContent = text;
   }
   // Shows what is still missing so that a buyer can finish the request in one go.
-  function progress() {
-    summarize();
+  function progress(recount = true) {
+    if (recount) summarize();
     const box = byId('readiness');
     if (!box) return;
     box.hidden = !rows.length;
@@ -384,7 +400,7 @@ function installInquiry({
   fields.forEach(id =>
     byId(id).addEventListener('input', () => {
       markEdited();
-      progress();
+      progress(false);
     })
   );
   function draft() {
@@ -396,7 +412,11 @@ function installInquiry({
       byId(id).value = data.fields[i];
     });
     rows = data.rows;
-    renderRows();
+    if (list.open) renderRows();
+    else {
+      lines.replaceChildren();
+      updateCount();
+    }
     dirty = false;
   }
   const hasEntries = () => rows.length > 0 || fields.some(id => byId(id).value);
@@ -445,22 +465,29 @@ function installInquiry({
     }
   };
   byId('restore').onclick = () => byId('draft-file').click();
+  let importNumber = 0;
   byId('draft-file').onchange = async e => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
+    const request = ++importNumber;
     try {
       if (file.size > 500000) throw Error();
       const data = parse(await file.text());
+      if (request !== importNumber || !list.open) return;
       if (hasEntries() && !confirm(t('用草稿替换当前清单？', 'Replace this list with the selected draft?')))
         return;
       replaceDraft(data);
       tabDraft.flush();
       notify(t('已导入草稿。', 'Draft loaded.'));
     } catch {
+      if (request !== importNumber || !list.open) return;
       notify(t('无法识别该草稿，原清单已保留。', 'Invalid draft. Your current list is unchanged.'));
     }
   };
+  list.addEventListener('close', () => {
+    if (!list.open) importNumber++;
+  });
   const labels = () => [
     t('项目名称', 'Project'),
     t('交货地点', 'Delivery location'),
@@ -630,6 +657,10 @@ function installInquiry({
   addEventListener('afterprint', () => document.body.classList.remove('printing'));
   function refresh() {
     tabDraft.refresh();
+    // Labels, options and prompts are localized when a row is created.
+    rowViews = new WeakMap();
+    if (list.open) renderRows();
+    else lines.replaceChildren();
     const select = byId('product'),
       previous = select.value;
     const online = document.body.classList.contains('online');

@@ -20,7 +20,6 @@ function toast(text){
  $('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>{$('toast').hidden=true},4800);
 }
-document.body.classList.add('enhanced');
 const blankTemplates=@BLANKS@;
 for(const b of all('[data-blank]')){
  b.onclick=()=>saveFile(b.textContent+'-空白.csv','\ufeff'+blankTemplates[b.dataset.blank],'text/csv;charset=utf-8');
@@ -44,12 +43,19 @@ $('close-book').onclick=()=>{book(false);$('toggle-book').focus()};
 $('shade').onclick=()=>book(false);
 window.addEventListener('resize',()=>{if(innerWidth>1000)book(false)});
 const inputText=t=>taskDetails.get(t).memo.value.trim();
+function updateProof(t){
+ const d=taskDetails.get(t);
+ const note=inputText(t),missing=['done','na'].includes(t.dataset.flag)&&!note;
+ d.remark.textContent=note?'记录　'+note:'记录　_____________________________';
+ const changed=t.classList.contains('needs-proof')!==missing;
+ t.classList.toggle('needs-proof',missing);
+ return changed;
+}
 function assignState(t,state){
  const d=taskDetails.get(t);
  t.dataset.flag=state;d.state.value=state;d.tick.checked=state==='done';
  d.print.textContent=(state==='done'?'☑ ':'□ ')+labels[state];
- d.remark.textContent=inputText(t)?'记录　'+inputText(t):'记录　_____________________________';
- t.classList.toggle('needs-proof',['done','na'].includes(state)&&!inputText(t));
+ updateProof(t);
 }
 function progress(){
  const n={done:0,na:0,block:0,doing:0,new:0};
@@ -87,7 +93,7 @@ for(const t of tasks){
  function change(flag){dirty=true;assignState(t,flag);progress();showTasks()}
  d.state.onchange=()=>change(d.state.value);
  d.tick.onchange=()=>change(d.tick.checked?'done':'new');
- d.memo.oninput=()=>{dirty=true;assignState(t,t.dataset.flag);progress()};
+ d.memo.oninput=()=>{dirty=true;if(updateProof(t))progress()};
  d.memo.onchange=()=>showTasks();
 }
 for(const id of ['step','flag','taskquery'])$(id).oninput=showTasks;
@@ -99,11 +105,14 @@ $('export').onclick=()=>{
  dirty=false;toast('已生成本机进度文件，请妥善保管。');
 };
 $('import').onclick=()=>$('read-progress').click();
+let importVersion=0;
 $('read-progress').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
+ const version=++importVersion;
  try{
    if(file.size>1250000)throw Error();
    const data=JSON.parse(await file.text());
+   if(version!==importVersion)return;
    if(data.format!=='construction-entry-1'||!Array.isArray(data.items)||data.items.length!==tasks.length)throw Error();
    const seen=new Set();
    for(const r of data.items){
@@ -115,20 +124,27 @@ $('read-progress').onchange=async e=>{
      const t=taskIndex.get(r.id);taskDetails.get(t).memo.value=r.note;assignState(t,r.status);
    }
    clearChecks();progress();dirty=false;toast('已导入 '+seen.size+' 项检查记录。');
- }catch{toast('记录格式或项目编号不符，当前记录未变。')}
+ }catch{if(version===importVersion)toast('记录格式或项目编号不符，当前记录未变。')}
 };
 $('reset').onclick=()=>{
  if(!confirm('清空本页全部检查进度？如需保留，请先取消并导出。'))return;
+ importVersion++;
  tasks.forEach(t=>{taskDetails.get(t).memo.value='';assignState(t,'new')});
  dirty=false;clearChecks();progress();toast('已清空本页记录。');
 };
 progress();showTasks();
 
+const sourceKeys=new WeakMap();
+function sourceText(node){
+ if(!sourceKeys.has(node))sourceKeys.set(node,normalize(node.textContent));
+ return sourceKeys.get(node);
+}
 function showSources(){
  const q=normalize($('srcquery').value),subject=$('srcgroup').value;
  let n=0;
  references.forEach(t=>{
-   t.hidden=!!((subject&&t.id.slice(4,5)!==subject)||(q&&!normalize(t.textContent).includes(q)));
+   const hide=!!((subject&&t.id.slice(4,5)!==subject)||(q&&!sourceText(t).includes(q)));
+   if(t.hidden!==hide)t.hidden=hide;
    if(!t.hidden)n++;
  });
  all('.srcgroup').forEach(g=>g.hidden=!g.querySelector('.source:not([hidden])'));
@@ -202,7 +218,7 @@ document.addEventListener('click',e=>{
  if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
  if(a.dataset.ref){e.preventDefault();openRef(a.dataset.ref);return}
  if(!a.getAttribute('href').startsWith('#'))return;
- if(a.hash==='#main')return;
+ if(a.hash==='#main'){e.preventDefault();$('main').focus({preventScroll:true});scrollTo(0,0);return;}
  e.preventDefault();const modal=a.closest('dialog');if(modal)modal.close();
  if(location.hash===a.hash)go();else location.hash=a.hash;
 });
@@ -217,6 +233,8 @@ for(const d of all('dialog')){
  });
 }
 const searchRows=[];
+function buildSearch(){
+if(searchRows.length)return;
 for(const ch of chapters){
  const name=ch.querySelector('h2').textContent;let at=ch.id;
  for(const row of all('h2,h3,p,li,tr,.note',ch)){
@@ -226,9 +244,11 @@ for(const ch of chapters){
  }
 }
 for(const t of tasks)searchRows.push({label:'检查 · '+t.id.slice(1),text:t.querySelector('strong').textContent+'　'+t.querySelector('dl').textContent,query:taskDetails.get(t).query,hash:'#'+t.id});
-for(const t of references)searchRows.push({label:'来源 · '+t.id.slice(4),text:t.querySelector('.external').textContent,query:normalize(t.textContent),hash:'#'+t.id});
+for(const t of references)searchRows.push({label:'来源 · '+t.id.slice(4),text:t.querySelector('.external').textContent,query:sourceText(t),hash:'#'+t.id});
+}
 function search(){
  const word=$('keyword').value.trim(),q=normalize(word),out=$('found');out.replaceChildren();
+ out.scrollTop=0;
  if(!q){
   out.append(el('p','fine','常查内容'));
   for(const k of ['焊工','安省','魁省','董事','担保','LMIA','留置','R105']){
@@ -236,24 +256,38 @@ function search(){
   }
   return;
  }
+ buildSearch();
  const hits=searchRows.filter(r=>r.query.includes(q));
  out.append(el('p','fine',hits.length?'共找到 '+hits.length+' 条。点击结果跳转到相应位置。':'未找到，试试省名、职业名称或文件编号。'));
- for(const row of hits){
+ let shown=0;
+ const more=el('button','suggest');more.type='button';
+ function next(){
+ const chunk=document.createDocumentFragment();
+ for(const row of hits.slice(shown,shown+40)){
    const a=el('a','hit');a.href=row.hash;
    const start=Math.max(0,row.text.toLowerCase().indexOf(word.toLowerCase())-32);
    a.append(el('span','',row.label),el('b','',(start?'…':'')+row.text.slice(start,start+115)));
-   out.append(a);
+   chunk.append(a);
  }
+ const first=chunk.firstChild;
+ shown+=chunk.childElementCount;
+ more.remove();out.append(chunk);
+ if(shown<hits.length){more.textContent='显示更多　'+shown+' / '+hits.length;out.append(more);}
+ if(shown>40)first?.focus();
+ }
+ more.onclick=next;
+ next();
 }
 $('finder').onclick=()=>{$('searchbox').showModal();$('keyword').select();search()};
-$('keyword').oninput=search;
+$('keyword').oninput=$('keyword').oncompositionend=e=>{if(!e.isComposing)search()};
 $('keyword').onkeydown=e=>{
- if(e.key==='Enter')$('found').querySelector('a')?.click();
+ if(e.isComposing)return;
+ if(e.key==='Enter'){e.preventDefault();$('found').querySelector('a')?.click();}
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('searchbox').close()}
 };
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.body.classList.contains('open-book')){book(false);$('toggle-book').focus()}
- if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){
+ if(!e.isComposing&&e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){
    e.preventDefault();$('finder').click();
  }
 });
