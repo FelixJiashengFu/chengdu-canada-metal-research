@@ -5,8 +5,8 @@ import json
 import re
 
 from .catalog import SITE, read
-from .company import ROOT, PHOTOS, SHEETS, SCRIPTS
-from .guides import GUIDES, products, guide_nav, guide_path, guide_body, lead_image
+from .company import ROOT, PHOTOS, BANNER, SHEETS, SCRIPTS
+from .guides import GUIDES, products, link_guides, guide_path, guide_body, lead_image
 from .overview import PUBLIC_PATHS, public_site, validate_public
 
 DOMAIN = SITE / 'domain'
@@ -23,7 +23,10 @@ DESCRIPTIONS = (
 HOMES = ('/', '/en/')
 PATHS = (*HOMES, *(guide_path(slug, en) for slug in GUIDES for en in (False, True)))
 IMAGES = {lead_image(item[1]) for item in GUIDES.values()} | {
-    'company/assets/previews/storefront.webp', 'company/assets/previews/hero.avif'}
+    'company/assets/previews/storefront.webp',
+    # No longer shown, but earlier pages and shared links still point here.
+    'company/assets/previews/hero.webp', 'company/assets/previews/hero.avif',
+    *(f'company/assets/previews/banner{size}.{ext}' for size in ('', '-small') for ext in ('avif', 'webp'))}
 EXTRAS = {'CNAME', BAIDU_FILE, 'research.html', '404.html', 'robots.txt', 'sitemap.xml',
           'company/guide.css', 'company/website.css', 'company/website.js',
           *IMAGES}
@@ -108,21 +111,21 @@ def join_assets(out):
 
 
 def home(template, out, en):
-    html = template.replace('<!-- PRODUCT_PATHS -->', guide_nav())
+    html = link_guides(template)
     # These two asset URLs must also work on /en/ and the historical /company/ URL.
     html = html.replace('src="assets/', 'src="/company/assets/').replace('"mark.svg"', '"/company/mark.svg"')
     # Announce the correct candidate before the blocking stylesheet and the app.
-    desktop = '/company/' + PHOTOS['3']
-    mobile = '/company/assets/previews/hero.webp'
-    avif = '/company/assets/previews/hero.avif'
-    preload = (f'<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{avif}" media="(max-width: 850px)">\n'
-               f'  <link rel="preload" as="image" fetchpriority="high" href="{desktop}" media="(min-width: 851px)">')
+    wide, small = ('/company/assets/previews/banner' + size for size in ('', '-small'))
+    narrow = 'media="(max-width: 850px)"'
+    preload = (f'<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{small}.avif" {narrow}>\n'
+               f'  <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{wide}.avif" media="(min-width: 851px)">')
     html = html.replace('<meta name="theme-color"',preload+'\n  <meta name="theme-color"')
-    original = f'<img width="2200" height="1467" src="{desktop}" alt="" fetchpriority="high">'
+    original = f'<img width="1500" height="1000" src="/company/{PHOTOS[BANNER]}" alt="" fetchpriority="high">'
     if html.count(original) != 1:
         raise ValueError('Check the lead image and preload links')
-    html = html.replace(original, f'<picture><source media="(max-width: 850px)" type="image/avif" srcset="{avif}">'
-                                  f'<source media="(max-width: 850px)" srcset="{mobile}">{original}</picture>')
+    html = html.replace(original, f'<picture><source {narrow} type="image/avif" srcset="{small}.avif">'
+                                  f'<source {narrow} srcset="{small}.webp"><source type="image/avif" srcset="{wide}.avif">'
+                                  f'<img width="1500" height="1000" src="{wide}.webp" alt="" fetchpriority="high"></picture>')
     # A native lazy image may be requested while the interactive sections above
     # it are still empty. Reserve its box, and load the sign only as it nears view.
     def storefront(match):
@@ -134,7 +137,7 @@ def home(template, out, en):
         raise ValueError('Expected one storefront photograph')
     html = html.replace('<body id="top">','<body id="top" data-home data-assets="/company/">')
     html = re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n', '', html)
-    html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,HOMES,TITLES[en],DESCRIPTIONS[en],'3'), html)
+    html = re.sub(r'<title>[^<]+</title>', lambda _:meta(en,HOMES,TITLES[en],DESCRIPTIONS[en],BANNER), html)
     html, nstyles = re.subn(r'  <link rel="stylesheet" href="[^"]+">\n','',html)
     html, nscripts = re.subn(r'<script src="[^"]+"></script>\n','',html)
     if nstyles != len(SHEETS)+1 or nscripts != len(SCRIPTS)+2:

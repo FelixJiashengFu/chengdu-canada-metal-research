@@ -94,6 +94,11 @@
   byId('product-total').textContent = products.size;
   byId('project-total').textContent = projectList.length;
   byId('photo-total').textContent = gallery.total;
+  byId('city-total').textContent = cityList.length;
+  for (const frame of all('[data-cover]')) {
+    const key = frame.dataset.cover;
+    frame.append(gallery.pictureFor(+key || key, { cover: true }));
+  }
   const refreshPortfolio = installPortfolio({ ...shared, ...gallery });
   details = installDetails({ ...shared, projects: projectList, ...gallery });
 

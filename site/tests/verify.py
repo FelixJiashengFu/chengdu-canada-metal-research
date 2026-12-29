@@ -54,7 +54,8 @@ def check_links(package,is_private):
             if name.endswith('/'):name+='index.html'
             assert name in package,(path,link,'missing file',name)
             anchor=url.fragment.split('?')[0]
-            if anchor and anchor!='mix' and not re.fullmatch(r'(ON|QC|PE|NB|NS|NL)-\d{3}',anchor):
+            # app.js opens the product catalogue at #catalogue; there is no element with that ID.
+            if anchor and anchor not in ('mix','catalogue') and not re.fullmatch(r'(ON|QC|PE|NB|NS|NL)-\d{3}',anchor):
                 assert anchor in docs[name].ids,(path,name,anchor,'unknown anchor')
     for path,css in [(k,v) for k,v in package.items() if k.endswith('.css')]:
         for ref in re.findall(r'url\(([^)]+)\)',css):
@@ -130,7 +131,7 @@ def main():
     assert not any('/submit.' in name or name.startswith('orders/') for name in members)
     for token in ('/api/inquiries','/api/admin/','id="send-inquiry"','challenges.cloudflare.com'):
         assert token not in members['company/index.html'],token
-    assert len(PHOTOS)==47
+    assert len(PHOTOS)==50
     assert all('company/'+file in public for file in PHOTOS.values())
     assert 'company/assets/works/storefront.webp' in public
     assert 'id="copy-final"' in public['company/index.html']

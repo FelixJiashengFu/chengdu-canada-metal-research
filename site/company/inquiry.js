@@ -576,7 +576,7 @@ function installInquiry({
           '18200475850'
       )
     );
-    brand.append(document.querySelector('.brand img').cloneNode(), company);
+    brand.append(document.querySelector('.brand .logo').cloneNode(true), company);
     const title = make('div', undefined, 'print-title');
     title.append(
       make('h1', t('立圣金属 · 工程询价清单', 'Lisheng Metal · Request for quotation')),

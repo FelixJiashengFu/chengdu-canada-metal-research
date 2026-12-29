@@ -7,7 +7,7 @@ from .company import ROOT
 GUIDES = {
     'railings': (
         ('rail',), '20',
-        ('玻璃护栏与不锈钢扶手', 'Glass railings and steel handrails'),
+        ('玻璃护栏与不锈钢扶手', 'Glass railings and stainless steel handrails'),
         ('楼梯与扶梯之间的玻璃护栏', 'Glass railing between stairs and escalator'),
         ('按楼梯、坡道、站厅或中庭分段列出长度。请标出转角、端部和固定位置，并注明玻璃、立柱及扶手的材质要求。',
          'List lengths by stair, ramp, concourse or atrium. Mark corners, ends and fixing points. Specify the glass, posts and handrail finish.')),
@@ -24,9 +24,9 @@ GUIDES = {
         ('把站厅、站台和出入口分开统计。固定设施请说明安装基面与设备接口，移动设施请注明数量和收纳条件。',
          'List concourse, platform and entrance items separately. For fixed equipment, describe the mounting surface and interfaces. For movable items, include counts and storage needs.')),
     'custom': (
-        ('custom',), '3',
+        ('custom',), '49',
         ('钣金加工与不锈钢定制', 'Sheet metal and custom stainless steelwork'),
-        ('不锈钢立柱连接件实拍', 'Stainless steel post and glass fittings'),
+        ('不锈钢折弯件实拍', 'Bent stainless steel profiles'),
         ('按零件图号列出材质、板厚、折弯、开孔与表面处理。展柜还需说明陈列物尺寸、照明和运输通道。',
          'Use a drawing reference for each part. Specify grade, thickness, bends, holes and finish. For cabinets, include display dimensions, lighting and delivery access.')),
     'materials': (
@@ -46,6 +46,12 @@ COMPARISONS = {
     'custom': (('C1','C2'), ('对比定制构件与钣金件', 'Compare custom parts and sheet metal')),
     'materials': (('M3','M5'), ('对比铝型材与铝单板', 'Compare aluminium profiles and panels')),
 }
+
+
+# Same outline as mark.svg. The second path follows the text colour on the navy header.
+LOGO = ('<svg viewBox="0 0 60 54" width="44" height="40" aria-hidden="true">'
+        '<path fill="#f0803c" d="M2 40 19 4h11L14 38h18l-5 11H2z"/>'
+        '<path fill="currentColor" d="M34 4h24l-5.1 11H37.3l-2.9 6h15.8l-13 28H31l4.8-10.6 3.2-7H19.6l4.8-10.3Z"/></svg>')
 
 
 def products():
@@ -68,8 +74,7 @@ def guide_path(slug, en):
 
 
 def lead_image(photo):
-    stem = 'hero' if photo == '3' else photo + '-guide'
-    return f'company/assets/previews/{stem}.webp'
+    return f'company/assets/previews/{photo}-guide.webp'
 
 
 def guide_links(en, active=None):
@@ -83,10 +88,14 @@ def guide_links(en, active=None):
     return '\n'.join(links)
 
 
-def guide_nav():
-    return ('<section class="wrap guide-links" aria-labelledby="guides-title">'
-            '<h2 id="guides-title" data-en="Product guides">产品选型指南</h2>'
-            '<div>' + guide_links(False) + '</div></section>')
+def link_guides(html):
+    """Point the product family cards at their guides. Offline editions keep the catalogue link."""
+    for slug in GUIDES:
+        card = f'href="#catalogue" data-system="{slug}"'
+        if html.count(card) != 1:
+            raise ValueError('Expected one product family card for ' + slug)
+        html = html.replace(card, f'href="{guide_path(slug, False)}" data-guide="{slug}"')
+    return html
 
 
 def guide_body(slug, en, data):
@@ -121,14 +130,14 @@ def guide_body(slug, en, data):
     return f'''<body id="top">
 <a class="skip" href="#main">{t('跳到正文','Skip to content')}</a>
 <header><div class="wrap">
-  <a class="brand" href="{home}"><img src="/company/mark.svg" width="44" height="40" alt="">{t('立圣金属','Lisheng Metal')}</a>
+  <a class="brand" href="{home}">{LOGO}{t('立圣金属','Lisheng Metal')}</a>
   <a href="{other}" hreflang="{t('en','zh-Hans')}" lang="{t('en','zh-Hans')}">{t('English','中文')}</a>
   <a class="quote" href="{home}#inquiry">{t('询价清单','RFQ list')}</a>
 </div></header>
 <main id="main" tabindex="-1">
   <div class="wrap">
     <nav class="crumb" aria-label="{t('当前位置','Breadcrumb')}"><a href="{home}">{t('首页','Home')}</a><span aria-hidden="true">/</span>
-      <a href="{home}#guides-title">{t('产品选型指南','Product guides')}</a></nav>
+      <a href="{home}#guides-title">{t('产品体系','Product families')}</a></nav>
     <div class="lead">
       <div><h1>{title_text}</h1><p>{escape(intro[en])}</p>
         <a class="guide-compare" href="{home}#compare-{','.join(compare)}">{escape(compare_label[en])} <span aria-hidden="true">→</span></a>

@@ -146,7 +146,8 @@ const settingsList = [
     key: 'plant',
     tab: ['工厂', 'Factories'],
     title: ['厂区通道与设备区', 'Plant walkways and equipment areas'],
-    photo: 42,
+    photo: 43,
+    borrowed: true,
     description: [
       '按通道、楼梯和设备检修区分别列项。请说明室内外环境、安装基面、所需材质和检修口的预留尺寸。',
       'List walkways, stairs and maintenance areas separately. Include exposure conditions, mounting surfaces, material grade and access opening sizes.'
@@ -157,13 +158,26 @@ const settingsList = [
     key: 'homes',
     tab: ['住宅与园区', 'Homes'],
     title: ['住宅楼梯与园区连廊', 'Residential stairs and walkways'],
-    photo: 43,
+    photo: 23,
+    borrowed: true,
     description: [
       '按楼栋或单元统计栏杆和扶手长度，可将标准段与转角段分开。需要按图定制时，请注明图号、表面处理和安装范围。',
       'List rails by building or unit, separating straight sections from corners. Include detail numbers, finish and installation scope for custom work.'
     ],
     ids: ['R13', 'R1', 'R14', 'R2', 'R5', 'C1']
   }
+];
+
+// Cities taken from the project names above or, for the depot, from the public report in notes.js.
+// Positions on the route diagram are in percent. Projects without a known city are left out.
+const cityList = [
+  { name: ['成都', 'Chengdu'], at: [13, 58], ids: 'cd30 cd8 cd cm jc air park', hub: true },
+  { name: ['西安', 'Xi’an'], at: [37, 32], ids: 'nanfeihong xian' },
+  { name: ['天津', 'Tianjin'], at: [62, 17], ids: 'tj' },
+  { name: ['沈阳', 'Shenyang'], at: [87, 17], ids: 'sy' },
+  { name: ['杭州', 'Hangzhou'], at: [87, 48], ids: 'hangzhou' },
+  { name: ['贵阳', 'Guiyang'], at: [28, 80], ids: 'guiyang' },
+  { name: ['广州', 'Guangzhou'], at: [60, 80], ids: 'gz' }
 ];
 
 function installPortfolio({
@@ -197,7 +211,8 @@ function installPortfolio({
       0,
       settingsList.findIndex(s => s.key === place())
     ),
-    group = 'all';
+    group = 'all',
+    everything = false;
   const selected = new Map(settingsList.map(s => [s.key, new Set()]));
   function showSelection() {
     const ids = selected.get(settingsList[chosen].key);
@@ -220,18 +235,15 @@ function installPortfolio({
     });
     if (withFocus) buttons[index].focus();
     panel.setAttribute('aria-labelledby', 'scene-' + s.key);
-    const photo = $('scene-image');
-    photo.replaceChildren(pictureFor(s.photo));
-    photo.onclick = () => openPhoto(s.photo);
+    $('scene-image').onclick = () => openPhoto(s.photo);
     $('scene-cap').textContent =
       s.key === 'metro'
-        ? t('站厅实拍', 'Station photograph')
+        ? t('站厅实拍，查看大图', 'Station photograph, enlarge')
         : s.key === 'office'
-          ? t('室内格栅玻璃门 · 工程实拍', 'Interior framed glass doors')
+          ? t('室内格栅玻璃门实拍，查看大图', 'Interior glass doors, enlarge photo')
           : s.key === 'retail'
-            ? t('中庭玻璃护栏 · 工程实拍', 'Glass railing at an atrium')
-            : t('构件参考 · 车站实拍', 'Component reference · Station photograph');
-    photo.setAttribute('aria-label', $('scene-cap').textContent + t('，放大查看', ', view photograph'));
+            ? t('中庭玻璃护栏实拍，查看大图', 'Atrium railing, enlarge photo')
+            : t('配图为车站实拍，作构件参考', 'Station photo, shown as a component reference');
     $('scene-title').textContent = t(...s.title);
     $('scene-description').textContent = t(...s.description);
     $('choices').replaceChildren(
@@ -283,16 +295,52 @@ function installPortfolio({
   function drawTabs() {
     tabs.replaceChildren(
       ...settingsList.map((s, i) => {
-        const b = button(t(...s.tab), 'sector');
+        const b = button(undefined, 'sector');
         b.id = 'scene-' + s.key;
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-controls', 'scene-panel');
-        b.prepend(icon('i-' + s.key));
+        const frame = make('span', undefined, 'shot');
+        frame.append(pictureFor(s.photo, { cover: true }));
+        if (s.borrowed) frame.append(make('small', t('车站实拍', 'Station photo')));
+        const label = make('span', undefined, 'name');
+        label.append(icon('i-' + s.key), make('strong', t(...s.tab)));
+        b.append(frame, label);
         b.onclick = () => scene(i);
         return b;
       })
     );
     scene(chosen);
+  }
+  let city = 0;
+  function showCity(index) {
+    city = index;
+    const { name, ids } = cityList[index],
+      rows = ids.split(' ').map(id => projectList.find(row => row[0] === id));
+    all('button', $('route-stops')).forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+    const names = make('div', undefined, 'route-names');
+    names.append(
+      ...rows.map(row => {
+        const b = button(t(row[2], row[3]), 'link', () => openProject(row[0]));
+        b.setAttribute('aria-haspopup', 'dialog');
+        return b;
+      })
+    );
+    $('route-detail').replaceChildren(
+      make('strong', t(...name) + t(' · ' + rows.length + ' 项', ' · ' + rows.length)),
+      names
+    );
+  }
+  function drawCities() {
+    $('route-stops').replaceChildren(
+      ...cityList.map(({ name, at, ids, hub }, i) => {
+        const b = button(undefined, hub ? 'stop hub' : 'stop', () => showCity(i));
+        b.style.left = at[0] + '%';
+        b.style.top = at[1] + '%';
+        b.append(make('i'), make('span', t(...name)), make('b', String(ids.split(' ').length)));
+        return b;
+      })
+    );
+    showCity(city);
   }
   const normalize = text =>
     text
@@ -308,11 +356,14 @@ function installPortfolio({
         (group === 'all' || row[1] === group) &&
         normalize(row.slice(2, 6).join(' ') + (row[8] || '')).includes(keyword)
     );
-    for (const row of matches) {
+    // The full list is long. Start with two rows unless the visitor is filtering or searching.
+    const brief = !everything && group === 'all' && !keyword;
+    for (const [n, row] of matches.entries()) {
       const [id, type, zh, en, zNote, eNote, , products] = row;
       const line = make('li', undefined, 'job');
       line.dataset.project = id;
       line.dataset.kind = type;
+      line.hidden = brief && n >= 8;
       const words = make('div');
       const name = make('strong'),
         opener = button(t(zh, en), 'job-open');
@@ -320,6 +371,7 @@ function installPortfolio({
       opener.onclick = () => openProject(id);
       name.append(opener);
       words.append(name, make('span', t(zNote, eNote)));
+      const actions = make('div', undefined, 'job-actions');
       line.append(words);
       if (row[9]) {
         const preview = button(t('查看实拍', 'View photo'), 'case-link');
@@ -327,7 +379,7 @@ function installPortfolio({
         preview.setAttribute('aria-haspopup', 'dialog');
         preview.setAttribute('aria-label', preview.textContent + ' · ' + t(zh, en));
         preview.onclick = () => openPhoto(row[9]);
-        words.append(preview);
+        actions.append(preview);
       }
       if (products) {
         const b = button(t('同类询价', 'Similar RFQ'), 'similar');
@@ -338,13 +390,19 @@ function installPortfolio({
             t('参考', 'Reference: ') + t(zh, en) + ' · ' + t('按本项目图纸', 'use my project drawings');
           if (addGroup(products.split(' '), spec)) openList();
         };
-        line.append(b);
+        actions.append(b);
       }
+      if (actions.childElementCount) line.append(actions);
       output.append(line);
     }
     $('record-count').textContent = t(
-      '显示 ' + matches.length + ' 项',
-      'Showing ' + matches.length + (matches.length === 1 ? ' project' : ' projects')
+      brief ? '显示 8 / ' + matches.length + ' 项' : '显示 ' + matches.length + ' 项',
+      'Showing ' + (brief ? '8 of ' : '') + matches.length + (matches.length === 1 ? ' project' : ' projects')
+    );
+    $('more-projects').hidden = !brief;
+    $('more-projects').textContent = t(
+      '显示全部 ' + matches.length + ' 项工程',
+      'Show all ' + matches.length + ' projects'
     );
     $('no-records').hidden = matches.length !== 0;
     all('button', filters).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.group === group)));
@@ -365,6 +423,11 @@ function installPortfolio({
     );
     projects();
   }
+  $('more-projects').onclick = () => {
+    everything = true;
+    projects();
+    all('.job-open', $('project-items'))[8].focus();
+  };
   search.oninput = projects;
   search.onsearch = projects;
   $('clear-project-query').onclick = () => {
@@ -382,7 +445,7 @@ function installPortfolio({
     const i = settingsList.findIndex(s => s.key === place());
     if (i > -1) {
       scene(i);
-      $('applications').scrollIntoView({ behavior: 'instant' });
+      $('sectors').scrollIntoView({ behavior: 'instant' });
     }
   }
   window.addEventListener('hashchange', openFromHash);
@@ -390,5 +453,6 @@ function installPortfolio({
   return () => {
     drawTabs();
     drawFilters();
+    drawCities();
   };
 }

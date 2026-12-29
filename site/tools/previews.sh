@@ -16,11 +16,20 @@ for path in station/detail-*.webp station/canopy.webp works/*.webp; do
     cwebp -quiet -metadata none "$@" -resize 160 0 -q 68 "$path" -o "previews/$name-small.webp"
 done
 cwebp -quiet -metadata none -resize 1120 0 -q 81 station/detail-03.webp -o previews/hero.webp
+# Home page banner, first slide. BANNER in tools/company.py names the same photograph.
+cwebp -quiet -metadata none -q 68 station/detail-41.webp -o previews/banner.webp
+cwebp -quiet -metadata none -resize 1120 0 -q 64 station/detail-41.webp -o previews/banner-small.webp
 cwebp -quiet -metadata none -resize 720 0 -q 79 works/storefront.webp -o previews/storefront.webp
 for number in 10 20 33; do
     cwebp -quiet -metadata none -resize 1120 0 -q 78 "station/detail-$number.webp" -o "previews/$number-guide.webp"
 done
 cwebp -quiet -metadata none -resize 1120 0 -q 78 works/grid.webp -o previews/grid-guide.webp
+# Portrait original: keep the bent profiles in a landscape frame.
+cwebp -quiet -metadata none -crop 0 330 1280 900 -resize 1120 0 -q 78 station/detail-49.webp -o previews/49-guide.webp
 # Uses the pinned, development-only encoder. The ordinary build reads the committed output.
 cd ../../tests
-node -e "require('sharp')('../company/assets/station/detail-03.webp').resize({width:1120}).avif({quality:60,effort:6,chromaSubsampling:'4:2:0'}).toFile('../company/assets/previews/hero.avif').catch(error=>{console.error(error);process.exitCode=1})"
+node -e "
+const sharp=require('sharp'),source='../company/assets/station/detail-41.webp',out='../company/assets/previews/';
+const make=(width,quality,effort,name)=>sharp(source).resize({width}).avif({quality,effort,chromaSubsampling:'4:2:0'}).toFile(out+name);
+Promise.all([make(1500,50,4,'banner.avif'),make(960,45,5,'banner-small.avif')]).catch(error=>{console.error(error);process.exitCode=1});
+"

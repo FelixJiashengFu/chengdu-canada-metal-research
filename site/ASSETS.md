@@ -2,13 +2,21 @@
 
 ## 公司资料
 
-公司站收录 47 张实拍，分为 5 张建筑门窗与护栏照片、6 组共 42 张车站设施照片。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。店面图为 AI 辅助正面示意，单独标注，不计入实拍。
+公司站收录 50 张实拍，分为 5 张建筑门窗与护栏照片、2 张钣金加工件照片、6 组共 43 张车站设施照片。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。店面图为 AI 辅助正面示意，单独标注，不计入实拍。
 
-`assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素首页及指南首图均从已有图片生成。小屏首图优先使用 `hero.avif`，不支持 AVIF 时加载 `hero.webp`。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1 至 C3 使用自绘的产品示意图标。大图缩放与离线单文件使用原图。
+`assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素指南首图均从已有图片生成。首页横幅第一张为 `banner`（宽屏）与 `banner-small`（850 像素以下），优先使用 AVIF，不支持时加载同名 WebP。横幅换图时，同步修改 `site/tools/company.py` 的 `BANNER`、`site/company/station.js` 的 `heroSlides`、模板中的首图地址和 `previews.sh`。钣金定制指南的首图为 `49-guide`。`hero.webp` 与 `hero.avif` 已不在页面上使用，为旧链接保留。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1、C3 使用自绘的产品示意图标。大图缩放与离线单文件使用原图。
 
 `site/company/assets/contact.png` 和 `site/company/assets/contact-en.png` 是中文、英文电子名片。二维码指向公司站相应语言入口。两版均在 1080、540、360 像素宽度下解码核验。变更联系方式或目标域名需更新名片，复核后再更新 `site/tools/company.py` 中对应校验值。
 
 `site/company/mark.svg` 为本站设计的 LS 字母组合，`site/brand.svg` 为研究页面设计的图形标识。二者均由矢量路径绘制，未经商标登记核查。页面中的实景不等同于特定公告所涉项目的履约证明。
+
+## 项目分布图
+
+首页的项目分布图是自绘的线路示意，没有使用地图底图，也不表示国界、省界或真实距离。城市与项目的对应关系在 `site/company/portfolio.js` 的 `cityList`，收录可确定城市的 14 项。城市取自项目名称，煎茶车辆段依据公开报道归入成都。
+
+## 版式参考
+
+首页的版块顺序和比例按公司要求参考了一家钢构企业的官网（2026 年 12 月）。文字、照片、图标和标识均为立圣自有或本仓库绘制，未使用该网站的素材。
 
 ## 地图
 

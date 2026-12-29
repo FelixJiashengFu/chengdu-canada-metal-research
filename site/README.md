@@ -18,7 +18,7 @@
 
 `products.js` 里的产品说明是通用选型知识，不代表库存、认证或已完成的供货。工程背景取自公开报道，按项目名称查得，只介绍整个项目。引用的网址须同时列入 `site/tools/company.py` 的 `CITED`，否则测试不通过。
 
-公司站展示 17 项工程和 47 张实拍。门店照片标明 AI 辅助正面示意。原有的 19 个产品编号（R1 至 R12、M1 至 M7）可以在线提交。含 R13 至 R19、D1 至 D5 或 C1 至 C3 中任意一项时，整单切换到微信询价。客户核对后自行复制并发送给付先生。删除这些项目后恢复在线提交。分流逻辑位于前端，收单服务的编号白名单保持原样。
+公司站展示 17 项工程和 50 张实拍。门店照片标明 AI 辅助正面示意。原有的 19 个产品编号（R1 至 R12、M1 至 M7）可以在线提交。含 R13 至 R19、D1 至 D5 或 C1 至 C3 中任意一项时，整单切换到微信询价。客户核对后自行复制并发送给付先生。删除这些项目后恢复在线提交。分流逻辑位于前端，收单服务的编号白名单保持原样。
 
 在仓库根目录运行 `node site/tests/quote-routes.cjs ../pages-preview chrome` 检查两种询价方式。该测试使用本地公开构建并阻止订单请求。部署到 GitHub Pages 后可将目录参数改成 `--live`，只读取公司站的静态文件。临时测试链接、私人审阅包和收单服务目录均不在发布清单内。
 
@@ -45,7 +45,8 @@ python -B site/build.py --edition checkout --out ../repo-preview
 ## 更新公司内容
 
 - `company/products.js` 中的 JSON 数组供中英文产品目录、详情、清单和静态指南共用。保留产品编号，按中、英顺序填写 `label`、`hint`、`what`、`use` 和 `tip`，搜索别名放入 `aliases`。新增类别要在 `tools/guides.py` 分配指南，并在 `company/catalogue.js` 的 `families` 中登记名称。没有实拍也不属于材料示意图的产品，可在模板放置 `drawing-编号` 矢量图标。
-- 项目和场景在 `company/portfolio.js`，背景资料、证书、标准和流程在 `company/notes.js`，相册及产品关系在 `company/station.js`。修改图片请参阅[图片与标识说明](ASSETS.md)。
+- 首页各版块的样式集中在 `company/home.css`，颜色变量在 `company/style.css` 开头。弹窗、清单和目录的样式在其余文件。横幅四张图的标题与说明在 `company/station.js` 的 `heroSlides`，第一张须与模板中的主标题一致。宽屏下横幅每 6.5 秒切换，访客操作后停止，系统设为减少动态效果时不自动切换。
+- 项目、场景和城市分布在 `company/portfolio.js`，背景资料、证书、标准和流程在 `company/notes.js`，相册及产品关系在 `company/station.js`。修改图片请参阅[图片与标识说明](ASSETS.md)。
 - 公司模板的 `data-en` 只用于纯文字节点。对应占位符、可访问名称、替代文字紧挨着 `data-ph`、`data-label`、`data-alt`。英文页由构建器直接生成，在浏览器中切换语言会保留已填写的清单。
 - 正式首页把合并后的 CSS 写入页面，延迟执行带版本标识的脚本。静态选型页单独加载 `guide.css`。新增文件须同时登记在 `tools/company.py` 的资源清单与模板，检查单文件离线版。直接编辑发布目录里的 `website.js` 或 `website.css` 会在下次构建时丢失。
 

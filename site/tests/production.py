@@ -112,7 +112,8 @@ def verify_site(site):
             else:
                 assert url.fragment in pages[target].ids, (filename, link)
     assert len(site['company/assets/previews/hero.webp']) < 65000
-    assert len(site['company/assets/previews/hero.avif']) < 24000
+    assert len(site['company/assets/previews/banner-small.avif']) < 40000
+    assert len(site['company/assets/previews/banner.avif']) < 110000
     assert 'url(/company/assets/materials.webp)' in site['index.html']
     assert 'data-home data-assets="/company/"' in site['en/index.html']
     assert len(site['company/website.js']) < 205000

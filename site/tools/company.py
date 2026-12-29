@@ -17,12 +17,14 @@ LEGACY_PHOTOS = (
 ).split()
 PHOTOS = {
     str(n): f'assets/station/detail-{n:02}.webp'
-    for n in range(3,47) if n not in (4,9,21)
+    for n in range(3,50) if n not in (4,9,21)
 }
 PHOTOS['canopy'] = 'assets/station/canopy.webp'
 PHOTOS.update({key:f'assets/works/{key}.webp' for key in ('grid','folding','pair','retail','atrium')})
 STOREFRONT = 'assets/works/storefront.webp'
-SHEETS = ('style','station','profile','works','details','catalogue')
+# The first photograph in the home page banner. Regenerate previews/banner* when it changes.
+BANNER = '41'
+SHEETS = ('style','home','station','works','details','catalogue')
 SCRIPTS = ('products','interface','drafts','inquiry','portfolio','notes','catalogue','details','app')
 PREVIEWS = tuple(f'assets/previews/{name}{suffix}.webp'
                  for name in PHOTOS for suffix in ('', '-small'))
@@ -82,9 +84,9 @@ def standalone():
     html = html.replace('"mark.svg"', '"' + data_uri(ROOT / 'mark.svg') + '"')
     html = html.replace('"'+STOREFRONT+'"', '"'+data_uri(ROOT / STOREFRONT)+'"')
     files = {name:data_uri(ROOT / path) for name,path in PHOTOS.items()}
-    html = html.replace('src="'+PHOTOS['3']+'"', 'src="'+files['3']+'"')
+    html = html.replace('src="'+PHOTOS[BANNER]+'"', 'src="'+files[BANNER]+'"')
     station = (ROOT / 'station.js').read_text('utf-8')
-    shots=re.findall(r"""\[\s*['"]?(\w+)['"]?,\s*['"][0-9 ]+['"],\s*['"][RD]\d+['"]""", station)
+    shots=re.findall(r"""\[\s*['"]?(\w+)['"]?,\s*['"][0-9 ]+['"],\s*['"][RDC]\d+['"]""", station)
     if sorted(shots)!=sorted(files):
         raise ValueError('Photo inventory does not match station gallery')
     station += '\nstationPhotos.files=' + json.dumps(files, separators=(',', ':')) + ';'

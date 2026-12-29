@@ -168,6 +168,10 @@ async function details(p,width){
     await p.locator('#sheet-back').click();
   }
   assert.equal(names.size,34);await p.keyboard.press('Escape');
+  const more=p.locator('#more-projects');
+  assert.equal(await p.locator('.job:visible').count(),await more.isVisible()?8:17);
+  if(await more.isVisible())await more.click();
+  assert.equal(await p.locator('.job:visible').count(),17);
   for(let i=0;i<17;i++){
     await p.locator('.job-open').nth(i).click();names.add(await title());
     assert((await p.locator('#sheet-body').innerText()).length>40);await fit(p,'project '+i+' '+width);
@@ -216,22 +220,41 @@ async function company(browser,url){
     assert.equal(png.suggestedFilename(),'立圣金属-微信名片.png');
     assert.equal((await fs.stat(await png.path())).size,(await fs.stat(resolve(__dirname,'../company/assets/contact.png'))).size);
     await p.keyboard.press('Escape');
-    await p.locator('#hero-next').click();await p.locator('#hero-prev').click();
+    const headline=()=>p.locator('#main-title').innerText(),slides=new Set([await headline()]);
+    for(let i=0;i<3;i++){
+      await p.locator('#hero-next').click();slides.add(await headline());
+      assert.equal(await p.locator('#slide-steps [aria-pressed=true]').count(),1);
+    }
+    assert.equal(slides.size,4);
+    await p.locator('#hero-next').click();assert.equal(await headline(),'不锈钢工程与门窗系统');
+    await p.locator('[data-system=doors]').click();
+    assert.equal(await p.locator('#catalogue-group').inputValue(),'door');
+    assert.equal(await p.locator('.catalogue-item').count(),10);await p.keyboard.press('Escape');
+    const cities=await p.locator('.stop').count();let listed=0;
+    assert.equal(cities,+await p.locator('#city-total').textContent());
+    for(let i=0;i<cities;i++){await p.locator('.stop').nth(i).click();listed+=await p.locator('.route-names button').count();}
+    assert.equal(listed,14);await fit(p,'cities '+width);
+    await p.locator('.route-names button').first().click();await p.locator('#sheet[open]').waitFor();await p.keyboard.press('Escape');
+    if(width>760){
+      assert.equal(await p.locator('#cases-prev').getAttribute('aria-disabled'),'true');
+      while(await p.locator('#cases-next').getAttribute('aria-disabled')==='false'){await p.locator('#cases-next').click();await p.waitForTimeout(60);}
+      await p.locator('#cases-prev').click();
+    }
     await p.locator('#all-photos').click();
     await fit(p,'gallery '+width);
     await p.locator('#zoom-in').click();assert.equal(await p.locator('#zoom-level').innerText(),'150%');await p.locator('#zoom-out').click();
-    assert.equal(await p.locator('#thumbs button').count(),47);
+    assert.equal(await p.locator('#thumbs button').count(),50);
     if(width===1440){
       const seen=new Set();
-      for(let i=0;i<47;i++){
+      for(let i=0;i<50;i++){
         seen.add(await p.locator('#shot-title').textContent());
-        assert.equal(await p.locator('#number').textContent(),(i+1)+' / 47');
+        assert.equal(await p.locator('#number').textContent(),(i+1)+' / 50');
         const rect=await p.locator('#picture svg').boundingBox();
         assert(rect.width>120 && rect.height>100);
         await p.keyboard.press('ArrowRight');
       }
-      assert.equal(seen.size,47);
-      await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#number').textContent(),'47 / 47');
+      assert.equal(seen.size,50);
+      await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#number').textContent(),'50 / 50');
     }
     await p.locator('#add-photo').click();
     await p.locator('#gallery [data-open-list]').click();
@@ -282,7 +305,7 @@ async function company(browser,url){
     assert(await p.locator('#projects details').nth(1).locator('.record').isVisible());
     await p.close();
   }
-  console.log('OK company, 47 gallery views, saved contact, input validation, drafts, two languages and CSV at',viewports);
+  console.log('OK company, 50 gallery views, saved contact, input validation, drafts, two languages and CSV at',viewports);
 }
 async function members(browser,base){
   for(const width of viewports){
