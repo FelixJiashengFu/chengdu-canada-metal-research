@@ -1,6 +1,4 @@
-import {$,all,ask,button,call,channelNames,forget,guard,hooks,leave,make,messages,notice,on,productName,run,saveCSV,stamp,tell,unitName} from './kit.js';
-import {customerPage,customersPage,dealPage,dealsPage,home,reportPage} from './business.js';
-import {quotePage} from './quote.js';
+import {$,all,ask,button,call,channelNames,clearSearch,forget,guard,hooks,leave,make,messages,notice,on,pagedList,productName,run,saveCSV,stamp,tell,unitName} from './kit.js';
 import {accessTab,dataTab,passkeyLogin,passkeysWork,quotesTab} from './access.js';
 
 const states={new:'待跟进',following:'跟进中',quoted:'已报价',closed:'已结束'};
@@ -19,7 +17,7 @@ const checkNotes={
 const randomCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const shownCode=()=>randomCode().match(/.{5}/g).join('-');
 const drawn=['home','deals','deal','quote','customers','customer','report'];
-let before,current,readyKey='',selectedRef='',ticket='',version=0,info,wanted='',turn=0;
+let current,readyKey='',selectedRef='',ticket='',statusVersion=0,info,wanted='',turn=0;
 function show(view){
   $('busy').hidden=true;
   const outside=view==='login'||view==='activate';
@@ -31,7 +29,7 @@ function show(view){
   }
 }
 function clearPrivate(){
-  version++;turn++;forget();
+  statusVersion++;turn++;forget();
   current=null;info=null;readyKey='';selectedRef='';guard.dirty=false;guard.copy=null;
   for(const d of all('dialog[open]')){d.close();}
   for(const id of ['rows','body','paper',...drawn,'p-access','p-quotes','p-data']){$(id).replaceChildren();}
@@ -70,7 +68,9 @@ function lockSend(){
   $('send').disabled=locked;$('send').dataset.locked=locked?'1':'0';
 }
 async function status(){
-  info=await call('status');
+  const request=++statusVersion,result=await call('status');
+  if(request!==statusVersion){return;}
+  info=result;
   for(const key of ['total','fresh','attention']){$(key).textContent=info[key];}
   $('who-name').textContent=info.me.name;
   $('n-orders').textContent=info.fresh;$('n-orders').hidden=!info.fresh;
@@ -109,10 +109,7 @@ function rowButton(order){
   row.onclick=run(()=>detail(order.reference),row);
   return row;
 }
-async function loadRows(more=false){
-  const n=++version;
-  const data=await call('list',{ref:$('ref').value.trim(),state:$('filter').value,before:more?before:0});
-  if(version!==n){return;}
+const loadRows=pagedList('list',()=>({ref:$('ref').value.trim(),state:$('filter').value}),(data,more)=>{
   if(!more){$('rows').replaceChildren();}
   if(!data.orders.length&&!more){
     const empty=make('div',undefined,'empty');
@@ -121,20 +118,18 @@ async function loadRows(more=false){
     $('rows').append(empty);
   }
   for(const order of data.orders){$('rows').append(rowButton(order));}
-  before=data.orders.at(-1)?.seq;
   $('more').hidden=!data.more;
-}
+  return data.more?data.orders.at(-1)?.seq:null;
+},0);
 async function inbox(){
   const n=turn;
-  await status();await loadRows();
+  await loadRows();
   if(n!==turn){return;}
   show('orders');
   if(selectedRef){const ref=selectedRef;selectedRef='';await detail(ref);}
 }
 async function settings(tab){
   const n=turn;
-  await status();
-  if(n!==turn){return;}
   const owner=info.me.role==='owner',names=owner?['access','wechat','quotes','data']:['access','wechat'];
   const chosen=names.includes(tab)?tab:'access';
   for(const name of ['access','wechat','quotes','data']){
@@ -149,11 +144,22 @@ async function settings(tab){
   $('t-'+chosen).scrollIntoView({block:'nearest',inline:'nearest'});
   if(chosen==='wechat'){if(readyKey){$('send').focus();}else if(info.pending){$('pair-code').focus();}}
 }
+// Login, settings and the inbox don't need the job or quotation editors.
+const business=draw=>async param=>{
+  const n=turn,module=await import('./business.js');
+  if(n===turn){await draw(module,param);}
+};
 const pages={
-  home:()=>home($('home'),info.me),orders:inbox,
-  deals:p=>dealsPage($('deals'),p,info.me),deal:p=>dealPage($('deal'),p,info.me),quote:p=>quotePage($('quote'),p),
-  customers:()=>customersPage($('customers')),customer:p=>customerPage($('customer'),p,info.me),
-  report:()=>reportPage($('report')),settings
+  home:business(m=>m.home($('home'),info.me)),orders:inbox,
+  deals:business((m,p)=>m.dealsPage($('deals'),p,info.me)),
+  deal:business((m,p)=>m.dealPage($('deal'),p,info.me)),
+  quote:async p=>{
+    const n=turn,{quotePage}=await import('./quote.js');
+    if(n===turn){await quotePage($('quote'),p);}
+  },
+  customers:business(m=>m.customersPage($('customers'))),
+  customer:business((m,p)=>m.customerPage($('customer'),p,info.me)),
+  report:business(m=>m.reportPage($('report'))),settings
 };
 let shown='';
 /** The address decides what is shown, so back, forward and refresh all work. */
@@ -161,10 +167,13 @@ async function open(){
   const [view='home',param='']=(location.hash.startsWith('#/')?location.hash.slice(2):'home').split('/');
   const n=++turn,known=Object.hasOwn(pages,view)?view:'home';
   // The first page needs to know who is signed in. Later pages refresh the counters alongside.
-  const counters=['orders','settings'].includes(known)&&info?null:status();
-  if(!info){await counters;}
+  let argument;
+  try{argument=decodeURIComponent(param);}
+  catch{history.replaceState(history.state,'','#/home');return open();}
+  const counters=status();
+  if(!info||known==='settings'){await counters;}
   if(n!==turn){return;}
-  await Promise.all([pages[known](decodeURIComponent(param)),counters]);
+  await Promise.all([pages[known](argument),counters]);
   if(n!==turn){return;}
   show(known);
   for(const id of drawn){if(id!==known){$(id).replaceChildren();}}
@@ -282,7 +291,7 @@ on('convert',async()=>{
   notice((made.returning?'已转为业务单，并归到同一联系方式的老客户名下。':'已转为业务单，客户资料也建好了。')+(made.attachment?'客户的附件还在原询价里，90 天后会删除，请及时下载保存。':''));
 });
 for(const tab of all('[data-view]')){tab.onclick=run(()=>go(tab.dataset.view));}
-on('refresh',inbox);on('back',()=>go('orders'));on('channel',()=>go('settings/wechat'));
+on('refresh',()=>go('orders'));on('back',()=>go('orders'));on('channel',()=>go('settings/wechat'));
 const settingTabs=all('[role=tab]',$('settings'));
 settingTabs.forEach(tab=>{tab.onclick=run(()=>go('settings/'+tab.id.slice(2)));});
 document.querySelector('.tabs').onkeydown=event=>{
@@ -294,7 +303,7 @@ document.querySelector('.tabs').onkeydown=event=>{
 on('more',()=>loadRows(true));
 $('filter').onchange=run(()=>loadRows());
 $('find').onsubmit=run(()=>loadRows());
-$('ref').onsearch=run(()=>loadRows());
+clearSearch($('ref'),loadRows);
 all('#summary [data-status]').forEach(b=>b.onclick=run(async()=>{
   $('ref').value='';$('filter').value=b.dataset.status;await loadRows();
 },b));

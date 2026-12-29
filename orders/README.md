@@ -112,10 +112,15 @@ python -B site/build.py --edition public --out ../pages-preview
 npm ci --prefix site/tests
 cd orders
 NODE_PATH=../site/tests/node_modules node tests/browser.cjs ../../pages-preview
+NODE_PATH=../site/tests/node_modules node tests/pages.cjs
 NODE_PATH=../site/tests/node_modules node tests/console.cjs
 ```
 
 测试只访问本机模拟服务。`tests/console.cjs` 从询价走到收款，包含 PDF、两个窗口同时修改、同事开通、导出、指纹登录和四种屏宽，每屏都做无障碍扫描。
+
+`tests/pages.cjs` 检查首次登录加载量、刷新收件箱的请求数、三种列表变更关键词后的分页、回车搜索、清空搜索框以及报表请求乱序返回。可在命令末尾加 `webkit` 或 `firefox` 复测。模拟列表只使用测试数据，不需要登录线上后台。
+
+后台仅在打开业务页面时加载业务单和报价编辑器。登录、设置和收件箱可以独立使用。修改模块依赖时，在 `admin/index.html` 中只预加载登录需要的模块，保留 Worker 现有的缓存策略。列表的分页游标与生成它的筛选条件绑定，搜索词或负责人条件变化后须从第一页加载。
 
 ## 从旧收单台升级
 

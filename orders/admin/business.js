@@ -1,5 +1,5 @@
 // Workbench, jobs, customers and reports.
-import {$,ask,at,badge,button,call,channelNames,dateOf,el,empty,facts,field,flow,go,icon,link,guard,make,money,notice,productName,products,quoteStates,run,saveOver,select,sheet,sources,stages,stamp,today,unitName,units,working} from './kit.js';
+import {$,ask,at,badge,button,call,channelNames,clearSearch,dateOf,el,empty,facts,field,flow,go,icon,link,guard,make,money,notice,pagedList,productName,products,quoteStates,run,saveOver,select,sheet,sources,stages,stamp,today,unitName,units,working} from './kit.js';
 
 const heading=(eyebrow,title,...actions)=>el('div',{class:'heading'},el('div',{},el('p',{class:'eyebrow'},eyebrow),el('h1',{tabindex:'-1'},title)),el('div',{class:'actions'},actions));
 const dueText=due=>due?due<today()?'逾期 '+due.slice(5):due===today()?'今天跟进':'跟进 '+due.slice(5):'';
@@ -47,22 +47,22 @@ export async function dealsPage(root,name,me){
   const chosen=Object.hasOwn(stages,name)||filters.some(f=>f[0]===name)?name:'open';
   const search=el('input',{type:'search',id:'deal-search',maxlength:60,placeholder:'客户、公司、项目、电话后四位或单号','aria-label':'搜索业务单'});
   const mine=el('input',{type:'checkbox'}),rows=el('div',{class:'rows framed'}),more=button('载入更多','outline center');
-  let before=null,turn=0;
-  async function load(next=false){
-    const n=++turn,q=search.value.trim();
-    const data=await call('deals',{...(q?{q,mine:mine.checked}:query(chosen,mine.checked)),before:next?before:null});
-    if(n!==turn){return;}
+  const load=pagedList('deals',()=>{
+    const q=search.value.trim();
+    return q?{q,mine:mine.checked}:query(chosen,mine.checked);
+  },(data,next,{q})=>{
     if(!next){rows.replaceChildren();}
     rows.append(...data.deals.map(dealRow));
     if(!rows.childElementCount&&!data.next){rows.append(q?empty('没有找到','至少输入两个字。按电话查找时，请输入完整号码或后四位。'):empty('这里还没有业务单','把询价转成业务单，或直接新建一张。'));}
-    before=data.next;more.hidden=!data.next;
-  }
+    more.hidden=!data.next;
+    return data.next;
+  });
   more.onclick=run(()=>load(true),more);mine.onchange=run(()=>load());
   root.replaceChildren(heading('跟进、报价、执行和收款','业务单',button('新建业务单','primary',()=>newDeal(me))),
     el('form',{class:'searchbar',role:'search',onsubmit:run(()=>load())},search,el('button',{type:'submit',class:'outline'},'搜索'),el('label',{class:'check'},mine,'只看我负责的')),
     el('div',{class:'chips'},(filters.some(f=>f[0]===chosen)?filters:[...filters,[chosen,stages[chosen]]]).map(([key,text])=>el('button',{type:'button','aria-pressed':String(key===chosen),onclick:run(()=>go('deals/'+key))},text))),
     rows,more);
-  search.onsearch=run(()=>load());
+  clearSearch(search,load);
   await load();
 }
 
@@ -288,20 +288,18 @@ function addCustomer(){
 }
 export async function customersPage(root){
   const search=el('input',{type:'search',maxlength:60,placeholder:'称呼、公司或电话后四位','aria-label':'搜索客户'}),rows=el('div',{class:'rows framed'}),more=button('载入更多','outline center');
-  let before=null,turn=0;
-  async function load(next=false){
-    const n=++turn,q=search.value.trim(),data=await call('customers',{q,before:next?before:null});
-    if(n!==turn){return;}
+  const load=pagedList('customers',()=>({q:search.value.trim()}),(data,next,{q})=>{
     if(!next){rows.replaceChildren();}
     rows.append(...data.customers.map(c=>el('a',{class:'row customer-row',href:'#/customer/'+c.id,onclick:e=>{e.preventDefault();go('customer/'+c.id);}},
       el('span',{class:'main'},el('strong',{},c.details.name),el('small',{},c.details.company||'个人客户')),el('span',{},c.details.contacts[0]?.value||'—'),el('span',{},c.deals+' 张业务单'))));
     if(!rows.childElementCount&&!data.next){rows.append(q?empty('没有找到','至少输入两个字。按电话查找时，请输入完整号码或后四位。'):empty('还没有客户','询价转成业务单时会自动建档，也可以手动添加。'));}
-    before=data.next;more.hidden=!data.next;
-  }
+    more.hidden=!data.next;
+    return data.next;
+  });
   more.onclick=run(()=>load(true),more);
   root.replaceChildren(heading('联系方式和往来记录','客户',button('添加客户','primary',addCustomer)),
     el('form',{class:'searchbar',role:'search',onsubmit:run(()=>load())},search,el('button',{type:'submit',class:'outline'},'搜索')),rows,more);
-  search.onsearch=run(()=>load());
+  clearSearch(search,load);
   await load();
 }
 /** The company mailbox is outside this system, so the owner gets a list to search for there. */
@@ -378,8 +376,11 @@ export async function reportPage(root){
   const from=el('input',{type:'date',value:shift(-11),'aria-label':'开始日期'}),to=el('input',{type:'date',value:now,max:now,'aria-label':'结束日期'}),result=el('div',{});
   const ranges=[['近 12 个月',shift(-11),now],['今年',now.slice(0,4)+'-01-01',now],['本月',shift(0),now],['上月',shift(-1),lastDay(-1)]];
   const chips=el('div',{class:'chips'},ranges.map(([name,a,b],i)=>el('button',{type:'button','aria-pressed':String(!i),onclick:run(async()=>{from.value=a;to.value=b;await load(name);})},name)));
+  let sequence=0;
   async function load(name=''){
-    const r=await call('report',{from:from.value,to:to.value});
+    const request=++sequence,range={from:from.value,to:to.value};
+    const r=await call('report',range);
+    if(request!==sequence||from.value!==range.from||to.value!==range.to){return;}
     for(const chip of chips.children){chip.setAttribute('aria-pressed',String(chip.textContent===name));}
     const months=[];
     for(let [y,m]=r.from.split('-').map(Number);y+'-'+String(m).padStart(2,'0')<=r.to.slice(0,7);m===12?(y++,m=1):m++){months.push(y+'-'+String(m).padStart(2,'0'));}

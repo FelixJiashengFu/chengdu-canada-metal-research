@@ -150,6 +150,29 @@ export function run(fn,node){
 }
 export const on=(id,fn)=>{$(id).onclick=run(fn,$(id));};
 
+// A cursor belongs only to the exact query that produced the visible rows.
+// Typing before pressing "more" starts the new search at its first page.
+export function pagedList(path,filters,render,first=null){
+  let key,cursor,sequence=0;
+  return async (next=false)=>{
+    const request=++sequence,params=filters(),current=JSON.stringify(params);
+    const append=next&&current===key&&cursor!==null&&cursor!==undefined;
+    let data;
+    try{data=await call(path,{...params,before:append?cursor:first});}
+    catch(error){if(request===sequence){throw error;}return;}
+    if(request!==sequence){return;}
+    cursor=render(data,append,params);
+    key=current;
+  };
+}
+// Native search fields also fire "search" on Enter in some browsers.
+// Submit handles Enter. Only clearing the field needs a separate reload.
+export function clearSearch(input,load){
+  input.oninput=run(event=>{
+    if(!event.isComposing&&!input.value){return load();}
+  });
+}
+
 /** A question with an optional answer. Resolves to null when dismissed, and to 'second' for the other choice. */
 export function ask({title,text,label,required=false,action='确定',second='',danger=false,value='',multiline=true}){
   return new Promise(resolve=>{
