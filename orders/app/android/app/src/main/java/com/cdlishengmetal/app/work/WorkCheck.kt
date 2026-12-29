@@ -8,6 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.cdlishengmetal.app.CONSENT
 import com.cdlishengmetal.app.data.Api
 import com.cdlishengmetal.app.data.ApiError
 import com.cdlishengmetal.app.data.Store
@@ -24,7 +25,7 @@ class WorkCheck(context: Context, parameters: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         val store = Store(applicationContext)
         val person = store.person
-        if (!store.workNotices || person == null || person.attendanceOnly) return Result.success()
+        if (store.consent < CONSENT || !store.workNotices || person == null || person.attendanceOnly) return Result.success()
         var newest = 0L
         val now = try {
             if (!Api.signedIn()) throw ApiError("sign_in")

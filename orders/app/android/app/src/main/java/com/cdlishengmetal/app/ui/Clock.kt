@@ -58,7 +58,7 @@ fun ClockPage(activity: MainActivity, model: AppModel, session: AppModel.Session
     // Read again whenever the person returns, because the shift may have changed elsewhere.
     LifecycleResumeEffect(attendance) { attendance.refresh(); onPauseOrDispose { } }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { PunchPanel(activity, attendance, session.person.name) }
+        item { PunchPanel(activity, model, attendance, session.person.name) }
         if (session.person.owner) item {
             QuietButton("团队考勤与打卡地点", Modifier.fillMaxWidth()) { model.openOffice("attendance") }
         }
@@ -71,11 +71,14 @@ fun ClockPage(activity: MainActivity, model: AppModel, session: AppModel.Session
 }
 
 @Composable
-private fun PunchPanel(activity: MainActivity, attendance: Attendance, name: String) {
+private fun PunchPanel(activity: MainActivity, model: AppModel, attendance: Attendance, name: String) {
     val now by produceState(attendance.now(), attendance) { while (true) { value = attendance.now(); delay(500) } }
     val open = attendance.open
     var leaving by remember { mutableStateOf<Shift?>(null) }
-    fun punch(shift: Shift?) = activity.askForLocation { allowed -> if (allowed) attendance.punch(shift) { activity.visible } }
+    // A position takes a while. By then someone else may have signed in, and the punch must not count for them.
+    fun punch(shift: Shift?) = activity.askForLocation { allowed ->
+        if (allowed) attendance.punch(shift) { activity.visible && model.session?.attendance === attendance }
+    }
 
     Panel(padding = PaddingValues(0.dp)) {
         Column(Modifier.fillMaxWidth().background(Ink.night).padding(20.dp), Arrangement.spacedBy(4.dp)) {

@@ -3,9 +3,6 @@ on:
   workflow_dispatch:
   pull_request:
     paths: ['orders/**', '.github/workflows/app.yml']
-  push:
-    branches: [feat/native-app]
-    paths: ['orders/**', '.github/workflows/app.yml']
 permissions:
   contents: read
 concurrency:

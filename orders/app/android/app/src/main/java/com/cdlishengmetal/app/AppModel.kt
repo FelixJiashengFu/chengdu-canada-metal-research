@@ -82,7 +82,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     /** Called after the server has accepted a login code, an invitation or a fingerprint. */
     suspend fun signedIn() {
-        val person = whoAmI()
+        // A session without a known person must not stay, or the next start would open it under the previous name.
+        val person = try { whoAmI() } catch (error: ApiError) { Api.forgetSession(); throw error }
         if (store.person?.id != person.id) {
             store.forgetPerson()
             applyReminders()

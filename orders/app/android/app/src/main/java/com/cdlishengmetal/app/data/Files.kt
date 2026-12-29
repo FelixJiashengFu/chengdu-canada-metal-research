@@ -22,8 +22,12 @@ class Files(private val context: Context, person: Person) {
         val target = generateSequence(0) { it + 1 }
             .map { File(folder, if (it == 0) clean else "$stem ($it)$ending") }.first { !it.exists() }
         val partial = File(context.cacheDir, "saving-${System.nanoTime()}")
-        partial.writeBytes(bytes)
-        if (!partial.renameTo(target)) { partial.copyTo(target); partial.delete() }
+        try {
+            partial.writeBytes(bytes)
+            if (!partial.renameTo(target)) partial.copyTo(target)
+        } finally {
+            partial.delete()
+        }
         return target
     }
 

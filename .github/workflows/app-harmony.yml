@@ -2,10 +2,7 @@ name: app-harmony
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['orders/app/harmony/**', 'orders/app/legal/**', '.github/workflows/app-harmony.yml']
-  push:
-    branches: [feat/native-app-harmony, feat/native-app]
-    paths: ['orders/app/harmony/**', 'orders/app/legal/**', '.github/workflows/app-harmony.yml']
+    paths: ['orders/app/harmony/**', 'orders/app/legal/**', 'orders/app/android/app/src/main/assets/**', '.github/workflows/app-harmony.yml']
 permissions:
   contents: read
 concurrency:
