@@ -151,8 +151,11 @@ struct InquiryDetailView: View {
                         Label(message, systemImage: "checkmark.circle").font(.callout)
                     }
                     if let inquiry, let details = inquiry.details {
-                        summary(inquiry, details)
-                        actions(inquiry)
+                        LandscapeCards(firstShare:0.55) {
+                            summary(inquiry,details)
+                        } second: {
+                            actions(inquiry)
+                        }
                         if let lines = details.rows, !lines.isEmpty {
                             SalesCard(title: "询价明细 · \(lines.count) 项", icon: "list.bullet") {
                                 SalesProductRows(lines: lines)

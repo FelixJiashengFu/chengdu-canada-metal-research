@@ -45,8 +45,11 @@ private struct AttendanceScreen: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if store.loaded {
-                    clockCard
-                    punchCard
+                    LandscapeCards(firstShare:0.41) {
+                        clockCard
+                    } second: {
+                        punchCard
+                    }
                     if store.user.isOwner { sitePanel }
                     AttendanceRecords(store: store, export: export)
                 } else if !started || store.busy {

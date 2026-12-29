@@ -77,12 +77,16 @@ test_family() {
   echo "Testing $description"
   bundle="$root/$family.xcresult"
   if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-    xcrun simctl bootstatus "$id" -b
+    xcrun simctl bootstatus "$id" -b > "$root/$family-boot.log" 2>&1 || {
+      tail -25 "$root/$family-boot.log"
+      return 1
+    }
+    tail -3 "$root/$family-boot.log"
   fi
   options=(-destination "platform=iOS Simulator,id=$id" -configuration Debug -parallel-testing-enabled NO
       -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -resultBundlePath "$bundle")
   if ! xcodebuild "${project[@]}" "${options[@]}" test </dev/null 2>&1 | tee "$out/$family.log" | \
-      grep -E '(error:|warning:|Test [Cc]ase|[Ee]xecuted [0-9]+ test| TEST |Testing failed|[Ff]ailure|[Tt]imed out)'; then
+      awk '/error:|warning:|Test [Cc]ase|[Ee]xecuted [0-9]+ test| TEST |Testing failed|[Ff]ailure|[Tt]imed out/ { print; fflush() }'; then
     failures=1
   fi
   if [[ -d "$bundle" ]]; then

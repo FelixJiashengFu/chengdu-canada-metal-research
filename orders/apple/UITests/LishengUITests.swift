@@ -4,6 +4,8 @@ import XCTest
 final class LishengUITests: XCTestCase {
     @MainActor private func launch(_ extra:[String] = []) -> XCUIApplication {
         continueAfterFailure = false
+        // A previous test may have been interrupted before its rotation cleanup.
+        if XCUIDevice.shared.orientation != .portrait { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"] + extra
         app.launch()
@@ -15,15 +17,24 @@ final class LishengUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    @MainActor private func reveal(_ view: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 4) {
-        if !view.waitForExistence(timeout: 3) || !view.isHittable {
-            for _ in 0..<maxSwipes {
-                if view.exists && view.isHittable { return }
-                app.swipeUp(velocity:.slow)
-            }
+    @MainActor private func reveal(_ view: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 7,
+                                   file:StaticString = #filePath, line:UInt = #line) {
+        _ = view.waitForExistence(timeout: 4)
+        for _ in 0..<maxSwipes {
+            if view.exists && view.isHittable { return }
+            let frame = app.frame
+            let target = view.exists ? view.frame : .zero
+            let above = !target.isEmpty && target.midY < frame.midY
+            // Short drags with a pause at the end do not fling past the control.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx:0.7,dy:above ? 0.35 : 0.66))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx:0.7,dy:above ? 0.64 : 0.37))
+            start.press(forDuration:0.08,thenDragTo:end,withVelocity:.slow,thenHoldForDuration:0.20)
         }
-        XCTAssertTrue(view.waitForExistence(timeout: 6))
-        XCTAssertTrue(view.isHittable, "找不到可触达的 \(view.identifier)")
+        guard view.waitForExistence(timeout: 6), view.isHittable else {
+            snapshot("unreachable-control")
+            XCTFail("控件不可触达，屏幕 \(app.frame)，控件 \(view.exists ? view.frame : .zero)",file:file,line:line)
+            return
+        }
     }
 
     @MainActor private func snapshot(_ name: String) {
@@ -153,7 +164,7 @@ final class LishengUITests: XCTestCase {
     }
 
     @MainActor
-    func testLandscapeAndReturnFromBackground() {
+    func testLandscapeAndReturnFromBackground() async throws {
         let app = launch()
         let employee = app.buttons["demo.employee"]
         reveal(employee,in:app)
@@ -163,6 +174,10 @@ final class LishengUITests: XCTestCase {
         let device = XCUIDevice.shared
         defer { device.orientation = .portrait }
         device.orientation = .landscapeLeft
+        let deadline = ContinuousClock.now.advanced(by:.seconds(12))
+        while app.frame.width <= app.frame.height && ContinuousClock.now < deadline {
+            try await Task.sleep(for:.milliseconds(150))
+        }
         reveal(punch,in:app,maxSwipes:6)
         XCTAssertTrue(punch.isEnabled)
         XCTAssertGreaterThan(app.frame.width,app.frame.height)

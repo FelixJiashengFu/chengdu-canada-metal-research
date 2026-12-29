@@ -41,6 +41,38 @@ extension View {
     }
 }
 
+/// On a landscape phone, keep the primary action beside its context. Retain the
+/// original view identity and use a single column for narrow windows and large type.
+struct LandscapeCards<First: View, Second: View>: View {
+    let firstShare: CGFloat
+    @ViewBuilder let first: () -> First
+    @ViewBuilder let second: () -> Second
+    @State private var width: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var heightClass
+    #endif
+
+    private var sideBySide: Bool {
+        #if os(iOS)
+        heightClass == .compact && width >= 550 && typeSize <= .xLarge
+        #else
+        false
+        #endif
+    }
+
+    var body: some View {
+        let layout = sideBySide ? AnyLayout(HStackLayout(alignment:.top,spacing:12)) :
+            AnyLayout(VStackLayout(alignment:.leading,spacing:16))
+        layout {
+            first().frame(width:sideBySide ? (width - 12) * firstShare : nil)
+            second().frame(maxWidth:.infinity,alignment:.leading)
+        }
+        .frame(maxWidth:.infinity,alignment:.leading)
+        .onGeometryChange(for:CGFloat.self) { $0.size.width } action: { width=$0 }
+    }
+}
+
 struct LSPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
