@@ -920,9 +920,14 @@ progress::-moz-progress-bar {
     padding-inline: 11px;
   }
 }
-/* Phone numbers for China and North America line up in both languages. */
+/* The contact column can be narrow even on a large screen. A stacked label
+   leaves room for long numbers when readers increase the text spacing. */
+.contact-lines {
+  container-type: inline-size;
+}
 .contact-lines strong {
-  white-space: nowrap;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .contact-lines small {
   text-wrap: balance;
@@ -933,15 +938,21 @@ html[lang^='en'] .contact-lines > :is(a, button) > span {
   flex: none;
   width: 7.2em;
 }
-@media (max-width: 360px) {
+@container (max-width: 25rem) {
   .contact-lines > :is(a, button) {
-    gap: 6px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+  }
+  .contact-lines > :is(a, button) > .ic {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  html[lang^='en'] .contact-lines > :is(a, button) > span {
+    width: auto;
   }
   .contact-lines strong {
-    font-size: 16px;
-  }
-  .contact-lines > :is(a, button) > span {
-    font-size: 13px;
+    font-size: 1.25rem;
   }
 }
 @media print {
