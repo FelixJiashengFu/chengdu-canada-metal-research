@@ -6,10 +6,8 @@ import * as path from 'path';
 // The legal texts and the web bridge are the same files the Android app uses.
 const shared = path.resolve(__dirname, '../..');
 const raw = path.resolve(__dirname, 'src/main/resources/rawfile');
-fs.mkdirSync(raw, { recursive: true });
-for (const file of ['legal/privacy.md', 'legal/terms.md', 'android/app/src/main/assets/bridge.js']) {
-  fs.copyFileSync(path.join(shared, file), path.join(raw, path.basename(file)));
-}
+fs.cpSync(path.join(shared, 'legal'), raw, { recursive: true });
+fs.copyFileSync(path.join(shared, 'android/app/src/main/assets/bridge.js'), path.join(raw, 'bridge.js'));
 
 // The store wants "phone" in module.json5, but the public SDK knows phones only as "default".
 getNode(__filename).afterNodeEvaluate(node => {

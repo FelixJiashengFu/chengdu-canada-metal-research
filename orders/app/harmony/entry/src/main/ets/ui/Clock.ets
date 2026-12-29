@@ -230,6 +230,9 @@ struct MonthPanel {
       }
       .width('100%')
       .justifyContent(FlexAlign.SpaceBetween)
+      if (this.attendance.listProblem) {
+        Notice({ text: '记录没有更新。' + this.attendance.listProblem })
+      }
       Hint({ text: this.summary() })
     }
   }

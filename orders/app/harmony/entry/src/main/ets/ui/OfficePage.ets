@@ -123,9 +123,6 @@ struct BusinessWeb {
       .accessibilityText('业务页面')
       .onControllerAttached(() => this.office.attached(this.page))
       .onLoadIntercept((event) => !this.office.allows(event.data.getRequestUrl(), event.data.isMainFrame()))
-      .onRefreshAccessedHistory(() => {
-        this.office.canGoBack = this.page.controller.accessBackward();
-      })
       .onErrorReceive((event) => {
         if (event.request.isMainFrame()) {
           this.office.failed = true;

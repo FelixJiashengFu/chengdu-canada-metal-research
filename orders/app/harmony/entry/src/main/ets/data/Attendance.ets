@@ -76,6 +76,8 @@ export interface Note {
 interface Punch {
   key: string;
   id: string;
+  /** The shift to end, or null for a new one. */
+  shift: number | null;
 }
 
 /** Answers after which it is not certain whether a punch was recorded. */
@@ -101,6 +103,8 @@ export class Attendance {
   @Trace seconds: number = 0;
   @Trace more: number | null = null;
   @Trace reading: boolean = false;
+  /** Why the list may be out of date. */
+  @Trace listProblem: string = '';
 
   private locator: Locator;
   private person: Person;
@@ -164,9 +168,15 @@ export class Attendance {
       }
       this.shifts = before === undefined ? data.rows : this.shifts.concat(data.rows);
       this.month = month;
+      this.listProblem = '';
       this.seconds = data.summary.seconds;
       this.more = data.next;
       const asked = this.uncertain;
+      const open = data.open?.id ?? null;
+      // The punch without an answer did arrive, so its number must not be used for another one.
+      if (this.last && (this.last.shift === null ? open !== null : open !== this.last.shift)) {
+        this.last = null;
+      }
       this.apply(data);
       if (asked) {
         this.note = { text: `已核对服务器记录，当前${this.open ? '在岗' : '未在岗'}。确认没有登记后再打卡。`, tone: Tone.PLAIN };
@@ -175,7 +185,12 @@ export class Attendance {
       }
     } catch (error) {
       if (turn === this.turn) {
-        this.note = { text: explain(error as Error), tone: Tone.BAD };
+        // The receipt of a punch stays. The next tap would otherwise start the opposite punch.
+        if (this.note?.tone === Tone.GOOD) {
+          this.listProblem = explain(error as Error);
+        } else {
+          this.note = { text: explain(error as Error), tone: Tone.BAD };
+        }
       }
     } finally {
       if (turn === this.turn) {
@@ -219,7 +234,7 @@ export class Attendance {
       // Repeating a punch after a lost answer reuses its number, so the server records it once.
       const kind = leaving ? 'out' : 'in';
       const key = `${kind}:${leaving?.id}:${place.id}`;
-      const current: Punch = this.last?.key === key ? this.last : { key: key, id: util.generateRandomUUID() };
+      const current: Punch = this.last?.key === key ? this.last : { key: key, id: util.generateRandomUUID(), shift: leaving ? leaving.id : null };
       this.last = current;
       this.note = { text: '定位完成，等待服务器确认…', tone: Tone.PLAIN };
       const position: Record<string, number> = { 'latitude': spot.latitude, 'longitude': spot.longitude, 'accuracy': spot.accuracy };
@@ -232,12 +247,16 @@ export class Attendance {
       this.last = null;
       this.apply(answer);
       const row = answer.row;
+      done = true;
+      if (answer.repeated && (leaving ? this.open !== null : this.open?.id !== row.id)) {
+        this.note = { text: '上次请求已经登记，当前班次已变化。请核对记录，没有新增打卡。', tone: Tone.PLAIN };
+        return;
+      }
       const at = chengdu((leaving && row.clockOut ? row.clockOut : row.clockIn) * 1000).slice(11, 19);
       const stop = leaving && row.outSite ? row.outSite : row.inSite;
       this.note = {
         text: `${leaving ? '下班' : '上班'}打卡成功 · ${at} · ${stop.name}${answer.repeated ? '（此前已登记）' : ''}`, tone: Tone.GOOD
       };
-      done = true;
     } catch (error) {
       const failure = error instanceof ApiError ? error as ApiError : null;
       this.uncertain = sent && failure !== null && UNCLEAR.includes(failure.reason);
@@ -246,9 +265,9 @@ export class Attendance {
       };
     } finally {
       this.working = false;
-    }
-    if (done) {
-      this.read(this.thisMonth());
+      if (done) {
+        this.read(this.thisMonth());
+      }
     }
   }
 }

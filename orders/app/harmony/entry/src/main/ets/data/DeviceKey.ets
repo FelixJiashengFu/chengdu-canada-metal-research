@@ -48,12 +48,12 @@ export class DeviceKey {
 
   /** Returns false when the person closes the fingerprint window. */
   async enable(person: Person): Promise<boolean> {
-    await this.disable();
+    await this.forget();
     await huks.generateKeyItem(ALIAS, { properties: GUARDED });
     try {
       // The first fingerprint proves that the key works on this phone before the server hears of it.
       if (!await this.sign('开启指纹登录', async () => new Uint8Array(32))) {
-        await this.disable();
+        await this.forget();
         return false;
       }
       const key = (await huks.exportKeyItem(ALIAS, { properties: [] })).outData as Uint8Array;
@@ -70,7 +70,7 @@ export class DeviceKey {
       this.store.deviceKey = { id: Passkey.url64(id), person: person.id, name: person.name };
       return true;
     } catch (error) {
-      await this.disable();
+      await this.forget();
       throw error as Error;
     }
   }
@@ -103,21 +103,21 @@ export class DeviceKey {
     } catch (error) {
       const code = (error as BusinessError).code;
       if (code === huks.HuksExceptionErrCode.HUKS_ERR_CODE_KEY_AUTH_PERMANENTLY_INVALIDATED) {
-        await this.disable();
+        await this.forget();
         throw new Advice('手机里的指纹有变动，指纹登录已自动关闭。请用登录码登录后重新开启。');
       }
       if (code === huks.HuksExceptionErrCode.HUKS_ERR_CODE_ITEM_NOT_EXIST) {
-        await this.disable();
+        await this.forget();
         throw new Advice('指纹登录已失效，请用登录码登录后重新开启。');
       }
       if ((error as ApiError).reason === 'passkey_unknown') {
-        await this.disable();
+        await this.forget();
       }
       throw error as Error;
     }
   }
 
-  /** Also removes the public key from the server. */
+  /** Switches fingerprint sign-in off here and on the server. */
   async remove(): Promise<void> {
     const id = this.store.deviceKey?.id;
     if (id) {
@@ -129,10 +129,10 @@ export class DeviceKey {
         }
       }
     }
-    await this.disable();
+    await this.forget();
   }
 
-  private async disable(): Promise<void> {
+  async forget(): Promise<void> {
     this.store.deviceKey = null;
     try {
       await huks.deleteKeyItem(ALIAS, { properties: [] });

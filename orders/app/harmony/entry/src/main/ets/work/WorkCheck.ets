@@ -14,6 +14,12 @@ interface Overview {
   fresh: number;
   due: Due;
 }
+interface Enquiry {
+  seq: number;
+}
+interface Enquiries {
+  orders: Enquiry[];
+}
 
 /**
  * Asks the server for counts. The system allows this every two hours at most, and less often for an app that is
@@ -37,10 +43,13 @@ export default class WorkCheck extends WorkSchedulerExtensionAbility {
     const told = preferences.getPreferencesSync(context, { name: 'check' });
     Api.session = store.session;
     let now: Overview;
+    let newest = 0;
     try {
       if (!Api.session) {
         throw new ApiError('sign_in');
       }
+      // The newest open enquiry tells whether one arrived. The count alone stays the same when another was handled.
+      newest = (await Api.call<Enquiries>('list', { 'state': 'new' })).orders[0]?.seq ?? 0;
       now = await Api.call<Overview>('overview');
     } catch (error) {
       if ((error as ApiError).reason === 'sign_in' && told.getSync('expired', 0) !== store.signedInAt) {
@@ -51,7 +60,8 @@ export default class WorkCheck extends WorkSchedulerExtensionAbility {
       return;
     }
     const same = told.getSync('person', 0) === person.id;
-    if (now.fresh > (same ? told.getSync('fresh', 0) as number : 0)) {
+    const seen = same ? told.getSync('enquiry', 0) as number : 0;
+    if (newest > seen) {
       await notify(ENQUIRIES, '有新的询价', `待处理询价 ${now.fresh} 条，点开查看。`);
     }
     const clock = chengdu(Date.now());
@@ -63,7 +73,7 @@ export default class WorkCheck extends WorkSchedulerExtensionAbility {
       reminded = today;
     }
     told.putSync('person', person.id);
-    told.putSync('fresh', now.fresh);
+    told.putSync('enquiry', Math.max(newest, seen));
     told.putSync('reminded', reminded);
     await told.flush();
   }

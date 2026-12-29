@@ -1,6 +1,7 @@
 import { bundleManager } from '@kit.AbilityKit';
-import { AppModel, PRIVACY, TERMS } from '../AppModel';
-import { BUNDLE, FILING } from '../Config';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { AppModel, COLLECTED, PRIVACY, SHARED, TERMS } from '../AppModel';
+import { BUNDLE, FILING, MAIL } from '../Config';
 import { Advice, explain } from '../data/Api';
 import { Support } from '../data/DeviceKey';
 import { Person } from '../data/Store';
@@ -84,6 +85,11 @@ export struct MePage {
     });
   }
 
+  /** HarmonyOS has no documented way to open an app's own settings page. */
+  private showPermissions(): void {
+    this.model.ask('权限管理', '请打开手机的「设置 → 应用和元服务 → 立圣业务」，在那里可以查看或关闭位置和通知权限。', '知道了');
+  }
+
   private async signOut(): Promise<void> {
     if (await this.model.ask('退出登录？', '提醒会一并关闭。保存在本机的文件仍在，下次用同一账号登录后可以看到。', '退出')) {
       this.attempt(() => this.model.signOut());
@@ -91,19 +97,24 @@ export struct MePage {
   }
 
   private async withdraw(): Promise<void> {
-    if (await this.model.ask('撤回隐私同意？', '会先退出登录，然后关闭应用。以后再打开时需要重新同意。', '撤回并退出')) {
-      this.attempt(async () => {
-        await this.model.signOut();
-        await this.model.withdrawConsent();
-        await this.model.context.terminateSelf();
-      });
+    if (await this.model.ask('撤回隐私同意？',
+      '会退出登录、关闭提醒和指纹登录，然后关闭应用。以后再打开时需要重新同意。保存在“文件”里的内容不会删除，卸载应用时一并清除。', '撤回并退出')) {
+      this.attempt(() => this.model.withdrawConsent());
     }
   }
 
-  private closeAccount(): void {
-    this.model.ask('注销账号',
-      '账号由公司开通。请联系负责人在「设置 → 账号与登录」里停用您的账号，停用后立即不能登录。考勤和业务记录按隐私政策保留。也可以发邮件到 info@cdlishengmetal.com，我们在 15 个工作日内处理。',
-      '知道了');
+  private async closeAccount(): Promise<void> {
+    if (await this.model.ask('申请注销账号？',
+      '会打开邮件，请直接发送。公司核实是您本人后，在 15 个工作日内注销账号，删除登录信息和设备，并隐去业务记录里的姓名。考勤记录按隐私政策的期限保存，到期删除。注销后不能恢复。',
+      '写邮件申请')) {
+      this.attempt(() => this.model.write('申请注销立圣业务账号',
+        `申请人：${this.person()?.name}\n账号编号：${this.person()?.id}\n\n请注销我的账号，并删除相关个人信息。`));
+    }
+  }
+
+  private feedback(): void {
+    this.attempt(() => this.model.write('立圣业务使用反馈',
+      `\n\n版本 ${this.version}，${deviceInfo.osFullName}，${deviceInfo.brand} ${deviceInfo.productModel}`));
   }
 
   build() {
@@ -133,15 +144,21 @@ export struct MePage {
             })
           }
         }
+        Group({ title: '隐私' }) {
+          LinkRow({ title: '隐私政策', press: () => { this.model.reading = PRIVACY; } })
+          LinkRow({ title: '用户协议', press: () => { this.model.reading = TERMS; } })
+          LinkRow({ title: '已收集个人信息清单', press: () => { this.model.reading = COLLECTED; } })
+          LinkRow({ title: '第三方共享清单', press: () => { this.model.reading = SHARED; } })
+          LinkRow({ title: '权限管理', under: '查看或关闭位置和通知权限', press: () => this.showPermissions() })
+          LinkRow({ title: '撤回隐私同意', under: '停止使用并退出应用', press: () => { this.withdraw(); } })
+          LinkRow({ title: '注销账号', under: '删除账号和个人信息', press: () => { this.closeAccount(); } })
+        }
         Group({ title: '关于' }) {
           LinkRow({ title: '检查更新', under: `当前版本 ${this.version}，由应用市场更新`, press: () => this.openStore() })
-          LinkRow({ title: '隐私政策', under: '含个人信息清单和权限用途', press: () => { this.model.reading = PRIVACY; } })
-          LinkRow({ title: '用户协议', press: () => { this.model.reading = TERMS; } })
+          LinkRow({ title: '意见反馈', under: MAIL, press: () => this.feedback() })
           if (FILING) {
-            LinkRow({ title: 'APP 备案号', under: FILING, press: () => { this.model.office.allows('https://beian.miit.gov.cn/', true); } })
+            LinkRow({ title: 'APP 备案号', under: FILING, press: () => { this.model.office.leaveFor('https://beian.miit.gov.cn/'); } })
           }
-          LinkRow({ title: '撤回隐私同意', under: '停止使用并退出应用', press: () => { this.withdraw(); } })
-          LinkRow({ title: '注销账号', under: '由公司负责人办理', press: () => this.closeAccount() })
         }
         QuietButton({ text: '退出登录', ready: !this.busy, press: () => { this.signOut(); } })
       }

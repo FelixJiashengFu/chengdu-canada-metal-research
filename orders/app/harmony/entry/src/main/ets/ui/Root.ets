@@ -58,7 +58,7 @@ struct Root {
               Text(this.model.message?.action)
                 .fontSize(14)
                 .fontWeight(FontWeight.Medium)
-                .fontColor(Ink.pale)
+                .fontColor('#9CC7F5')
             }
             .height(48)
             .padding({ left: 12, right: 12 })
@@ -73,7 +73,7 @@ struct Root {
         .constraintSize({ minHeight: 48 })
         .padding({ left: 16, right: 8, top: 6, bottom: 6 })
         .margin({ left: 16, right: 16, bottom: this.model.session ? 76 : 16 })
-        .backgroundColor(Ink.text)
+        .backgroundColor('#14283F')
         .borderRadius(6)
       }
     }

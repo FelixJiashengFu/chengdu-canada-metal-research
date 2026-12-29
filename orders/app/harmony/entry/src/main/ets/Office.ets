@@ -25,6 +25,7 @@ interface Received {
   data?: string;
   text?: string;
   title?: string;
+  back?: boolean;
 }
 
 /** The object that the web pages know as LishengBridge. */
@@ -80,7 +81,7 @@ export class Office {
 
   show(path: string): void {
     if (this.page && this.ready && !this.failed) {
-      this.page.controller.runJavaScript(`dispatchEvent(new CustomEvent('lisheng:go',{detail:${JSON.stringify(path)}}))`);
+      this.page.controller.runJavaScript(`LishengApp.go(${JSON.stringify(path)})`);
     } else {
       this.close();
       this.page = new WebPage(path);
@@ -88,7 +89,7 @@ export class Office {
   }
 
   back(): void {
-    this.page?.controller.backward();
+    this.page?.controller.runJavaScript('LishengApp.back()');
   }
 
   /** Drops the page and everything shown on it. */
@@ -125,6 +126,7 @@ export class Office {
     switch (message.type) {
       case 'section':
         this.section = message.name ?? '';
+        this.canGoBack = message.back === true;
         this.ready = true;
         break;
       case 'signin':
@@ -202,7 +204,8 @@ export class Office {
     return false;
   }
 
-  private async leaveFor(address: string): Promise<void> {
+  /** Opens a web address, a phone number or a mail address in another app. */
+  async leaveFor(address: string): Promise<void> {
     try {
       if (address.startsWith('tel:')) {
         await call.makeCall(this.model.context, decodeURIComponent(address.slice(4)));

@@ -2,9 +2,9 @@ import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
 import { UIContext } from '@kit.ArkUI';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { notificationManager } from '@kit.NotificationKit';
-import { CONSENT } from './Config';
+import { CONSENT, MAIL, STORAGE } from './Config';
 import { Office } from './Office';
-import { Api, ApiError } from './data/Api';
+import { Advice, Api, ApiError } from './data/Api';
 import { Attendance } from './data/Attendance';
 import { DeviceKey } from './data/DeviceKey';
 import { Files } from './data/Files';
@@ -15,13 +15,15 @@ import { scheduleCheck } from './work/WorkCheck';
 
 export enum Tab { OFFICE, CLOCK, FILES, ME }
 
-/** The files come from orders/app/legal, which also feeds the public pages the app stores link to. */
+/** The files come from orders/app/legal, shared with the Android app. */
 export interface LegalText {
   title: string;
   file: string;
 }
 export const PRIVACY: LegalText = { title: '隐私政策', file: 'privacy.md' };
 export const TERMS: LegalText = { title: '用户协议', file: 'terms.md' };
+export const COLLECTED: LegalText = { title: '已收集个人信息清单', file: 'collected.md' };
+export const SHARED: LegalText = { title: '第三方共享清单', file: 'shared.md' };
 
 /** Why a permission is asked for. The reason stays on screen while the system question is open. */
 export interface Purpose {
@@ -30,7 +32,7 @@ export interface Purpose {
 }
 const LOCATION: Purpose = {
   title: '位置权限使用说明',
-  text: '用于核对您是否在打卡地点范围内。只在您点击打卡或设置地点时读取一次，不在后台定位，也不保存您的原始坐标。'
+  text: '用于核对您是否在打卡地点范围内。只在您点击打卡或设置地点时读取一次，不在后台定位。打卡时不保存您的原始坐标，设置地点时会保存为该地点的中心。'
 };
 const NOTICES: Purpose = {
   title: '通知权限使用说明',
@@ -43,6 +45,12 @@ export interface Message {
   text: string;
   action: string;
   run: () => void;
+}
+
+/** An invitation being opened and the login code shown for it. */
+export interface Joining {
+  ticket: string;
+  code: string;
 }
 
 /** Everything that belongs to the signed-in person. Signing out drops it as a whole. */
@@ -85,6 +93,8 @@ export class AppModel {
   @Trace reading: LegalText | null = null;
   /** Why the person has to sign in again, shown on the sign-in page. */
   notice: string = '';
+  /** Kept, so that going back does not change the code. */
+  joining: Joining | null = null;
   private timer: number = -1;
 
   constructor(context: common.UIAbilityContext) {
@@ -107,6 +117,8 @@ export class AppModel {
 
   agree(): void {
     this.store.consent = CONSENT;
+    // A new policy also needs a new answer about positions.
+    this.store.locationConsent = false;
     this.agreed = true;
     this.resume();
   }
@@ -160,9 +172,29 @@ export class AppModel {
     await this.signedIn();
   }
 
-  async join(ticket: string, code: string): Promise<void> {
-    await Api.call<object>('activate', { 'ticket': ticket, 'code': code });
+  open(ticket: string): Joining {
+    if (this.joining?.ticket !== ticket) {
+      this.joining = { ticket: ticket, code: AppModel.newCode() };
+    }
+    return this.joining as Joining;
+  }
+
+  async join(invitation: Joining): Promise<void> {
+    try {
+      await Api.call<object>('activate', { 'ticket': invitation.ticket, 'code': invitation.code });
+    } catch (error) {
+      if ((error as ApiError).reason !== 'invitation') {
+        throw error as Error;
+      }
+      // The first answer may have been lost after the server had already accepted this code.
+      try {
+        await Api.call<object>('login', { 'code': invitation.code });
+      } catch (_) {
+        throw error as Error;
+      }
+    }
     await this.signedIn();
+    this.joining = null;
   }
 
   /** The server no longer accepts the session. Reminders stay as they are for the next sign-in. */
@@ -183,6 +215,10 @@ export class AppModel {
         throw error as Error;
       }
     }
+    this.clear();
+  }
+
+  private clear(): void {
     this.leave();
     this.store.forgetPerson();
     scheduleCheck(false);
@@ -198,10 +234,21 @@ export class AppModel {
     }
   }
 
+  /** Works without a connection too. Everything about the person leaves this phone except the files they saved. */
   async withdrawConsent(): Promise<void> {
+    if (Api.session) {
+      try {
+        await Api.call<object>('logout');
+      } catch (_) {
+        // The session ends by itself after 14 days at most.
+      }
+    }
+    this.clear();
+    await this.deviceKey.forget();
     this.store.consent = 0;
     await this.store.written();
     this.agreed = false;
+    await this.context.terminateSelf();
   }
 
   select(tab: Tab): void {
@@ -286,7 +333,8 @@ export class AppModel {
   async askForLocation(): Promise<boolean> {
     if (!this.store.locationConsent) {
       const agreed = await this.ask('同意用位置核对打卡？',
-        '位置属于敏感个人信息，需要您单独同意。每次点击打卡时读取一次，和打卡地点比对后只保存地点名称、距离和误差，不保存原始坐标。记录保存在位于境外的 Cloudflare 服务器上。\n\n不同意时不能在手机上打卡，其他功能不受影响。',
+        '位置属于敏感个人信息，需要您单独同意。每次点击打卡时读取一次，和打卡地点比对后只保存地点名称、距离和误差，不保存您的原始坐标。负责人设置打卡地点时，当前位置会保存为该地点的中心。记录保存在' +
+          STORAGE + '。\n\n不同意时不能在手机上打卡，其他功能不受影响。',
         '同意', '不同意');
       if (!agreed) {
         return false;
@@ -335,6 +383,17 @@ export class AppModel {
       await page;
     } catch (_) {
       this.tell('没有打开设置，请在手机设置的应用列表里找到立圣业务。');
+    }
+  }
+
+  /** Opens the mail app with a letter to the company. */
+  async write(subject: string, text: string): Promise<void> {
+    try {
+      await this.context.startAbility({
+        uri: `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`
+      });
+    } catch (_) {
+      throw new Advice(`手机里没有邮件应用。请用其他设备发邮件到 ${MAIL}。`);
     }
   }
 

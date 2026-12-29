@@ -1,4 +1,4 @@
-import { AppModel, PRIVACY, TERMS } from '../AppModel';
+import { AppModel, Joining, PRIVACY, TERMS } from '../AppModel';
 import { explain } from '../data/Api';
 import { BigButton, Card, Hint, Ink, Link, Notice, QuietButton, Title } from './Theme';
 
@@ -81,7 +81,7 @@ export struct SignInPage {
   @Local problem: string = AppModel.current.notice;
   @Local typed: string = '';
   @Local shown: boolean = false;
-  @Local ticket: string = '';
+  @Local joining: Joining | null = null;
   @Local keyOwner: string = AppModel.current.store.deviceKey?.name ?? '';
 
   private async attempt(work: () => Promise<void>): Promise<void> {
@@ -103,7 +103,7 @@ export struct SignInPage {
     // An invitation pasted into the wrong field is still an invitation.
     const ticket = AppModel.ticketIn(this.typed);
     if (ticket) {
-      this.ticket = ticket;
+      this.joining = this.model.open(ticket);
       this.typed = '';
       this.problem = '';
       return;
@@ -126,18 +126,19 @@ export struct SignInPage {
 
   build() {
     Scroll() {
-      if (this.ticket) {
+      if (this.joining) {
         JoinPage({
+          code: this.joining.code,
           problem: this.problem,
           busy: this.busy,
           leave: () => {
             if (!this.busy) {
-              this.ticket = '';
+              this.joining = null;
               this.problem = '';
             }
           },
-          start: (code: string) => {
-            this.attempt(() => this.model.join(this.ticket, code));
+          start: () => {
+            this.attempt(() => this.model.join(this.joining as Joining));
           }
         })
       } else {
@@ -172,7 +173,10 @@ export struct SignInPage {
             BigButton({ text: this.busy ? '请稍候…' : '登录', ready: !this.busy && this.typed.trim() !== '', press: () => this.submit() })
             Hint({ text: '首次使用时，粘贴负责人单独发给您的开通链接。以后用自己保存的登录码，或开启指纹登录。' })
           }
-          LegalLinks()
+          Row() {
+            LegalLinks()
+            Link({ text: '撤回同意', ready: !this.busy, press: () => { this.attempt(() => this.model.withdrawConsent()); } })
+          }
         }
         .padding(20)
       }
@@ -185,16 +189,19 @@ export struct SignInPage {
 
 @ComponentV2
 struct JoinPage {
+  @Param code: string = '';
   @Param problem: string = '';
   @Param busy: boolean = false;
   @Event leave: () => void = () => {};
-  @Event start: (code: string) => void = () => {};
+  @Event start: () => void = () => {};
   @Local shown: boolean = false;
   @Local saved: boolean = false;
   private model: AppModel = AppModel.current;
-  private code: string = AppModel.newCode();
+
   /** Groups of five are easier to compare and to type. */
-  private readable: string = (this.code.match(/.{5}/g) ?? []).join('-');
+  private readable(): string {
+    return this.code.replace(/.{5}(?=.)/g, '$&-');
+  }
 
   aboutToAppear(): void {
     this.model.onBack = () => this.leave();
@@ -205,7 +212,7 @@ struct JoinPage {
   }
 
   private async copy(): Promise<void> {
-    if (await this.model.office.copy(this.readable)) {
+    if (await this.model.office.copy(this.readable())) {
       this.model.tell('登录码已复制。');
     }
   }
@@ -219,7 +226,7 @@ struct JoinPage {
       Card() {
         Title({ text: '先保存您的登录码' })
         Hint({ text: '换手机或退出后要用它登录。请存进密码管理器，不要发到聊天或群里。' })
-        Text(this.shown ? this.readable : '•'.repeat(24))
+        Text(this.shown ? this.readable() : '•'.repeat(24))
           .fontSize(16)
           .fontFamily('monospace')
           .fontColor(Ink.text)
@@ -243,7 +250,7 @@ struct JoinPage {
         .onClick(() => {
           this.saved = !this.saved;
         })
-        BigButton({ text: this.busy ? '请稍候…' : '保存好了，进入', ready: this.saved && !this.busy, press: () => this.start(this.code) })
+        BigButton({ text: this.busy ? '请稍候…' : '保存好了，进入', ready: this.saved && !this.busy, press: () => this.start() })
         QuietButton({ text: '返回', ready: !this.busy, press: () => this.leave() })
       }
     }
