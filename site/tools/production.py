@@ -128,9 +128,8 @@ def home(template, out, en, page=None):
     narrow = 'media="(max-width: 850px)"'
     preload = (f'<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{small}.avif" {narrow}>\n'
                f'  <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="{wide}.avif" media="(min-width: 851px)">')
-    if page:
-        preload = ''
-    html = html.replace('<meta name="theme-color"',preload+'\n  <meta name="theme-color"')
+    if not page:
+        html = html.replace('<meta name="theme-color"',preload+'\n  <meta name="theme-color"')
     html = html.replace('srcset="assets/', 'srcset="/company/assets/')
     if html.count(f'src="{wide}.webp"') != 1 or any(f'srcset="{path}.avif"' not in html for path in (wide,small)):
         raise ValueError('Check the lead image and preload links')
