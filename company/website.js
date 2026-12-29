@@ -503,7 +503,11 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
       showHero();
       cards();
     },
-    pictureFor: id => preview(shots.find(p => p.file === id)),
+    pictureFor: (id, options) =>
+      preview(
+        shots.find(p => p.file === id),
+        options
+      ),
     openPhoto: id =>
       open(
         shots,
@@ -524,7 +528,7 @@ const productData = [
     "group": "rail",
     "unit": "m",
     "label": ["不锈钢玻璃栏杆","Glass and stainless steel railings"],
-    "aliases": ["玻璃护栏","玻璃栏板","玻璃围栏","glass railings","glass balustrade","glass guardrail"],
+    "aliases": ["玻璃护栏","不锈钢玻璃护栏","玻璃栏板","玻璃围栏","glass railings","glass balustrade","glass guardrail"],
     "hint": ["总长、栏杆高度、玻璃规格与固定方式","Length, height, glazing specification and fixing method"],
     "what": ["立柱承受人倚靠时的水平力，玻璃负责围挡，扶手把每一跨连成整体。","Posts take the sideways load when people lean, glass fills the opening and the handrail ties the bays together."],
     "use": ["站厅分区、楼梯侧边、中庭临空处","Concourse partitions, stair edges and atrium openings"],
@@ -1066,7 +1070,151 @@ function installNavigation({ byId, all }) {
 ;
 'use strict';
 
-// RFQ state is in memory. Drafts leave this page only via an explicit user action.
+// The import and tab restore paths accept the same bounded file format.
+// Only copy RFQ fields from the allowlist. Checkout details stay in submit.js.
+function parseRequestDraft(raw, { limits, maxLines, product, units }) {
+  if (typeof raw !== 'string' || raw.length > 500000) throw Error('draft');
+  const data = JSON.parse(raw);
+  const fits = (value, limit) => typeof value === 'string' && value.length <= limit;
+  if (
+    data?.format !== 'lisheng-rfq-1' ||
+    !Array.isArray(data.fields) ||
+    data.fields.length !== limits.length ||
+    !data.fields.every((v, i) => fits(v, limits[i])) ||
+    !Array.isArray(data.rows) ||
+    data.rows.length > maxLines
+  )
+    throw Error('draft');
+  const date = document.createElement('input');
+  date.type = 'date';
+  date.value = data.fields[2];
+  if (date.value !== data.fields[2]) throw Error('date');
+  const rows = data.rows.map(row => {
+    if (!row || !product(row.id) || !fits(row.spec, 300) || !fits(row.quantity, 16) || !units.has(row.unit))
+      throw Error('line');
+    const { id, spec, quantity, unit } = row;
+    return { id, spec, quantity, unit };
+  });
+  return { format: 'lisheng-rfq-1', fields: data.fields, rows };
+}
+
+function installTabDraft({ byId: $, t, draft, parse, replaceDraft }) {
+  const toggle = $('keep-in-tab'),
+    status = $('tab-draft-status');
+  const key = 'lisheng.rfq.draft.v1';
+  const online = location.protocol === 'https:' && document.body.hasAttribute('data-home');
+  const labels = {
+    active: [
+      '本标签页已暂存，可继续浏览选型指南。',
+      'Saved in this tab. You can visit a product guide and return.'
+    ],
+    restored: ['已恢复本标签页的询价清单。', 'Your list has been restored in this tab.'],
+    removed: ['已清除本标签页暂存。', 'Saved tab draft removed.'],
+    failed: ['浏览器无法暂存，请下载草稿文件。', 'Tab storage is unavailable. Download a draft instead.'],
+    unreadable: [
+      '暂存内容无法读取，请导入已保存的草稿。',
+      'Cannot restore this draft. Load a saved draft file.'
+    ],
+    removeFailed: [
+      '无法清除暂存，请关闭这个标签页。',
+      'Cannot clear storage. Close this tab to discard the draft.'
+    ]
+  };
+  let state = '',
+    timer,
+    enabled = false;
+  function report(next) {
+    state = next;
+    const label = next ? t(...labels[next]) : '';
+    if (status.textContent !== label) status.textContent = label;
+  }
+  function forget() {
+    clearTimeout(timer);
+    if (!enabled) return;
+    enabled = toggle.checked = false;
+    try {
+      sessionStorage.removeItem(key);
+      report('removed');
+    } catch {
+      report('removeFailed');
+    }
+  }
+  function flush() {
+    clearTimeout(timer);
+    if (!enabled) return false;
+    try {
+      sessionStorage.setItem(key, JSON.stringify(draft()));
+      report('active');
+      return true;
+    } catch {
+      forget();
+      if (state !== 'removeFailed') report('failed');
+      return false;
+    }
+  }
+  function changed() {
+    if (!enabled) return;
+    clearTimeout(timer);
+    timer = setTimeout(flush, 180);
+  }
+  function read() {
+    let raw;
+    try {
+      raw = sessionStorage.getItem(key);
+    } catch {
+      report('failed');
+      toggle.disabled = true;
+      return;
+    }
+    if (raw === null) {
+      if (enabled) {
+        enabled = toggle.checked = false;
+        replaceDraft({ fields: ['', '', '', ''], rows: [] });
+        report('removed');
+      }
+      return;
+    }
+    try {
+      const data = parse(raw);
+      replaceDraft(data);
+      enabled = toggle.checked = true;
+      report('restored');
+    } catch {
+      enabled = toggle.checked = false;
+      report('unreadable');
+    }
+  }
+  if (online) {
+    $('tab-draft').hidden = false;
+    toggle.checked = false;
+    read();
+    toggle.onchange = () => {
+      if (!toggle.checked) {
+        forget();
+        return;
+      }
+      enabled = true;
+      flush();
+    };
+    // A guide can lead to a second instance of the company page in this
+    // tab. Refresh the old page's snapshot after a back/forward cache hit.
+    addEventListener('pageshow', e => {
+      if (e.persisted && enabled) read();
+    });
+    addEventListener('pagehide', () => {
+      if (enabled) flush();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && enabled) flush();
+    });
+  }
+  return { flush, changed, forget, refresh: () => report(state) };
+}
+
+;
+'use strict';
+
+// Keep edits in memory by default. An explicit opt-in enables this tab’s draft.
 function installInquiry({
   byId,
   all,
@@ -1098,6 +1246,12 @@ function installInquiry({
   let rows = [],
     dirty = false,
     removed;
+  const parse = raw => parseRequestDraft(raw, { limits, maxLines, product, units });
+  let tabDraft;
+  function markEdited() {
+    dirty = true;
+    tabDraft?.changed();
+  }
   function offerUndo(item, index) {
     removed = { item, index };
     byId('removed-item').textContent = t('已移除', 'Removed ') + product(item.id).name();
@@ -1111,7 +1265,7 @@ function installInquiry({
     if (!removed || rows.length >= maxLines) return;
     const { item, index } = removed;
     rows.splice(index, 0, item);
-    dirty = true;
+    markEdited();
     clearUndo();
     renderRows();
     lines.children[index].querySelector('input').focus();
@@ -1119,6 +1273,8 @@ function installInquiry({
   };
   // Only the original catalogue is accepted by the existing order service.
   const onlineProduct = id => /^(?:R(?:[1-9]|1[0-2])|M[1-7])$/.test(id);
+  const availableOnline = id => document.body.classList.contains('online') && onlineProduct(id);
+  const contains = id => rows.some(row => row.id === id);
   const canSubmit = () => rows.length > 0 && rows.every(row => onlineProduct(row.id));
   function updateCount() {
     for (const badge of all('.badge')) {
@@ -1126,6 +1282,7 @@ function installInquiry({
       badge.hidden = rows.length === 0 && !family.contains(badge);
     }
     byId('insert').disabled = rows.length >= maxLines;
+    for (const control of all('[data-duplicate]', lines)) control.disabled = rows.length >= maxLines;
     if (rows.length >= maxLines) clearUndo();
     const online = document.body.classList.contains('online');
     const manual = rows.filter(row => !onlineProduct(row.id));
@@ -1153,16 +1310,34 @@ function installInquiry({
       byId('continue-submit').disabled = byWechat || !canSubmit();
     }
   }
-  function add(id, spec = '') {
-    if (rows.length >= maxLines) {
-      notify(t('一份清单最多 100 行。', 'A list is limited to 100 lines.'));
+  // Validate the entire selection before changing anything. Keep the existing
+  // inputs mounted when a product sheet is opened over an active request.
+  function addGroup(ids, spec = '', { skipExisting = false } = {}) {
+    const pending = [...new Set(ids)].filter(id => !skipExisting || !contains(id));
+    if (!pending.length) return true;
+    if (rows.length + pending.length > maxLines) {
+      const remaining = maxLines - rows.length;
+      notify(
+        t(
+          '清单最多 100 行，还能添加 ' + remaining + ' 行。本次未添加。',
+          'Limit of 100 lines. ' + remaining + ' available. Nothing added.'
+        )
+      );
       return false;
     }
-    rows.push({ id, spec, quantity: '', unit: product(id).unit });
-    dirty = true;
+    const additions = pending.map(id => ({ id, spec, quantity: '', unit: product(id).unit }));
+    const start = rows.length;
+    rows.push(...additions);
+    markEdited();
+    if (list.open) {
+      if (!start) lines.replaceChildren();
+      additions.forEach((row, i) => appendRow(row, start + i));
+      progress();
+    }
     updateCount();
     return true;
   }
+  const add = (id, spec = '') => addGroup([id], spec);
   for (const card of all('.category')) {
     card.onclick = () => {
       const group = card.dataset.group,
@@ -1211,121 +1386,187 @@ function installInquiry({
           'empty'
         )
       );
-    rows.forEach((row, index) => {
-      const m = product(row.id),
-        section = make('div', undefined, 'rfq-line'),
-        head = make('div', undefined, 'item-title');
-      const remove = make('button');
-      remove.type = 'button';
-      remove.dataset.remove = String(index);
-      remove.setAttribute(
-        'aria-label',
-        t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
-      );
-      remove.append(icon('trash'));
-      remove.onclick = () => {
-        rows.splice(index, 1);
-        dirty = true;
-        renderRows();
-        offerUndo(row, index);
-        (
-          lines.querySelector('[data-remove="' + Math.min(index, rows.length - 1) + '"]') || byId('product')
-        ).focus();
-      };
-      head.append(make('strong', String(index + 1).padStart(2, '0') + '　' + m.name()), remove);
-      head.firstChild.id = 'line-name-' + index;
-      section.setAttribute('role', 'group');
-      section.setAttribute('aria-labelledby', head.firstChild.id);
-      const grid = make('div', undefined, 'line-fields'),
-        spec = make('input'),
-        qty = make('input'),
-        unit = make('select');
-      spec.value = row.spec;
-      spec.maxLength = 300;
-      spec.autocomplete = 'off';
-      spec.placeholder = m.prompt();
-      qty.type = 'text';
-      qty.inputMode = 'decimal';
-      qty.maxLength = 16;
-      qty.placeholder = t('待定', 'TBD');
-      qty.autocomplete = 'off';
-      qty.value = row.quantity;
-      unit.replaceChildren(...[...units.keys()].map(u => new Option(unitName(u), u)));
-      unit.value = row.unit;
-      spec.oninput = () => {
-        row.spec = spec.value;
-        dirty = true;
-        progress();
-      };
-      const error = make('p', '', 'field-error');
-      error.id = 'quantity-error-' + index;
-      error.hidden = true;
-      qty.setAttribute('aria-describedby', error.id);
-      qty.oninput = () => {
-        row.quantity = qty.value;
-        qty.setCustomValidity('');
-        qty.removeAttribute('aria-invalid');
-        error.hidden = true;
-        dirty = true;
-        progress();
-      };
-      unit.onchange = () => {
-        row.unit = unit.value;
-        dirty = true;
-      };
-      grid.append(
-        field(t('规格与图号', 'Specification / drawing'), spec),
-        field(t('数量', 'Quantity'), qty),
-        field(t('单位', 'Unit'), unit)
-      );
-      const help = make('div', undefined, 'spec-tip'),
-        label = make('span', t('点一下补进规格', 'Tap to add to the specification'));
-      label.id = 'tip-' + index;
-      spec.setAttribute('aria-describedby', label.id);
-      help.append(label);
-      for (const part of m.prompts()) {
-        const chip = make('button', part, 'spec-chip');
-        chip.type = 'button';
-        chip.onclick = () => {
-          const text =
-            (spec.value.trim() ? spec.value.trim().replace(/[；;]$/, '') + t('；', '; ') : '') +
-            part +
-            t('：', ': ');
-          if (text.length > 300) {
-            notify(
-              t(
-                '规格已接近 300 字，其余可写在“其他要求”。',
-                'The specification is near 300 characters. Use “Other requirements” for the rest.'
-              )
-            );
-            return;
-          }
-          spec.value = text;
-          row.spec = text;
-          dirty = true;
-          progress();
-          spec.focus();
-        };
-        help.append(chip);
-      }
-      const about = make('button', t('产品说明', 'About this product'), 'link');
-      about.type = 'button';
-      about.onclick = () => openProduct(row.id);
-      help.append(about);
-      section.append(head, grid, error, help);
-      lines.append(section);
-    });
+    rows.forEach(appendRow);
     updateCount();
     progress();
   }
+  function appendRow(row, index) {
+    const m = product(row.id),
+      section = make('div', undefined, 'rfq-line'),
+      head = make('div', undefined, 'item-title');
+    const remove = make('button');
+    remove.type = 'button';
+    remove.dataset.remove = String(index);
+    remove.setAttribute(
+      'aria-label',
+      t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
+    );
+    remove.append(icon('trash'));
+    remove.onclick = () => {
+      rows.splice(index, 1);
+      markEdited();
+      renderRows();
+      offerUndo(row, index);
+      (
+        lines.querySelector('[data-remove="' + Math.min(index, rows.length - 1) + '"]') || byId('product')
+      ).focus();
+    };
+    const duplicate = make('button', t('复制一行', 'Duplicate'), 'duplicate-line');
+    duplicate.type = 'button';
+    duplicate.dataset.duplicate = String(index);
+    duplicate.setAttribute('aria-label', duplicate.textContent + ' · ' + (index + 1) + ' · ' + m.name());
+    duplicate.onclick = () => {
+      if (rows.length >= maxLines) return;
+      clearUndo();
+      rows.splice(index + 1, 0, { ...row });
+      markEdited();
+      renderRows();
+      const copy = lines.children[index + 1].querySelector('input');
+      copy.focus();
+      copy.select();
+      notify(
+        t(
+          '已复制到第 ' + (index + 2) + ' 行，可修改规格和数量。',
+          'Copied to line ' + (index + 2) + '. Edit its specification and quantity.'
+        )
+      );
+    };
+    head.append(make('strong', String(index + 1).padStart(2, '0') + '　' + m.name()), duplicate, remove);
+    head.firstChild.id = 'line-name-' + index;
+    section.setAttribute('role', 'group');
+    section.setAttribute('aria-labelledby', head.firstChild.id);
+    const grid = make('div', undefined, 'line-fields'),
+      spec = make('input'),
+      qty = make('input'),
+      unit = make('select');
+    spec.value = row.spec;
+    spec.maxLength = 300;
+    spec.autocomplete = 'off';
+    spec.placeholder = m.prompt();
+    qty.type = 'text';
+    qty.inputMode = 'decimal';
+    qty.maxLength = 16;
+    qty.placeholder = t('待定', 'TBD');
+    qty.autocomplete = 'off';
+    qty.value = row.quantity;
+    unit.replaceChildren(...[...units.keys()].map(u => new Option(unitName(u), u)));
+    unit.value = row.unit;
+    spec.oninput = () => {
+      row.spec = spec.value;
+      markEdited();
+      progress();
+    };
+    const error = make('p', '', 'field-error');
+    error.id = 'quantity-error-' + index;
+    error.hidden = true;
+    qty.setAttribute('aria-describedby', error.id);
+    qty.oninput = () => {
+      row.quantity = qty.value;
+      qty.setCustomValidity('');
+      qty.removeAttribute('aria-invalid');
+      error.hidden = true;
+      markEdited();
+      progress();
+    };
+    unit.onchange = () => {
+      row.unit = unit.value;
+      markEdited();
+      summarize();
+    };
+    grid.append(
+      field(t('规格与图号', 'Specification / drawing'), spec),
+      field(t('数量', 'Quantity'), qty),
+      field(t('单位', 'Unit'), unit)
+    );
+    const help = make('div', undefined, 'spec-tip'),
+      label = make('span', t('点一下补进规格', 'Tap to add to the specification'));
+    label.id = 'tip-' + index;
+    spec.setAttribute('aria-describedby', label.id);
+    help.append(label);
+    for (const part of m.prompts()) {
+      const chip = make('button', part, 'spec-chip');
+      chip.type = 'button';
+      chip.onclick = () => {
+        const text =
+          (spec.value.trim() ? spec.value.trim().replace(/[；;]$/, '') + t('；', '; ') : '') +
+          part +
+          t('：', ': ');
+        if (text.length > 300) {
+          notify(
+            t(
+              '规格已接近 300 字，其余可写在“其他要求”。',
+              'The specification is near 300 characters. Use “Other requirements” for the rest.'
+            )
+          );
+          return;
+        }
+        spec.value = text;
+        row.spec = text;
+        markEdited();
+        progress();
+        spec.focus();
+      };
+      help.append(chip);
+    }
+    const about = make('button', t('产品说明', 'About this product'), 'link');
+    about.type = 'button';
+    about.onclick = () => openProduct(row.id);
+    help.append(about);
+    section.append(head, grid, error, help);
+    lines.append(section);
+  }
+  // Quantities are typed by the customer. Never combine unlike units or
+  // invent a number for a blank field. Six places match the intake contract.
+  function totals() {
+    const sums = new Map();
+    let missing = 0,
+      invalid = 0;
+    for (const { quantity, unit } of rows) {
+      if (!quantity) {
+        missing++;
+        continue;
+      }
+      if (!validQty(quantity)) {
+        invalid++;
+        continue;
+      }
+      const [whole, fraction = ''] = quantity.split('.');
+      const amount = BigInt(whole + fraction.padEnd(6, '0'));
+      sums.set(unit, (sums.get(unit) || 0n) + amount);
+    }
+    const parts = [...sums].map(([unit, value]) => {
+      const digits = String(value).padStart(7, '0');
+      const decimal = digits.slice(-6).replace(/0+$/, '');
+      const text = digits.slice(0, -6) + (decimal ? '.' + decimal : '');
+      return text + ' ' + unitName(unit);
+    });
+    if (missing) parts.push(t(missing + ' 项数量待定', missing + ' TBD'));
+    if (invalid) parts.push(t(invalid + ' 项数量需检查', invalid + ' to check'));
+    return parts.join('  ·  ');
+  }
+  function summarize() {
+    const box = byId('line-summary');
+    box.hidden = rows.length < 2;
+    if (box.hidden) return;
+    const title = t(rows.length + ' 行 · 分单位合计', rows.length + ' lines · Totals by unit');
+    const text = totals();
+    if (box.firstElementChild.textContent !== title) box.firstElementChild.textContent = title;
+    if (box.lastElementChild.textContent !== text) box.lastElementChild.textContent = text;
+  }
   // Shows what is still missing so that a buyer can finish the request in one go.
   function progress() {
+    summarize();
     const box = byId('readiness');
     if (!box) return;
     box.hidden = !rows.length;
     if (!rows.length) return;
     const steps = [
-      [rows.every(r => r.spec.trim()), t('各项规格', 'Specifications')],
+      [
+        rows.every(
+          r => r.spec.trim() && !/(?:规格待沟通|Specifications to follow|[：:])$/i.test(r.spec.trim())
+        ),
+        t('各项规格', 'Specifications')
+      ],
       [rows.every(r => r.quantity.trim() && validQty(r.quantity)), t('各项数量', 'Quantities')],
       [byId('location').value.trim(), t('交货地点', 'Delivery location')],
       [byId('delivery').value, t('期望交期', 'Requested date')]
@@ -1349,7 +1590,6 @@ function installInquiry({
   all('[data-open-list]').forEach(button => (button.onclick = openList));
   byId('insert').onclick = () => {
     if (add(byId('product').value)) {
-      renderRows();
       const spec = lines.lastChild.querySelector('input');
       spec.focus();
       spec.scrollIntoView({ block: 'nearest' });
@@ -1357,7 +1597,7 @@ function installInquiry({
   };
   fields.forEach(id =>
     byId(id).addEventListener('input', () => {
-      dirty = true;
+      markEdited();
       progress();
     })
   );
@@ -1369,7 +1609,7 @@ function installInquiry({
     fields.forEach((id, i) => {
       byId(id).value = data.fields[i];
     });
-    rows = data.rows.map(({ id, spec, quantity, unit }) => ({ id, spec, quantity, unit }));
+    rows = data.rows;
     renderRows();
     dirty = false;
   }
@@ -1413,6 +1653,7 @@ function installInquiry({
   };
   byId('clear').onclick = () => {
     if (!hasEntries() || confirm(t('确定清空当前清单和项目资料？', 'Clear the list and project details?'))) {
+      tabDraft.forget();
       replaceDraft({ fields: ['', '', '', ''], rows: [] });
       byId('product').focus();
     }
@@ -1424,27 +1665,11 @@ function installInquiry({
     if (!file) return;
     try {
       if (file.size > 500000) throw Error();
-      const data = JSON.parse(await file.text());
-      const fits = (v, n) => typeof v === 'string' && v.length <= n;
-      if (
-        data.format !== 'lisheng-rfq-1' ||
-        !Array.isArray(data.fields) ||
-        data.fields.length !== 4 ||
-        !data.fields.every((v, i) => fits(v, limits[i])) ||
-        !Array.isArray(data.rows) ||
-        data.rows.length > maxLines ||
-        !data.rows.every(
-          r => r && product(r.id) && fits(r.spec, 300) && fits(r.quantity, 16) && units.has(r.unit)
-        )
-      )
-        throw Error();
-      const date = make('input');
-      date.type = 'date';
-      date.value = data.fields[2];
-      if (date.value !== data.fields[2]) throw Error();
+      const data = parse(await file.text());
       if (hasEntries() && !confirm(t('用草稿替换当前清单？', 'Replace this list with the selected draft?')))
         return;
       replaceDraft(data);
+      tabDraft.flush();
       notify(t('已导入草稿。', 'Draft loaded.'));
     } catch {
       notify(t('无法识别该草稿，原清单已保留。', 'Invalid draft. Your current list is unchanged.'));
@@ -1458,6 +1683,7 @@ function installInquiry({
   ];
   const description = r => (r.quantity || t('待定', 'TBD')) + ' ' + unitName(r.unit);
   function connect() {
+    tabDraft = installTabDraft({ byId, t, draft, parse, replaceDraft });
     if (typeof installRequests === 'function') {
       installRequests({
         byId,
@@ -1471,9 +1697,11 @@ function installInquiry({
         draft,
         product,
         description,
+        totals,
         reviewForWechat,
         complete: () => {
           dirty = false;
+          tabDraft.forget();
           clearUndo();
         }
       });
@@ -1498,7 +1726,8 @@ function installInquiry({
       '',
       ...rows.map(
         (r, i) => i + 1 + '. ' + product(r.id).name() + '　' + description(r) + '　' + (r.spec || '—')
-      )
+      ),
+      ...(rows.length > 1 ? ['', t('分单位合计　', 'Totals by unit　') + totals()] : [])
     ].join('\n');
   }
   byId('copy-final').onclick = byId('copy').onclick = async () => {
@@ -1592,7 +1821,9 @@ function installInquiry({
       for (const value of [i + 1, product(r.id).name(), r.spec || '—', description(r)])
         row.insertCell().textContent = value;
     });
-    p.append(meta, table, make('h3', labels()[3]), make('p', info[3] || '—'));
+    p.append(meta, table);
+    if (rows.length > 1) p.append(make('p', t('分单位合计　', 'Totals by unit　') + totals()));
+    p.append(make('h3', labels()[3]), make('p', info[3] || '—'));
     p.append(
       make(
         'p',
@@ -1611,6 +1842,7 @@ function installInquiry({
   addEventListener('beforeprint', preparePrint);
   addEventListener('afterprint', () => document.body.classList.remove('printing'));
   function refresh() {
+    tabDraft.refresh();
     const select = byId('product'),
       previous = select.value;
     const online = document.body.classList.contains('online');
@@ -1625,12 +1857,12 @@ function installInquiry({
     updateCount();
   }
   addEventListener('beforeunload', e => {
-    if (dirty && hasEntries()) {
+    if (dirty && hasEntries() && !tabDraft.flush()) {
       e.preventDefault();
       e.returnValue = '';
     }
   });
-  return { add, openList, connect, refresh, download };
+  return { add, addGroup, contains, availableOnline, unitName, openList, connect, refresh, download };
 }
 
 ;
@@ -1807,7 +2039,7 @@ function installPortfolio({
   all,
   make,
   t,
-  add,
+  addGroup,
   product,
   icon,
   button,
@@ -1899,10 +2131,8 @@ function installPortfolio({
     const s = settingsList[chosen],
       ids = selected.get(s.key);
     if (!ids.size) return;
-    for (const id of [...ids]) {
-      if (!add(id, t(...s.tab) + ' · ' + t('规格待沟通', 'Specifications to follow'))) break;
-      ids.delete(id);
-    }
+    if (!addGroup(ids, t(...s.tab) + ' · ' + t('规格待沟通', 'Specifications to follow'))) return;
+    ids.clear();
     showSelection();
     // The add button becomes disabled after moving the selection to the list.
     // Provide a persistent focus target for Escape.
@@ -1972,16 +2202,9 @@ function installPortfolio({
         b.setAttribute('aria-label', t(zh, en) + ' · ' + b.textContent);
         b.append(icon('plus'));
         b.onclick = () => {
-          for (const code of products.split(' ')) {
-            if (
-              !add(
-                code,
-                t('参考', 'Reference: ') + t(zh, en) + ' · ' + t('按本项目图纸', 'use my project drawings')
-              )
-            )
-              break;
-          }
-          openList();
+          const spec =
+            t('参考', 'Reference: ') + t(zh, en) + ' · ' + t('按本项目图纸', 'use my project drawings');
+          if (addGroup(products.split(' '), spec)) openList();
         };
         line.append(b);
       }
@@ -2160,6 +2383,381 @@ const closeUps=[
 
 ;
 'use strict';
+
+// Search product fields individually. Joining labels into one string creates
+// false matches across two adjacent translations, and loses word order freedom.
+function createProductSearch(materials, families) {
+  const normalize = text => text.normalize('NFKC').toLowerCase().replace(/[‘’']/g, '');
+  const terms = text =>
+    normalize(text)
+      .split(/[\s,，、;；/·–—-]+/u)
+      .filter(Boolean);
+  const compact = text => terms(text).join('');
+  const names = new Map(families.map(([key, ...labels]) => [key, labels]));
+  const entries = materials.map(item => ({
+    item,
+    key: item.id.toLowerCase(),
+    names: [...item.label, ...(item.aliases || [])].map(compact),
+    fields: [...item.hint, ...item.what, ...item.use, ...names.get(item.group)].map(compact)
+  }));
+  return function search(query, group, eligible) {
+    const words = [...new Set(terms(query))];
+    const full = words.join('');
+    const matches = [];
+    for (const { item, key, names, fields } of entries) {
+      if ((group && item.group !== group) || !eligible(item.id)) continue;
+      let score = 0;
+      if (full === key) score = 1000;
+      else if (names.includes(full)) score = 500;
+      else {
+        for (const word of words) {
+          if (word === key) score += 100;
+          else if (names.includes(word)) score += 15;
+          else if (names.some(value => value.includes(word))) score += 6;
+          else if (fields.some(value => value.includes(word))) score += 1;
+          else {
+            score = -1;
+            break;
+          }
+        }
+      }
+      if (score >= 0) matches.push({ item, score });
+    }
+    return matches.sort((a, b) => b.score - a.score).map(entry => entry.item);
+  };
+}
+
+function installCatalogue({
+  byId: $,
+  make,
+  all,
+  t,
+  button,
+  icon,
+  notify,
+  copyText,
+  materials,
+  product,
+  shotsFor,
+  thumbFor,
+  sheet,
+  body,
+  foot,
+  heading,
+  present,
+  backToCatalogue,
+  viewList,
+  openProduct,
+  openList,
+  addGroup,
+  contains,
+  availableOnline,
+  unitName
+}) {
+  const families = [
+    ['', '全部分类', 'All categories'],
+    ['rail', '栏杆扶手', 'Railings'],
+    ['door', '门系统', 'Doors'],
+    ['desk', '服务台', 'Counters'],
+    ['barrier', '分流设施', 'Barriers'],
+    ['amenity', '乘客设施', 'Amenities'],
+    ['floor', '防汛地面', 'Flood and floor'],
+    ['custom', '定制加工', 'Custom'],
+    ['steel', '钢材', 'Steel'],
+    ['aluminium', '铝材', 'Aluminium'],
+    ['glass', '玻璃', 'Glass'],
+    ['openings', '铝门窗', 'Windows']
+  ];
+  const search = createProductSearch(materials, families);
+  const selection = new Set();
+  const filters = { group: '', word: '', online: false };
+  const max = 3;
+  const channel = id => (availableOnline(id) ? t('在线询价', 'Online RFQ') : t('微信询价', 'WeChat'));
+  const canCompare = () => selection.size >= 2;
+  const countText = () => t('对比产品', 'Compare') + (selection.size ? ' (' + selection.size + ')' : '');
+  const itemName = id => product(id).name();
+  const displayLink = hash => {
+    const link = new URL(document.querySelector('link[rel=canonical]')?.href || location.href);
+    link.search = '';
+    link.hash = hash;
+    return link.href;
+  };
+  function thumb(item) {
+    const cover = make('span', undefined, 'thumb');
+    cover.setAttribute('aria-hidden', 'true');
+    const shot = shotsFor(item.id)[0];
+    if (shot) cover.append(thumbFor(shot));
+    else if (['steel', 'aluminium', 'glass', 'openings'].includes(item.group)) {
+      cover.classList.add('crop', item.group);
+      cover.append(make('span'));
+    } else {
+      cover.classList.add('code-thumb');
+      const drawing = 'drawing-' + item.id;
+      if ($(drawing)) cover.append(icon(drawing));
+      else cover.textContent = item.id;
+    }
+    return cover;
+  }
+
+  function updateSelection() {
+    $('compare-label').textContent = countText();
+    for (const control of all('[data-compare-id]', sheet)) {
+      const id = control.dataset.compareId,
+        checked = selection.has(id);
+      control.setAttribute('aria-pressed', String(checked));
+      control.querySelector('use').setAttribute('href', checked ? '#tick' : '#plus');
+      control.closest('.catalogue-entry')?.classList.toggle('selected', checked);
+    }
+    const compare = $('compare-start');
+    if (compare) {
+      const detail = sheet.dataset.view === 'detail';
+      compare.disabled = !canCompare() && !(detail && selection.size === 1);
+      compare.textContent = detail && selection.size === 1 ? t('再选一项', 'Select another') : countText();
+    }
+    const status = $('compare-status');
+    if (status)
+      status.textContent = selection.size
+        ? t('已选 ' + selection.size + ' / ' + max + ' 项', 'Selected ' + selection.size + ' of ' + max)
+        : t('可对比 2–3 种产品', 'Compare 2–3 products');
+    const picks = $('compare-picks');
+    if (picks) {
+      picks.replaceChildren(
+        ...[...selection].map(id => {
+          const remove = button(id, 'chosen-product', () => {
+            selection.delete(id);
+            updateSelection();
+            ($('compare-picks').firstElementChild || $('catalogue-search')).focus();
+          });
+          remove.title = itemName(id);
+          remove.setAttribute(
+            'aria-label',
+            id + ' · ' + t('移出对比', 'Remove from comparison') + ' · ' + itemName(id)
+          );
+          remove.append(icon('x'));
+          return remove;
+        })
+      );
+    }
+  }
+  function toggleFor(id) {
+    const control = button(undefined, 'compare-toggle', () => {
+      if (selection.has(id)) selection.delete(id);
+      else if (selection.size < max) selection.add(id);
+      else {
+        const status = $('compare-status');
+        const text = t('已满 3 项，请先移除一项。', 'Remove one of the three to switch.');
+        if (status) status.textContent = text;
+        else notify(text);
+        return;
+      }
+      updateSelection();
+    });
+    const label = t('对比', 'Compare');
+    control.dataset.compareId = id;
+    control.append(icon('plus'), make('span', label));
+    control.setAttribute('aria-label', label + ' · ' + itemName(id));
+    return control;
+  }
+  function productInfo(item) {
+    const info = make('div', undefined, 'product-tools');
+    const code = make('span', item.id, 'product-code');
+    const compare = button(t('查看对比', 'View comparison'), 'link', () =>
+      canCompare() ? openComparison() : openCatalogue('')
+    );
+    compare.id = 'compare-start';
+    info.append(code, make('span', channel(item.id), 'channel'), toggleFor(item.id), compare);
+    return info;
+  }
+  function catalogueItem(item) {
+    const entry = make('div', undefined, 'catalogue-entry');
+    const link = button(undefined, 'catalogue-item', () => openProduct(item.id));
+    const words = make('span', undefined, 'catalogue-words');
+    const meta = make('span', undefined, 'catalogue-meta');
+    meta.append(make('span', item.id, 'product-code'), make('span', channel(item.id), 'channel'));
+    words.append(meta, make('b', item.name()), make('small', t(...item.use)));
+    link.append(thumb(item), words, icon('arrow'));
+    entry.append(link, toggleFor(item.id));
+    return entry;
+  }
+  function openCatalogue(query) {
+    if (typeof query === 'string') Object.assign(filters, { word: query.trim(), group: '', online: false });
+    present(() => {
+      sheet.dataset.view = 'catalogue';
+      heading(t('产品目录', 'Product catalogue'));
+      const tools = make('div', undefined, 'catalogue-tools');
+      const input = make('input');
+      input.type = 'search';
+      input.id = 'catalogue-search';
+      input.maxLength = 60;
+      input.value = filters.word;
+      input.placeholder = t('产品、编号或用途', 'Product, code or use');
+      const label = make('label', t('搜索中英文产品', 'Search in English or Chinese'), 'search-label');
+      label.htmlFor = input.id;
+      const categories = make('select');
+      categories.id = 'catalogue-group';
+      categories.setAttribute('aria-label', t('按类别筛选', 'Filter by category'));
+      for (const [id, zh, en] of families) categories.add(new Option(t(zh, en), id));
+      categories.value = filters.group;
+      const count = make('p', undefined, 'sheet-fine');
+      count.setAttribute('role', 'status');
+      const online = make('input');
+      online.type = 'checkbox';
+      online.id = 'catalogue-online';
+      online.checked = filters.online;
+      const only = make('label', undefined, 'only-online');
+      only.append(online, make('span', t('仅在线询价', 'Online RFQ only')));
+      only.hidden = !document.body.classList.contains('online');
+      const results = make('div', undefined, 'catalogue');
+      const reset = button(t('清除搜索与筛选', 'Clear search and filters'), 'outline', () => {
+        Object.assign(filters, { group: '', word: '', online: false });
+        input.value = categories.value = '';
+        online.checked = false;
+        fill();
+        input.focus();
+      });
+      function fill() {
+        const items = search(filters.word, filters.group, id => !filters.online || availableOnline(id));
+        count.textContent = items.length
+          ? t(
+              '找到 ' + items.length + ' 种产品',
+              items.length + (items.length === 1 ? ' product' : ' products')
+            )
+          : t('没有匹配项，请调整搜索词或筛选。', 'No matching products. Try fewer words or clear filters.');
+        reset.hidden = items.length > 0;
+        results.replaceChildren(...items.map(catalogueItem));
+        updateSelection();
+      }
+      input.oninput = () => {
+        filters.word = input.value;
+        fill();
+      };
+      categories.onchange = () => {
+        filters.group = categories.value;
+        fill();
+      };
+      online.onchange = () => {
+        filters.online = online.checked;
+        fill();
+      };
+      const meta = make('div', undefined, 'catalogue-count');
+      meta.append(count, only);
+      tools.append(input, categories);
+      body.append(label, tools, meta, reset, results);
+      const summary = make('div', undefined, 'compare-info');
+      const status = make('span');
+      status.id = 'compare-status';
+      status.setAttribute('role', 'status');
+      const picks = make('div');
+      picks.id = 'compare-picks';
+      picks.setAttribute('role', 'group');
+      picks.setAttribute('aria-label', t('已选产品', 'Selected products'));
+      summary.append(status, picks);
+      const compare = button(undefined, 'primary', () => openComparison());
+      compare.id = 'compare-start';
+      foot.append(summary, viewList(), compare);
+      fill();
+    });
+  }
+  function openComparison(ids) {
+    if (ids) {
+      const codes = [...new Set(ids)];
+      if (codes.length < 2 || codes.length > max || codes.some(code => !product(code))) return false;
+      selection.clear();
+      for (const code of codes) selection.add(code);
+      updateSelection();
+    }
+    if (!canCompare()) {
+      openCatalogue();
+      return true;
+    }
+    present(() => {
+      const codes = [...selection];
+      sheet.dataset.view = 'compare';
+      heading(t('产品对比', 'Product comparison'));
+      const matrix = make('div', undefined, 'comparison');
+      matrix.style.setProperty('--items', codes.length);
+      const heads = make('div', undefined, 'comparison-head');
+      for (const code of codes) {
+        const item = product(code);
+        const link = button(undefined, 'comparison-product', () => openProduct(code));
+        const info = make('span');
+        info.append(make('span', item.id, 'product-code'), make('b', item.name()));
+        link.append(thumb(item), info, icon('arrow'));
+        heads.append(link);
+      }
+      matrix.append(heads);
+      const fields = [
+        [t('适用位置', 'Typical uses'), m => t(...m.use)],
+        [t('询价所需信息', 'What to specify'), m => m.prompt()],
+        [t('默认单位', 'Default unit'), m => unitName(m.unit)],
+        [t('量尺提示', 'Measuring tips'), m => t(...m.tip)],
+        [t('询价渠道', 'Quote method'), m => channel(m.id)]
+      ];
+      for (const [title, get] of fields) {
+        const section = make('section', undefined, 'comparison-group');
+        const values = make('dl');
+        for (const code of codes) {
+          const pair = make('div'),
+            item = product(code);
+          pair.append(make('dt', code + ' · ' + item.name()), make('dd', get(item)));
+          values.append(pair);
+        }
+        section.append(make('h3', title), values);
+        matrix.append(section);
+      }
+      body.append(matrix);
+      const pending = codes.filter(id => !contains(id));
+      const note = make(
+        'p',
+        codes.every(availableOnline)
+          ? t('所选产品均支持在线询价。', 'Each selected product supports online enquiries.')
+          : t(
+              '含微信询价产品，合并后整单通过微信发送。',
+              'This selection includes WeChat items. Send the combined list by WeChat.'
+            ),
+        'sheet-tip'
+      );
+      if (pending.length < codes.length)
+        note.append(
+          ' ' + t('已在清单中的产品不会重复添加。', 'Products already in the list will not be added twice.')
+        );
+      body.append(note);
+      if (location.protocol === 'https:')
+        body.append(
+          button(t('复制对比链接', 'Copy comparison link'), 'link', () =>
+            copyText(displayLink('compare-' + codes.join(',')))
+          )
+        );
+      const edit = button(t('修改选择', 'Edit selection'), 'outline', () => {
+        if (backToCatalogue()) return;
+        openCatalogue();
+      });
+      const proceed = button(
+        pending.length ? t('加入询价清单', 'Add to RFQ') : t('查看询价清单', 'View RFQ list'),
+        'primary',
+        () => {
+          if (addGroup(codes, '', { skipExisting: true })) openList();
+        }
+      );
+      foot.append(edit, proceed);
+    });
+    return true;
+  }
+  function refresh() {
+    updateSelection();
+  }
+  $('product-finder').onsubmit = e => {
+    e.preventDefault();
+    openCatalogue($('finder-input').value);
+  };
+  $('compare-open').onclick = () => openComparison();
+  $('choose-another').onclick = () => openCatalogue();
+  for (const link of all('[data-catalogue]:not([type="submit"])')) link.onclick = () => openCatalogue();
+  return { openCatalogue, openComparison, productInfo, refresh, displayLink, canCompare };
+}
+
+;
+'use strict';
 // A short burst of welding sparks answers a completed action. It never plays on its own.
 function weldSparks(target) {
   if (!target || matchMedia('(prefers-reduced-motion:reduce)').matches || !target.animate) return;
@@ -2216,7 +2814,11 @@ function installDetails({
   thumbFor,
   openPhoto,
   openSet,
-  openList
+  openList,
+  addGroup,
+  contains,
+  availableOnline,
+  unitName
 }) {
   const sheet = $('sheet'),
     body = $('sheet-body'),
@@ -2253,30 +2855,34 @@ function installDetails({
   };
   function present(draw, { keep = false, restore } = {}) {
     if (!keep && sheet.open && redraw) {
-      const controls = all('button,a,input', body);
+      const controls = all('button,a,input,select', body);
       const index = controls.indexOf(document.activeElement);
       trail.push({
         draw: redraw,
+        view: sheet.dataset.view,
         index,
-        top: body.scrollTop,
-        tabLeft: body.querySelector('.catalogue-tabs')?.scrollLeft
+        top: body.scrollTop
       });
     }
     if (!sheet.open) trail = [];
+    sheet.dataset.view = 'detail';
     redraw = draw;
     body.replaceChildren();
     foot.replaceChildren();
     draw();
+    catalogue.refresh();
     back.hidden = !trail.length;
-    const previous = restore && all('button,a,input', body)[restore.index];
+    const previous = restore && all('button,a,input,select', body)[restore.index];
     show(sheet, { focus: previous || $('sheet-title') });
     body.scrollTop = restore?.top || 0;
-    const tabs = body.querySelector('.catalogue-tabs');
-    if (tabs) tabs.scrollLeft = restore?.tabLeft || 0;
     if (previous) previous.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   back.onclick = () => {
     const last = trail.pop();
+    if (last?.view === 'compare' && !catalogue.canCompare()) {
+      if (!backToCatalogue()) openCatalogue('');
+      return;
+    }
     if (last) present(last.draw, { keep: true, restore: last });
   };
   sheet.addEventListener('close', () => {
@@ -2320,6 +2926,7 @@ function installDetails({
         note = item,
         shots = shotsFor(id);
       heading(item.name(), say(note.what));
+      body.append(catalogue.productInfo(item));
       if (shots.length) body.append(photoStrip(shots));
       body.append(block(t('常见位置', 'Typical places'), make('p', say(note.use))));
       const wanted = item.prompts();
@@ -2365,9 +2972,9 @@ function installDetails({
         body.append(block(t('同类产品', 'Related products'), row));
       }
       const share = button(t('复制产品链接', 'Copy link'), 'link', () => {
-        const url = new URL(location.href);
-        url.hash = 'product-' + id;
-        copyText(url.href, { success: t('产品链接已复制', 'Product link copied') });
+        copyText(catalogue.displayLink('product-' + id), {
+          success: t('产品链接已复制', 'Product link copied')
+        });
       });
       if (location.protocol === 'https:') foot.append(share);
       foot.append(viewList(), addButton(id, ''));
@@ -2421,18 +3028,12 @@ function installDetails({
         foot.append(
           viewList(),
           button(t('按同类项目询价', 'Request something similar'), 'primary', () => {
-            for (const code of codes)
-              if (
-                !add(
-                  code,
-                  t('参考', 'Reference: ') +
-                    t(row[2], row[3]) +
-                    ' · ' +
-                    t('按本项目图纸', 'use my project drawings')
-                )
-              )
-                break;
-            openList();
+            const spec =
+              t('参考', 'Reference: ') +
+              t(row[2], row[3]) +
+              ' · ' +
+              t('按本项目图纸', 'use my project drawings');
+            if (addGroup(codes, spec)) openList();
           })
         );
       } else {
@@ -2452,100 +3053,45 @@ function installDetails({
       );
     });
   }
-  const families = [
-    ['', '全部', 'All'],
-    ['rail', '栏杆扶手', 'Railings'],
-    ['door', '门系统', 'Doors'],
-    ['desk', '服务台', 'Counters'],
-    ['barrier', '分流设施', 'Barriers'],
-    ['amenity', '乘客设施', 'Amenities'],
-    ['floor', '防汛地面', 'Flood and floor'],
-    ['custom', '定制加工', 'Custom'],
-    ['steel', '钢材', 'Steel'],
-    ['aluminium', '铝材', 'Aluminium'],
-    ['glass', '玻璃', 'Glass'],
-    ['openings', '铝门窗', 'Windows']
-  ];
-  const plain = s => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
-  function openCatalogue(group = '', word = '') {
-    present(function draw() {
-      heading(t('全部产品', 'All products'));
-      const box = make('input');
-      box.type = 'search';
-      box.value = word;
-      box.maxLength = 60;
-      box.id = 'catalogue-search';
-      box.placeholder = t(
-        '产品名、材料或用途，如“玻璃护栏”',
-        'Product, material or use, e.g. glass railings'
-      );
-      const label = make('label', t('搜索中英文产品', 'Search in English or Chinese'), 'search-label');
-      label.htmlFor = box.id;
-      const tabs = make('div', undefined, 'catalogue-tabs'),
-        out = make('div', undefined, 'catalogue'),
-        count = make('p', undefined, 'sheet-fine');
-      count.setAttribute('role', 'status');
-      tabs.setAttribute('role', 'group');
-      tabs.setAttribute('aria-label', t('产品类别', 'Product categories'));
-      const reset = button(t('清除搜索与筛选', 'Clear search and filters'), 'outline', () => {
-        group = '';
-        word = '';
-        box.value = '';
-        fill();
-        box.focus();
-      });
-      const fill = () => {
-        const key = plain(word);
-        const found = materials.filter(m => {
-          const match = m.id.toLowerCase() === key;
-          const text = plain([...m.label, ...(m.aliases || []), ...m.hint, ...m.what, ...m.use].join(' '));
-          return (!group || m.group === group) && (match || text.includes(key));
-        });
-        reset.hidden = found.length > 0;
-        count.textContent = found.length
-          ? t(
-              '共 ' + found.length + ' 种，选择产品查看规格和询价建议。',
-              'Showing ' + found.length + '. Choose a product for details and quoting tips.'
-            )
-          : t(
-              '没有匹配的产品。请缩短关键词或清除筛选。',
-              'No matching products. Try fewer words or clear the filters.'
-            );
-        out.replaceChildren(
-          ...found.map(m => {
-            const b = button(undefined, 'catalogue-item', () => openProduct(m.id)),
-              shot = shotsFor(m.id)[0],
-              words = make('span');
-            const thumb = make('span', undefined, 'thumb');
-            if (shot) thumb.append(thumbFor(shot));
-            else if (['steel', 'aluminium', 'glass', 'openings'].includes(m.group)) {
-              thumb.className = 'thumb crop ' + m.group;
-              thumb.append(make('span'));
-            } else thumb.append(icon('plus'));
-            words.append(make('b', m.name()), make('small', say(m.use)));
-            b.append(thumb, words, icon('arrow'));
-            return b;
-          })
-        );
-        for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.group === group));
-      };
-      for (const [key, zh, en] of families) {
-        const b = button(t(zh, en), 'filter-chip', () => {
-          group = key;
-          fill();
-        });
-        b.dataset.group = key;
-        tabs.append(b);
-      }
-      box.oninput = () => {
-        word = box.value.trim();
-        fill();
-      };
-      body.append(label, box, tabs, count, reset, out);
-      fill();
-      foot.append(viewList());
-    });
+  function backToCatalogue() {
+    const previous = trail.findLastIndex(page => page.view === 'catalogue');
+    if (previous < 0) {
+      trail = [];
+      redraw = null;
+      return false;
+    }
+    const [last] = trail.splice(previous);
+    present(last.draw, { keep: true, restore: last });
+    return true;
   }
+  const catalogue = installCatalogue({
+    byId: $,
+    make,
+    all,
+    t,
+    button,
+    icon,
+    notify,
+    copyText,
+    materials,
+    product,
+    shotsFor,
+    thumbFor,
+    sheet,
+    body,
+    foot,
+    heading,
+    present,
+    backToCatalogue,
+    viewList,
+    openProduct,
+    openList,
+    addGroup,
+    contains,
+    availableOnline,
+    unitName
+  });
+  const { openCatalogue, openComparison } = catalogue;
   const dayMs = 86400000;
   function openCredential(index) {
     present(() => {
@@ -2706,8 +3252,8 @@ function installDetails({
     const c = closeUps[i],
       stage = $('closeup-photo');
     all('#closeup-tabs button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    const svg = pictureFor(c.file);
-    stage.replaceChildren(svg);
+    const image = pictureFor(c.file, { cover: true });
+    stage.replaceChildren(image);
     const [w, h] = stationPhotos.images[c.file];
     stage.style.aspectRatio = w + '/' + h;
     c.points.forEach(([x, y, , title], n) => {
@@ -2743,13 +3289,13 @@ function installDetails({
     showPoint((point + (e.key === 'ArrowRight' ? 1 : -1) + n) % n, true);
   });
 
-  $('choose-another').onclick = () => openCatalogue();
-  for (const button of all('[data-catalogue]')) button.onclick = () => openCatalogue();
   return {
     openProduct,
     openProject,
     openCatalogue,
+    openComparison,
     refresh() {
+      catalogue.refresh();
       drawCloseUps();
       if (sheet.open && redraw) present(redraw, { keep: true });
     }
@@ -2772,6 +3318,7 @@ function installRequests({
   draft,
   product,
   description,
+  totals,
   reviewForWechat,
   complete
 }) {
@@ -3000,6 +3547,7 @@ function installRequests({
       if (row.spec) line.append(make('p', row.spec));
       box.append(line);
     }
+    if (count > 1) box.append(make('p', t('分单位合计　', 'Totals by unit　') + totals()));
     const [, location, date, notes] = snapshot.fields;
     if (location) box.append(make('p', t('交货地点　', 'Delivery location · ') + location));
     if (date) box.append(make('p', t('期望交期　', 'Requested date · ') + date));
@@ -3189,8 +3737,33 @@ function installRequests({
       node.dataset[key]
     ]);
   });
+  const storeTemplate = byId('store-template');
+  const storeImage = storeTemplate?.content.querySelector('img') || document.querySelector('.store-sign img');
+  const loadStore = () => {
+    if (storeTemplate?.isConnected) storeTemplate.replaceWith(storeImage);
+  };
+  if (storeTemplate) {
+    translations.push([
+      storeImage,
+      'alt',
+      storeImage.dataset.zhAlt ?? storeImage.alt,
+      storeImage.dataset.alt
+    ]);
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        entries => {
+          if (!entries.some(entry => entry.isIntersecting)) return;
+          loadStore();
+          observer.disconnect();
+        },
+        { rootMargin: '540px' }
+      );
+      observer.observe(storeTemplate.parentNode);
+    } else loadStore();
+  }
   byId('sign-plaque').onclick = () => {
-    byId('plaque-image').setAttribute('href', document.querySelector('.store-sign img').src);
+    loadStore();
+    byId('plaque-image').setAttribute('href', storeImage.src);
     ui.show(byId('plaque-frame'));
   };
   const base = { byId, all, make, t };
@@ -3231,7 +3804,7 @@ function installRequests({
     openProject: id => details.openProject(id)
   };
   const inquiry = installInquiry(actions);
-  const shared = { ...actions, add: inquiry.add, openList: inquiry.openList };
+  const shared = { ...actions, ...inquiry };
   const gallery = installGallery(shared);
   byId('product-total').textContent = products.size;
   byId('project-total').textContent = projectList.length;
@@ -3331,6 +3904,8 @@ function installRequests({
       inquiry.openList();
     } else if (hash === 'catalogue') {
       details.openCatalogue();
+    } else if (hash.startsWith('compare-')) {
+      if (!details.openComparison(hash.slice(8).split(','))) return;
     } else if (hash.startsWith('product-') && product(hash.slice(8))) {
       details.openProduct(hash.slice(8));
     } else return;

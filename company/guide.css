@@ -139,6 +139,28 @@ h1:before {
   margin-top: 1.2rem;
   line-height: 1.85;
 }
+.guide-compare {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.375rem;
+  margin-top: 1rem;
+  color: #ffc5a4;
+  font-weight: 600;
+  text-decoration: none;
+}
+.guide-compare:hover,
+.guide-compare:focus-visible {
+  color: white;
+  text-decoration: underline;
+  outline-color: white;
+}
+@media print, (scripting: none) {
+  .guide-compare {
+    display: none;
+  }
+}
 .jump {
   flex-wrap: wrap;
   gap: 0.65rem;

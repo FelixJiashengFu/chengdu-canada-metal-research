@@ -256,65 +256,6 @@
   font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
-.catalogue-tabs {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 4px 0;
-}
-.catalogue-tabs .filter-chip {
-  flex: none;
-  padding-inline: 12px;
-}
-.catalogue {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 24px;
-}
-.catalogue-item {
-  display: grid;
-  overflow-wrap: anywhere;
-  grid-template-columns: 84px 1fr 18px;
-  gap: 14px;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-  min-height: 76px;
-}
-.catalogue-item .thumb {
-  height: 56px;
-  overflow: hidden;
-  background: var(--tint);
-  display: grid;
-  place-items: center;
-  aspect-ratio: auto;
-  color: var(--soft);
-}
-.catalogue-item .thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.catalogue-item b {
-  display: block;
-  font-size: 15px;
-  line-height: 1.45;
-  font-weight: 600;
-}
-.catalogue-item small {
-  display: block;
-  color: var(--soft);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.catalogue-item .ic {
-  width: 16px;
-  color: var(--copper);
-}
-.catalogue-item:hover b {
-  color: var(--copper);
-}
 .validity {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -859,9 +800,6 @@ progress::-moz-progress-bar {
   .milestones time {
     display: inline;
     margin-right: 10px;
-  }
-  .catalogue {
-    grid-template-columns: 1fr;
   }
   #sheet .dialog-head h2 {
     font-size: 20px;

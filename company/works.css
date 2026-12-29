@@ -7,6 +7,10 @@
   height: auto;
   display: block;
 }
+.store-view {
+  aspect-ratio: 1304 / 1206;
+  background: var(--tint);
+}
 .store-sign figcaption {
   padding-top: 8px;
   font-size: 13px;

@@ -1,6 +1,6 @@
 'use strict';
 
-// RFQ state is in memory. Drafts leave this page only via an explicit user action.
+// Keep edits in memory by default. An explicit opt-in enables this tab’s draft.
 function installInquiry({
   byId,
   all,
@@ -32,6 +32,12 @@ function installInquiry({
   let rows = [],
     dirty = false,
     removed;
+  const parse = raw => parseRequestDraft(raw, { limits, maxLines, product, units });
+  let tabDraft;
+  function markEdited() {
+    dirty = true;
+    tabDraft?.changed();
+  }
   function offerUndo(item, index) {
     removed = { item, index };
     byId('removed-item').textContent = t('已移除', 'Removed ') + product(item.id).name();
@@ -45,7 +51,7 @@ function installInquiry({
     if (!removed || rows.length >= maxLines) return;
     const { item, index } = removed;
     rows.splice(index, 0, item);
-    dirty = true;
+    markEdited();
     clearUndo();
     renderRows();
     lines.children[index].querySelector('input').focus();
@@ -53,6 +59,8 @@ function installInquiry({
   };
   // Only the original catalogue is accepted by the existing order service.
   const onlineProduct = id => /^(?:R(?:[1-9]|1[0-2])|M[1-7])$/.test(id);
+  const availableOnline = id => document.body.classList.contains('online') && onlineProduct(id);
+  const contains = id => rows.some(row => row.id === id);
   const canSubmit = () => rows.length > 0 && rows.every(row => onlineProduct(row.id));
   function updateCount() {
     for (const badge of all('.badge')) {
@@ -60,6 +68,7 @@ function installInquiry({
       badge.hidden = rows.length === 0 && !family.contains(badge);
     }
     byId('insert').disabled = rows.length >= maxLines;
+    for (const control of all('[data-duplicate]', lines)) control.disabled = rows.length >= maxLines;
     if (rows.length >= maxLines) clearUndo();
     const online = document.body.classList.contains('online');
     const manual = rows.filter(row => !onlineProduct(row.id));
@@ -87,16 +96,34 @@ function installInquiry({
       byId('continue-submit').disabled = byWechat || !canSubmit();
     }
   }
-  function add(id, spec = '') {
-    if (rows.length >= maxLines) {
-      notify(t('一份清单最多 100 行。', 'A list is limited to 100 lines.'));
+  // Validate the entire selection before changing anything. Keep the existing
+  // inputs mounted when a product sheet is opened over an active request.
+  function addGroup(ids, spec = '', { skipExisting = false } = {}) {
+    const pending = [...new Set(ids)].filter(id => !skipExisting || !contains(id));
+    if (!pending.length) return true;
+    if (rows.length + pending.length > maxLines) {
+      const remaining = maxLines - rows.length;
+      notify(
+        t(
+          '清单最多 100 行，还能添加 ' + remaining + ' 行。本次未添加。',
+          'Limit of 100 lines. ' + remaining + ' available. Nothing added.'
+        )
+      );
       return false;
     }
-    rows.push({ id, spec, quantity: '', unit: product(id).unit });
-    dirty = true;
+    const additions = pending.map(id => ({ id, spec, quantity: '', unit: product(id).unit }));
+    const start = rows.length;
+    rows.push(...additions);
+    markEdited();
+    if (list.open) {
+      if (!start) lines.replaceChildren();
+      additions.forEach((row, i) => appendRow(row, start + i));
+      progress();
+    }
     updateCount();
     return true;
   }
+  const add = (id, spec = '') => addGroup([id], spec);
   for (const card of all('.category')) {
     card.onclick = () => {
       const group = card.dataset.group,
@@ -145,121 +172,187 @@ function installInquiry({
           'empty'
         )
       );
-    rows.forEach((row, index) => {
-      const m = product(row.id),
-        section = make('div', undefined, 'rfq-line'),
-        head = make('div', undefined, 'item-title');
-      const remove = make('button');
-      remove.type = 'button';
-      remove.dataset.remove = String(index);
-      remove.setAttribute(
-        'aria-label',
-        t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
-      );
-      remove.append(icon('trash'));
-      remove.onclick = () => {
-        rows.splice(index, 1);
-        dirty = true;
-        renderRows();
-        offerUndo(row, index);
-        (
-          lines.querySelector('[data-remove="' + Math.min(index, rows.length - 1) + '"]') || byId('product')
-        ).focus();
-      };
-      head.append(make('strong', String(index + 1).padStart(2, '0') + '　' + m.name()), remove);
-      head.firstChild.id = 'line-name-' + index;
-      section.setAttribute('role', 'group');
-      section.setAttribute('aria-labelledby', head.firstChild.id);
-      const grid = make('div', undefined, 'line-fields'),
-        spec = make('input'),
-        qty = make('input'),
-        unit = make('select');
-      spec.value = row.spec;
-      spec.maxLength = 300;
-      spec.autocomplete = 'off';
-      spec.placeholder = m.prompt();
-      qty.type = 'text';
-      qty.inputMode = 'decimal';
-      qty.maxLength = 16;
-      qty.placeholder = t('待定', 'TBD');
-      qty.autocomplete = 'off';
-      qty.value = row.quantity;
-      unit.replaceChildren(...[...units.keys()].map(u => new Option(unitName(u), u)));
-      unit.value = row.unit;
-      spec.oninput = () => {
-        row.spec = spec.value;
-        dirty = true;
-        progress();
-      };
-      const error = make('p', '', 'field-error');
-      error.id = 'quantity-error-' + index;
-      error.hidden = true;
-      qty.setAttribute('aria-describedby', error.id);
-      qty.oninput = () => {
-        row.quantity = qty.value;
-        qty.setCustomValidity('');
-        qty.removeAttribute('aria-invalid');
-        error.hidden = true;
-        dirty = true;
-        progress();
-      };
-      unit.onchange = () => {
-        row.unit = unit.value;
-        dirty = true;
-      };
-      grid.append(
-        field(t('规格与图号', 'Specification / drawing'), spec),
-        field(t('数量', 'Quantity'), qty),
-        field(t('单位', 'Unit'), unit)
-      );
-      const help = make('div', undefined, 'spec-tip'),
-        label = make('span', t('点一下补进规格', 'Tap to add to the specification'));
-      label.id = 'tip-' + index;
-      spec.setAttribute('aria-describedby', label.id);
-      help.append(label);
-      for (const part of m.prompts()) {
-        const chip = make('button', part, 'spec-chip');
-        chip.type = 'button';
-        chip.onclick = () => {
-          const text =
-            (spec.value.trim() ? spec.value.trim().replace(/[；;]$/, '') + t('；', '; ') : '') +
-            part +
-            t('：', ': ');
-          if (text.length > 300) {
-            notify(
-              t(
-                '规格已接近 300 字，其余可写在“其他要求”。',
-                'The specification is near 300 characters. Use “Other requirements” for the rest.'
-              )
-            );
-            return;
-          }
-          spec.value = text;
-          row.spec = text;
-          dirty = true;
-          progress();
-          spec.focus();
-        };
-        help.append(chip);
-      }
-      const about = make('button', t('产品说明', 'About this product'), 'link');
-      about.type = 'button';
-      about.onclick = () => openProduct(row.id);
-      help.append(about);
-      section.append(head, grid, error, help);
-      lines.append(section);
-    });
+    rows.forEach(appendRow);
     updateCount();
     progress();
   }
+  function appendRow(row, index) {
+    const m = product(row.id),
+      section = make('div', undefined, 'rfq-line'),
+      head = make('div', undefined, 'item-title');
+    const remove = make('button');
+    remove.type = 'button';
+    remove.dataset.remove = String(index);
+    remove.setAttribute(
+      'aria-label',
+      t('移除第 ' + (index + 1) + ' 行', 'Remove line ' + (index + 1)) + ' · ' + m.name()
+    );
+    remove.append(icon('trash'));
+    remove.onclick = () => {
+      rows.splice(index, 1);
+      markEdited();
+      renderRows();
+      offerUndo(row, index);
+      (
+        lines.querySelector('[data-remove="' + Math.min(index, rows.length - 1) + '"]') || byId('product')
+      ).focus();
+    };
+    const duplicate = make('button', t('复制一行', 'Duplicate'), 'duplicate-line');
+    duplicate.type = 'button';
+    duplicate.dataset.duplicate = String(index);
+    duplicate.setAttribute('aria-label', duplicate.textContent + ' · ' + (index + 1) + ' · ' + m.name());
+    duplicate.onclick = () => {
+      if (rows.length >= maxLines) return;
+      clearUndo();
+      rows.splice(index + 1, 0, { ...row });
+      markEdited();
+      renderRows();
+      const copy = lines.children[index + 1].querySelector('input');
+      copy.focus();
+      copy.select();
+      notify(
+        t(
+          '已复制到第 ' + (index + 2) + ' 行，可修改规格和数量。',
+          'Copied to line ' + (index + 2) + '. Edit its specification and quantity.'
+        )
+      );
+    };
+    head.append(make('strong', String(index + 1).padStart(2, '0') + '　' + m.name()), duplicate, remove);
+    head.firstChild.id = 'line-name-' + index;
+    section.setAttribute('role', 'group');
+    section.setAttribute('aria-labelledby', head.firstChild.id);
+    const grid = make('div', undefined, 'line-fields'),
+      spec = make('input'),
+      qty = make('input'),
+      unit = make('select');
+    spec.value = row.spec;
+    spec.maxLength = 300;
+    spec.autocomplete = 'off';
+    spec.placeholder = m.prompt();
+    qty.type = 'text';
+    qty.inputMode = 'decimal';
+    qty.maxLength = 16;
+    qty.placeholder = t('待定', 'TBD');
+    qty.autocomplete = 'off';
+    qty.value = row.quantity;
+    unit.replaceChildren(...[...units.keys()].map(u => new Option(unitName(u), u)));
+    unit.value = row.unit;
+    spec.oninput = () => {
+      row.spec = spec.value;
+      markEdited();
+      progress();
+    };
+    const error = make('p', '', 'field-error');
+    error.id = 'quantity-error-' + index;
+    error.hidden = true;
+    qty.setAttribute('aria-describedby', error.id);
+    qty.oninput = () => {
+      row.quantity = qty.value;
+      qty.setCustomValidity('');
+      qty.removeAttribute('aria-invalid');
+      error.hidden = true;
+      markEdited();
+      progress();
+    };
+    unit.onchange = () => {
+      row.unit = unit.value;
+      markEdited();
+      summarize();
+    };
+    grid.append(
+      field(t('规格与图号', 'Specification / drawing'), spec),
+      field(t('数量', 'Quantity'), qty),
+      field(t('单位', 'Unit'), unit)
+    );
+    const help = make('div', undefined, 'spec-tip'),
+      label = make('span', t('点一下补进规格', 'Tap to add to the specification'));
+    label.id = 'tip-' + index;
+    spec.setAttribute('aria-describedby', label.id);
+    help.append(label);
+    for (const part of m.prompts()) {
+      const chip = make('button', part, 'spec-chip');
+      chip.type = 'button';
+      chip.onclick = () => {
+        const text =
+          (spec.value.trim() ? spec.value.trim().replace(/[；;]$/, '') + t('；', '; ') : '') +
+          part +
+          t('：', ': ');
+        if (text.length > 300) {
+          notify(
+            t(
+              '规格已接近 300 字，其余可写在“其他要求”。',
+              'The specification is near 300 characters. Use “Other requirements” for the rest.'
+            )
+          );
+          return;
+        }
+        spec.value = text;
+        row.spec = text;
+        markEdited();
+        progress();
+        spec.focus();
+      };
+      help.append(chip);
+    }
+    const about = make('button', t('产品说明', 'About this product'), 'link');
+    about.type = 'button';
+    about.onclick = () => openProduct(row.id);
+    help.append(about);
+    section.append(head, grid, error, help);
+    lines.append(section);
+  }
+  // Quantities are typed by the customer. Never combine unlike units or
+  // invent a number for a blank field. Six places match the intake contract.
+  function totals() {
+    const sums = new Map();
+    let missing = 0,
+      invalid = 0;
+    for (const { quantity, unit } of rows) {
+      if (!quantity) {
+        missing++;
+        continue;
+      }
+      if (!validQty(quantity)) {
+        invalid++;
+        continue;
+      }
+      const [whole, fraction = ''] = quantity.split('.');
+      const amount = BigInt(whole + fraction.padEnd(6, '0'));
+      sums.set(unit, (sums.get(unit) || 0n) + amount);
+    }
+    const parts = [...sums].map(([unit, value]) => {
+      const digits = String(value).padStart(7, '0');
+      const decimal = digits.slice(-6).replace(/0+$/, '');
+      const text = digits.slice(0, -6) + (decimal ? '.' + decimal : '');
+      return text + ' ' + unitName(unit);
+    });
+    if (missing) parts.push(t(missing + ' 项数量待定', missing + ' TBD'));
+    if (invalid) parts.push(t(invalid + ' 项数量需检查', invalid + ' to check'));
+    return parts.join('  ·  ');
+  }
+  function summarize() {
+    const box = byId('line-summary');
+    box.hidden = rows.length < 2;
+    if (box.hidden) return;
+    const title = t(rows.length + ' 行 · 分单位合计', rows.length + ' lines · Totals by unit');
+    const text = totals();
+    if (box.firstElementChild.textContent !== title) box.firstElementChild.textContent = title;
+    if (box.lastElementChild.textContent !== text) box.lastElementChild.textContent = text;
+  }
   // Shows what is still missing so that a buyer can finish the request in one go.
   function progress() {
+    summarize();
     const box = byId('readiness');
     if (!box) return;
     box.hidden = !rows.length;
     if (!rows.length) return;
     const steps = [
-      [rows.every(r => r.spec.trim()), t('各项规格', 'Specifications')],
+      [
+        rows.every(
+          r => r.spec.trim() && !/(?:规格待沟通|Specifications to follow|[：:])$/i.test(r.spec.trim())
+        ),
+        t('各项规格', 'Specifications')
+      ],
       [rows.every(r => r.quantity.trim() && validQty(r.quantity)), t('各项数量', 'Quantities')],
       [byId('location').value.trim(), t('交货地点', 'Delivery location')],
       [byId('delivery').value, t('期望交期', 'Requested date')]
@@ -283,7 +376,6 @@ function installInquiry({
   all('[data-open-list]').forEach(button => (button.onclick = openList));
   byId('insert').onclick = () => {
     if (add(byId('product').value)) {
-      renderRows();
       const spec = lines.lastChild.querySelector('input');
       spec.focus();
       spec.scrollIntoView({ block: 'nearest' });
@@ -291,7 +383,7 @@ function installInquiry({
   };
   fields.forEach(id =>
     byId(id).addEventListener('input', () => {
-      dirty = true;
+      markEdited();
       progress();
     })
   );
@@ -303,7 +395,7 @@ function installInquiry({
     fields.forEach((id, i) => {
       byId(id).value = data.fields[i];
     });
-    rows = data.rows.map(({ id, spec, quantity, unit }) => ({ id, spec, quantity, unit }));
+    rows = data.rows;
     renderRows();
     dirty = false;
   }
@@ -347,6 +439,7 @@ function installInquiry({
   };
   byId('clear').onclick = () => {
     if (!hasEntries() || confirm(t('确定清空当前清单和项目资料？', 'Clear the list and project details?'))) {
+      tabDraft.forget();
       replaceDraft({ fields: ['', '', '', ''], rows: [] });
       byId('product').focus();
     }
@@ -358,27 +451,11 @@ function installInquiry({
     if (!file) return;
     try {
       if (file.size > 500000) throw Error();
-      const data = JSON.parse(await file.text());
-      const fits = (v, n) => typeof v === 'string' && v.length <= n;
-      if (
-        data.format !== 'lisheng-rfq-1' ||
-        !Array.isArray(data.fields) ||
-        data.fields.length !== 4 ||
-        !data.fields.every((v, i) => fits(v, limits[i])) ||
-        !Array.isArray(data.rows) ||
-        data.rows.length > maxLines ||
-        !data.rows.every(
-          r => r && product(r.id) && fits(r.spec, 300) && fits(r.quantity, 16) && units.has(r.unit)
-        )
-      )
-        throw Error();
-      const date = make('input');
-      date.type = 'date';
-      date.value = data.fields[2];
-      if (date.value !== data.fields[2]) throw Error();
+      const data = parse(await file.text());
       if (hasEntries() && !confirm(t('用草稿替换当前清单？', 'Replace this list with the selected draft?')))
         return;
       replaceDraft(data);
+      tabDraft.flush();
       notify(t('已导入草稿。', 'Draft loaded.'));
     } catch {
       notify(t('无法识别该草稿，原清单已保留。', 'Invalid draft. Your current list is unchanged.'));
@@ -392,6 +469,7 @@ function installInquiry({
   ];
   const description = r => (r.quantity || t('待定', 'TBD')) + ' ' + unitName(r.unit);
   function connect() {
+    tabDraft = installTabDraft({ byId, t, draft, parse, replaceDraft });
     if (typeof installRequests === 'function') {
       installRequests({
         byId,
@@ -405,9 +483,11 @@ function installInquiry({
         draft,
         product,
         description,
+        totals,
         reviewForWechat,
         complete: () => {
           dirty = false;
+          tabDraft.forget();
           clearUndo();
         }
       });
@@ -432,7 +512,8 @@ function installInquiry({
       '',
       ...rows.map(
         (r, i) => i + 1 + '. ' + product(r.id).name() + '　' + description(r) + '　' + (r.spec || '—')
-      )
+      ),
+      ...(rows.length > 1 ? ['', t('分单位合计　', 'Totals by unit　') + totals()] : [])
     ].join('\n');
   }
   byId('copy-final').onclick = byId('copy').onclick = async () => {
@@ -526,7 +607,9 @@ function installInquiry({
       for (const value of [i + 1, product(r.id).name(), r.spec || '—', description(r)])
         row.insertCell().textContent = value;
     });
-    p.append(meta, table, make('h3', labels()[3]), make('p', info[3] || '—'));
+    p.append(meta, table);
+    if (rows.length > 1) p.append(make('p', t('分单位合计　', 'Totals by unit　') + totals()));
+    p.append(make('h3', labels()[3]), make('p', info[3] || '—'));
     p.append(
       make(
         'p',
@@ -545,6 +628,7 @@ function installInquiry({
   addEventListener('beforeprint', preparePrint);
   addEventListener('afterprint', () => document.body.classList.remove('printing'));
   function refresh() {
+    tabDraft.refresh();
     const select = byId('product'),
       previous = select.value;
     const online = document.body.classList.contains('online');
@@ -559,10 +643,10 @@ function installInquiry({
     updateCount();
   }
   addEventListener('beforeunload', e => {
-    if (dirty && hasEntries()) {
+    if (dirty && hasEntries() && !tabDraft.flush()) {
       e.preventDefault();
       e.returnValue = '';
     }
   });
-  return { add, openList, connect, refresh, download };
+  return { add, addGroup, contains, availableOnline, unitName, openList, connect, refresh, download };
 }

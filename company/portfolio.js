@@ -171,7 +171,7 @@ function installPortfolio({
   all,
   make,
   t,
-  add,
+  addGroup,
   product,
   icon,
   button,
@@ -263,10 +263,8 @@ function installPortfolio({
     const s = settingsList[chosen],
       ids = selected.get(s.key);
     if (!ids.size) return;
-    for (const id of [...ids]) {
-      if (!add(id, t(...s.tab) + ' · ' + t('规格待沟通', 'Specifications to follow'))) break;
-      ids.delete(id);
-    }
+    if (!addGroup(ids, t(...s.tab) + ' · ' + t('规格待沟通', 'Specifications to follow'))) return;
+    ids.clear();
     showSelection();
     // The add button becomes disabled after moving the selection to the list.
     // Provide a persistent focus target for Escape.
@@ -336,16 +334,9 @@ function installPortfolio({
         b.setAttribute('aria-label', t(zh, en) + ' · ' + b.textContent);
         b.append(icon('plus'));
         b.onclick = () => {
-          for (const code of products.split(' ')) {
-            if (
-              !add(
-                code,
-                t('参考', 'Reference: ') + t(zh, en) + ' · ' + t('按本项目图纸', 'use my project drawings')
-              )
-            )
-              break;
-          }
-          openList();
+          const spec =
+            t('参考', 'Reference: ') + t(zh, en) + ' · ' + t('按本项目图纸', 'use my project drawings');
+          if (addGroup(products.split(' '), spec)) openList();
         };
         line.append(b);
       }

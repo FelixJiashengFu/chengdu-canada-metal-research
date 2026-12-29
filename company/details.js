@@ -55,7 +55,11 @@ function installDetails({
   thumbFor,
   openPhoto,
   openSet,
-  openList
+  openList,
+  addGroup,
+  contains,
+  availableOnline,
+  unitName
 }) {
   const sheet = $('sheet'),
     body = $('sheet-body'),
@@ -92,30 +96,34 @@ function installDetails({
   };
   function present(draw, { keep = false, restore } = {}) {
     if (!keep && sheet.open && redraw) {
-      const controls = all('button,a,input', body);
+      const controls = all('button,a,input,select', body);
       const index = controls.indexOf(document.activeElement);
       trail.push({
         draw: redraw,
+        view: sheet.dataset.view,
         index,
-        top: body.scrollTop,
-        tabLeft: body.querySelector('.catalogue-tabs')?.scrollLeft
+        top: body.scrollTop
       });
     }
     if (!sheet.open) trail = [];
+    sheet.dataset.view = 'detail';
     redraw = draw;
     body.replaceChildren();
     foot.replaceChildren();
     draw();
+    catalogue.refresh();
     back.hidden = !trail.length;
-    const previous = restore && all('button,a,input', body)[restore.index];
+    const previous = restore && all('button,a,input,select', body)[restore.index];
     show(sheet, { focus: previous || $('sheet-title') });
     body.scrollTop = restore?.top || 0;
-    const tabs = body.querySelector('.catalogue-tabs');
-    if (tabs) tabs.scrollLeft = restore?.tabLeft || 0;
     if (previous) previous.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   back.onclick = () => {
     const last = trail.pop();
+    if (last?.view === 'compare' && !catalogue.canCompare()) {
+      if (!backToCatalogue()) openCatalogue('');
+      return;
+    }
     if (last) present(last.draw, { keep: true, restore: last });
   };
   sheet.addEventListener('close', () => {
@@ -159,6 +167,7 @@ function installDetails({
         note = item,
         shots = shotsFor(id);
       heading(item.name(), say(note.what));
+      body.append(catalogue.productInfo(item));
       if (shots.length) body.append(photoStrip(shots));
       body.append(block(t('常见位置', 'Typical places'), make('p', say(note.use))));
       const wanted = item.prompts();
@@ -204,9 +213,9 @@ function installDetails({
         body.append(block(t('同类产品', 'Related products'), row));
       }
       const share = button(t('复制产品链接', 'Copy link'), 'link', () => {
-        const url = new URL(location.href);
-        url.hash = 'product-' + id;
-        copyText(url.href, { success: t('产品链接已复制', 'Product link copied') });
+        copyText(catalogue.displayLink('product-' + id), {
+          success: t('产品链接已复制', 'Product link copied')
+        });
       });
       if (location.protocol === 'https:') foot.append(share);
       foot.append(viewList(), addButton(id, ''));
@@ -260,18 +269,12 @@ function installDetails({
         foot.append(
           viewList(),
           button(t('按同类项目询价', 'Request something similar'), 'primary', () => {
-            for (const code of codes)
-              if (
-                !add(
-                  code,
-                  t('参考', 'Reference: ') +
-                    t(row[2], row[3]) +
-                    ' · ' +
-                    t('按本项目图纸', 'use my project drawings')
-                )
-              )
-                break;
-            openList();
+            const spec =
+              t('参考', 'Reference: ') +
+              t(row[2], row[3]) +
+              ' · ' +
+              t('按本项目图纸', 'use my project drawings');
+            if (addGroup(codes, spec)) openList();
           })
         );
       } else {
@@ -291,100 +294,45 @@ function installDetails({
       );
     });
   }
-  const families = [
-    ['', '全部', 'All'],
-    ['rail', '栏杆扶手', 'Railings'],
-    ['door', '门系统', 'Doors'],
-    ['desk', '服务台', 'Counters'],
-    ['barrier', '分流设施', 'Barriers'],
-    ['amenity', '乘客设施', 'Amenities'],
-    ['floor', '防汛地面', 'Flood and floor'],
-    ['custom', '定制加工', 'Custom'],
-    ['steel', '钢材', 'Steel'],
-    ['aluminium', '铝材', 'Aluminium'],
-    ['glass', '玻璃', 'Glass'],
-    ['openings', '铝门窗', 'Windows']
-  ];
-  const plain = s => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
-  function openCatalogue(group = '', word = '') {
-    present(function draw() {
-      heading(t('全部产品', 'All products'));
-      const box = make('input');
-      box.type = 'search';
-      box.value = word;
-      box.maxLength = 60;
-      box.id = 'catalogue-search';
-      box.placeholder = t(
-        '产品名、材料或用途，如“玻璃护栏”',
-        'Product, material or use, e.g. glass railings'
-      );
-      const label = make('label', t('搜索中英文产品', 'Search in English or Chinese'), 'search-label');
-      label.htmlFor = box.id;
-      const tabs = make('div', undefined, 'catalogue-tabs'),
-        out = make('div', undefined, 'catalogue'),
-        count = make('p', undefined, 'sheet-fine');
-      count.setAttribute('role', 'status');
-      tabs.setAttribute('role', 'group');
-      tabs.setAttribute('aria-label', t('产品类别', 'Product categories'));
-      const reset = button(t('清除搜索与筛选', 'Clear search and filters'), 'outline', () => {
-        group = '';
-        word = '';
-        box.value = '';
-        fill();
-        box.focus();
-      });
-      const fill = () => {
-        const key = plain(word);
-        const found = materials.filter(m => {
-          const match = m.id.toLowerCase() === key;
-          const text = plain([...m.label, ...(m.aliases || []), ...m.hint, ...m.what, ...m.use].join(' '));
-          return (!group || m.group === group) && (match || text.includes(key));
-        });
-        reset.hidden = found.length > 0;
-        count.textContent = found.length
-          ? t(
-              '共 ' + found.length + ' 种，选择产品查看规格和询价建议。',
-              'Showing ' + found.length + '. Choose a product for details and quoting tips.'
-            )
-          : t(
-              '没有匹配的产品。请缩短关键词或清除筛选。',
-              'No matching products. Try fewer words or clear the filters.'
-            );
-        out.replaceChildren(
-          ...found.map(m => {
-            const b = button(undefined, 'catalogue-item', () => openProduct(m.id)),
-              shot = shotsFor(m.id)[0],
-              words = make('span');
-            const thumb = make('span', undefined, 'thumb');
-            if (shot) thumb.append(thumbFor(shot));
-            else if (['steel', 'aluminium', 'glass', 'openings'].includes(m.group)) {
-              thumb.className = 'thumb crop ' + m.group;
-              thumb.append(make('span'));
-            } else thumb.append(icon('plus'));
-            words.append(make('b', m.name()), make('small', say(m.use)));
-            b.append(thumb, words, icon('arrow'));
-            return b;
-          })
-        );
-        for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.group === group));
-      };
-      for (const [key, zh, en] of families) {
-        const b = button(t(zh, en), 'filter-chip', () => {
-          group = key;
-          fill();
-        });
-        b.dataset.group = key;
-        tabs.append(b);
-      }
-      box.oninput = () => {
-        word = box.value.trim();
-        fill();
-      };
-      body.append(label, box, tabs, count, reset, out);
-      fill();
-      foot.append(viewList());
-    });
+  function backToCatalogue() {
+    const previous = trail.findLastIndex(page => page.view === 'catalogue');
+    if (previous < 0) {
+      trail = [];
+      redraw = null;
+      return false;
+    }
+    const [last] = trail.splice(previous);
+    present(last.draw, { keep: true, restore: last });
+    return true;
   }
+  const catalogue = installCatalogue({
+    byId: $,
+    make,
+    all,
+    t,
+    button,
+    icon,
+    notify,
+    copyText,
+    materials,
+    product,
+    shotsFor,
+    thumbFor,
+    sheet,
+    body,
+    foot,
+    heading,
+    present,
+    backToCatalogue,
+    viewList,
+    openProduct,
+    openList,
+    addGroup,
+    contains,
+    availableOnline,
+    unitName
+  });
+  const { openCatalogue, openComparison } = catalogue;
   const dayMs = 86400000;
   function openCredential(index) {
     present(() => {
@@ -545,8 +493,8 @@ function installDetails({
     const c = closeUps[i],
       stage = $('closeup-photo');
     all('#closeup-tabs button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-    const svg = pictureFor(c.file);
-    stage.replaceChildren(svg);
+    const image = pictureFor(c.file, { cover: true });
+    stage.replaceChildren(image);
     const [w, h] = stationPhotos.images[c.file];
     stage.style.aspectRatio = w + '/' + h;
     c.points.forEach(([x, y, , title], n) => {
@@ -582,13 +530,13 @@ function installDetails({
     showPoint((point + (e.key === 'ArrowRight' ? 1 : -1) + n) % n, true);
   });
 
-  $('choose-another').onclick = () => openCatalogue();
-  for (const button of all('[data-catalogue]')) button.onclick = () => openCatalogue();
   return {
     openProduct,
     openProject,
     openCatalogue,
+    openComparison,
     refresh() {
+      catalogue.refresh();
       drawCloseUps();
       if (sheet.open && redraw) present(redraw, { keep: true });
     }
