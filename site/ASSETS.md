@@ -10,7 +10,9 @@
 
 `assets/previews/` 下的 640 像素封面、160 像素缩略图、720 像素门店预览和 1120 像素指南首图均从已有图片生成。首页横幅第一张为 `banner`（宽屏）与 `banner-small`（850 像素以下），优先使用 AVIF，不支持时加载同名 WebP。横幅换图时，同步修改 `site/tools/company.py` 的 `BANNER`、`site/company/station.js` 的 `heroSlides`、模板中的首图地址和 `previews.sh`。钣金定制指南的首图为 `49-guide`。`hero.webp` 与 `hero.avif` 已不在页面上使用，为旧链接保留。更换原图后，在具备 libwebp 的 `cwebp` 与 Node 的环境中，从仓库根目录运行 `npm ci --prefix site/tests` 和 `sh site/tools/previews.sh`。仅重建 AVIF 时使用固定版本的 Sharp。该脚本按相册已有视窗生成雨棚预览，保留原始文件，不打包照片元数据。日常 Python 构建直接复用这些图片。目录中没有现场照片的 D1 至 D3、C1、C3 使用自绘的产品示意图标。大图缩放与离线单文件使用原图。
 
-`site/company/assets/contact.png` 和 `site/company/assets/contact-en.png` 是中文、英文电子名片。二维码指向公司站相应语言入口。两版均在 1080、540、360 像素宽度下解码核验。变更联系方式或目标域名需更新名片，复核后再更新 `site/tools/company.py` 中对应校验值。
+中文名片 `site/company/assets/contact.png` 和英文名片 `contact-en.png` 均为 1800 × 1080 横版。微信和 WhatsApp 联系码分别为 `qr-wechat.png`、`qr-whatsapp.png`，取自联系人提供的原码，保留码点和中央标志。页面、放大查看和名片共用同一组联系码。只收录二维码及其留白，个人主页截图不进入仓库。名片中的网址以文字印出。
+
+在仓库根目录运行 `npm ci --prefix site/tests`，再用 `node site/tools/contact-cards.cjs ../new-cards` 从首页公开信息和两枚原码生成双语名片。输出目录须为空。发布前应从两张成品名片和官网实际页面分别扫码，比对原始分享链接，并核对中英文姓名职务、邮箱、电话、微信和注册地址。复核后替换图片及 `site/tools/company.py` 中的校验值。旧版审阅页的名片和 `previews/lisheng/build.py` 校验值也需同步更新。
 
 `site/company/mark.svg` 为本站设计的 LS 字母组合，`site/brand.svg` 为研究页面设计的图形标识。二者均由矢量路径绘制，未经商标登记核查。页面中的实景不等同于特定公告所涉项目的履约证明。
 

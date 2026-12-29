@@ -130,6 +130,8 @@ GitHub Pages 的源是 `company-home` 分支根目录。只同步 `production` �
 
 ## 询价入口
 
+[联系我们](https://www.cdlishengmetal.com/#contact)提供带原始标志的微信和 WhatsApp 联系码、公司邮箱和快速询价表单。客户可在独立表单中写明需求，选附一个不超过 1 MB 的 PDF、JPG 或 PNG。只有核对内容、同意使用并确认提交后，表单才会发送到现有收单台。单号回执和产品清单独立管理。未启用脚本或离线使用时，保留直接联系及邮件入口。
+
 公开公司站可直接打开[中文询价单](https://www.cdlishengmetal.com/#inquiry)或[英文询价单](https://www.cdlishengmetal.com/en/#inquiry)。客户在清单中添加产品，进入确认页填写联系方式并同意用途后才能提交。提交成功会返回可复制的询价编号。验证服务不可用时，可返回清单复制后交给联系人。
 
 `overview.py` 为 `public` 与 `production` 构建装配提交页和联网限制。脚本只允许在受支持的 `https://www.cdlishengmetal.com` 首页路径启用。更改公开域名时需同时调整来源白名单、页面连接策略、Turnstile 域名和链接测试。客户资料、微信应用密钥、后台入口邀请和员工登录码不写入静态文件。服务配置见[后台说明](../orders/README.md)。

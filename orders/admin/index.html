@@ -43,7 +43,7 @@
     <div class="between"><button class="text reveal" data-field="first-code">显示登录码</button><button data-copy="first-code" class="text">复制登录码</button></div>
     <label class="check"><input type="checkbox" id="saved">我已在安全位置保存登录码，且不会将它发送到聊天或客户群。</label>
     <button class="primary" id="start" disabled>开通并绑定微信 →</button>
-    <p class="note">激活入口仅可使用一次。进入后，用付先生的微信扫码绑定通知。</p>
+    <p class="note">激活入口仅可使用一次。进入后，用付经理的微信扫码绑定通知。</p>
   </div>
   <section id="orders" hidden>
     <div class="heading"><div><p class="eyebrow">客户询价</p><h1>收单台</h1></div><button class="outline" id="refresh">刷新订单</button></div>
@@ -65,13 +65,13 @@
     <button class="outline" id="more" hidden>载入更多</button>
   </section>
   <section id="settings" hidden>
-    <div class="heading"><div><p class="eyebrow">通知设置</p><h1>付先生的微信</h1></div><button class="outline" id="back">返回收单台</button></div>
+    <div class="heading"><div><p class="eyebrow">通知设置</p><h1>付经理的微信</h1></div><button class="outline" id="back">返回收单台</button></div>
     <div class="layout">
       <div class="box">
         <p class="status" id="channel-state" role="status"></p>
         <div id="connect-ui">
           <h2>1　用接收通知的微信扫码</h2>
-          <p>在电脑上打开 Server酱，请付先生用本人的微信扫码，按提示关注「方糖 Connect」。在电脑上点「生成」，再点「复制 Key，然后返回」。</p>
+          <p>在电脑上打开 Server酱，请付经理用本人的微信扫码，按提示关注「方糖 Connect」。在电脑上点「生成」，再点「复制 Key，然后返回」。</p>
           <a class="primary link" id="connect" rel="noreferrer">前往 Server酱 绑定微信 ↗</a>
           <details id="fallback">
             <summary>未能自动返回，手动填写 AppKey</summary>
@@ -79,7 +79,7 @@
             <label>专用 AppKey<input id="manual" type="password" autocomplete="off" maxlength="210" placeholder="应用子密钥"></label>
             <a class="text" href="https://sct.ftqq.com/sendkey/" target="_blank" rel="noopener noreferrer">打开密钥管理页 ↗</a>
           </details>
-          <h2>2　验证付先生能收到提醒</h2>
+          <h2>2　验证付经理能收到提醒</h2>
           <p id="ready">回到这里后，点击发送微信验证码。验证码只填在本页，不要发给任何人。</p>
           <button id="send" class="outline" disabled>发送微信验证码</button>
           <p id="pair-error" class="pair-error" hidden role="alert"></p>

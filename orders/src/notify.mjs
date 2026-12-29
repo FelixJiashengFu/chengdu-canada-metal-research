@@ -114,7 +114,7 @@ async function checkChannel(env,stamp,binding=null){
   }
   const result=await push(await openSealed(env,'wechat',owner.active_key),{
     title:'立圣收单台 · 系统测试',
-    desp:'付先生，您好！这是一条询价通知测试消息，无需报价或回复。\n\n[打开立圣收单台]('+env.INBOX_ORIGIN+'/admin/)'
+    desp:'付经理，您好！这是一条询价通知测试消息，无需报价或回复。\n\n[打开立圣收单台]('+env.INBOX_ORIGIN+'/admin/)'
   });
   const receipt=result.receipt?await seal(env,label,result.receipt):null;
   await sql(env.DB,
