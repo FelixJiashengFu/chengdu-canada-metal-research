@@ -47,6 +47,7 @@ fun LishengTheme(content: @Composable () -> Unit) = MaterialTheme(
         primary = Ink.link, onPrimary = Color.White, secondary = Ink.navy, tertiary = Ink.flame, error = Ink.bad,
         background = Ink.tint, onBackground = Ink.text, surface = Color.White, onSurface = Ink.text, onSurfaceVariant = Ink.soft,
         surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE9EFF6),
+        inverseSurface = Color(0xFF14283F), inverseOnSurface = Color.White, inversePrimary = Color(0xFF9CC7F5),
         secondaryContainer = Color(0xFFE1EDFA), onSecondaryContainer = Ink.link, outline = Color(0xFF8496AA), outlineVariant = Ink.line,
     ),
     shapes = Shapes(small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(8.dp), large = RoundedCornerShape(10.dp)),

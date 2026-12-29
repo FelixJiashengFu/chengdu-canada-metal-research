@@ -24,11 +24,17 @@
 
 **现在的服务器地址不能用于国内上架。** `workers.dev` 在中国大陆[被屏蔽](https://en.greatfire.org/https/workers.dev)，服务器只在境外的应用也[办不了 APP 备案](https://help.aliyun.com/zh/icp-filing/basic-icp-service/user-guide/icp-filing-server-access-information-check)，而国内商店[不能上架未备案的应用](https://www.gov.cn/zhengce/zhengceku/202308/content_6897341.htm)。
 
-1. 用公司名义购买中国内地的云服务器（累计 3 个月以上，包年包月），把后台搬过去，使用公司域名的子域名。
-2. 运行 `bash orders/app/tools/make-key.sh ~/立圣签名密钥` 生成签名密钥。密码自己设，密钥离线存两份。
-3. 在云服务商办理网站和 APP 备案。应用名、包名和证书信息用上一步生成的 `备案信息.txt`。
-4. 申请软件著作权或电子版权证书，名称同样写“立圣业务”。
-5. 把新地址写进 `android/gradle.properties` 的 `lisheng.server`，备案号写进 `lisheng.filing`，鸿蒙版改对应的常量文件，再构建正式包。
+1. **开账号**　用公司名义注册各商店和华为开发者账号，主体与营业执照一致。鸿蒙的证书信息从华为后台取得，填备案表时要用。
+2. **定签名**　运行 `bash orders/app/tools/make-key.sh ~/立圣签名密钥`。密码自己设，密钥离线存两份。应用名、包名和证书定下后不要再改。
+3. **买服务器**　用公司名义购买中国内地的云服务器，包年包月累计 3 个月以上。先把后台装好并测试，不要开放域名。
+4. **备案**　向云服务商提交网站和 APP 备案，填 `备案信息.txt` 里的内容。域名实名要与公司一致。审核最长约 20 个工作日，这期间员工继续用现在的后台。
+5. **申请版权证书**　软件著作权或 APP 电子版权证书，名称同样写“立圣业务”。
+6. **切换**　拿到备案号后再把域名指向新服务器、迁移数据。新地址写进 `android/gradle.properties` 的 `lisheng.server`，备案号写进 `lisheng.filing`，鸿蒙版改对应的常量文件，然后构建正式包。30 天内办公安联网备案。
+7. **提交商店**　准备一个能看到全部功能、只含虚构数据的审核账号。
+
+只供本公司使用时，可以向 [vivo](https://dev.vivo.com.cn/documentCenter/doc/904) 和[华为（限鸿蒙版）](https://developer.huawei.com/consumer/cn/doc/app/agc-help-non-public-release-0000002278016482)申请非公开上架，员工用链接安装。[小米](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=1993)要求公司超过 100 人。荣耀和 OPPO 没有查到同类渠道，只能公开上架。
+
+直接发安装包也会受影响。未备案的应用在多数国产手机上安装时会有提示，华为的增强纯净模式会拦截。
 
 换地址以后，已绑定的指纹需要重新开启。
 

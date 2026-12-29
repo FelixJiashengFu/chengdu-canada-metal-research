@@ -17,6 +17,7 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 import android.util.Base64
+import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
@@ -82,6 +83,8 @@ class Office(private val activity: MainActivity, private val model: AppModel) {
 
     @SuppressLint("SetJavaScriptEnabled") // Only the company's own pages are ever loaded here.
     private fun create() = WebView(activity).apply {
+        // With a height that follows its content, a WebView reports a zero screen height and the pages' dialogs collapse.
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

@@ -49,6 +49,12 @@ class PhoneTest {
         return see(what, 2)
     }
     private fun find(text: String) = find(By.text(text))
+    /** The system ignores a tap while its permission window is still opening. */
+    private fun allow(button: String) {
+        val wanted = By.res(Pattern.compile(".*$button"))
+        see(wanted)
+        repeat(5) { Thread.sleep(1000); phone.findObject(wanted)?.click() ?: return }
+    }
     private fun shot(name: String) { phone.waitForIdle(); phone.executeShellCommand("screencap -p /sdcard/shots/$name.png") }
 
     /** Asks tests/server.mjs to move the phone, touch the sensor, cut the network or end all sessions. */
@@ -102,7 +108,7 @@ class PhoneTest {
         tap("上班打卡")
         see("同意用位置核对打卡？"); shot("11-location-consent"); tap("同意")
         seePart("位置权限使用说明"); shot("12-permission")
-        see(By.res(Pattern.compile(".*permission_allow_foreground_only_button"))).click()
+        allow("permission_allow_foreground_only_button")
         seePart("超出所选地点的打卡范围", 40); shot("13-out-of-range")
         tool("here"); Thread.sleep(3000)
         tap("上班打卡")
@@ -119,7 +125,7 @@ class PhoneTest {
         start()
         tap("我的"); see("提醒"); shot("17-me")
         tap("询价与跟进")
-        phone.wait(Until.findObject(By.res(Pattern.compile(".*permission_allow_button"))), 10_000)?.let { shot("18-notice-permission"); it.click() }
+        seePart("通知权限使用说明"); shot("18-notice-permission"); allow("permission_allow_button")
         phone.openNotification()
         seePart("有新的询价", 60); shot("19-notification"); seePart("有新的询价").click()
         seePart("询价收件箱", 40)

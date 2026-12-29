@@ -9,7 +9,7 @@
     .side, .install, #passkey-box, #login, #back { display: none !important; }
     main { margin-left: 0 !important; padding-top: 16px !important; padding-bottom: 28px !important; }
     body > #notice { bottom: 20px !important; }
-    #p-access button[data-locked="1"], #p-access .two > .box:first-child > .note:last-child { display: none; }
+    #p-access button[data-locked="1"], #p-access .two > .box:first-child > .note { display: none; }
   }`);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
