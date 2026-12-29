@@ -4,19 +4,21 @@ import { BUNDLE, FILING } from '../Config';
 import { Advice, explain } from '../data/Api';
 import { Support } from '../data/DeviceKey';
 import { Person } from '../data/Store';
+import { scheduleCheck } from '../work/WorkCheck';
 import { Card, Hint, Ink, QuietButton, Title } from './Theme';
-
-const ROLE = (person: Person): string => person.role === 'owner' ? '负责人' : person.attendanceOnly ? '打卡员工' : '业务同事';
 
 @ComponentV2
 export struct MePage {
   private model: AppModel = AppModel.current;
-  private person: Person | undefined = AppModel.current.session?.person;
   private support: Support = AppModel.current.deviceKey.support;
   private version: string = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
   @Local busy: boolean = false;
   @Local fingerprint: boolean = this.mine();
   @Local notices: boolean = AppModel.current.store.workNotices;
+
+  private person(): Person | undefined {
+    return this.model.session?.person;
+  }
 
   /** The key on this phone may belong to a colleague who used it before. */
   private mine(): boolean {
@@ -42,18 +44,24 @@ export struct MePage {
     this.attempt(async () => {
       if (this.fingerprint) {
         await this.model.deviceKey.remove();
-      } else if (this.person && await this.model.deviceKey.enable(this.person)) {
+        return;
+      }
+      const person = this.person();
+      if (person && await this.model.deviceKey.enable(person)) {
         this.model.tell('指纹登录已开启。');
       }
     });
   }
 
-  private async switchNotices(): Promise<void> {
-    if (this.notices || await this.model.askForNotices()) {
-      this.notices = !this.notices;
-      this.model.store.workNotices = this.notices;
-      this.model.applyReminders();
-    }
+  private switchNotices(): void {
+    this.attempt(async () => {
+      const on = !this.notices;
+      if (!on || await this.model.askForNotices()) {
+        scheduleCheck(on);
+        this.model.store.workNotices = on;
+        this.notices = on;
+      }
+    });
   }
 
   private fingerprintText(): string {
@@ -101,11 +109,9 @@ export struct MePage {
   build() {
     Scroll() {
       Column({ space: 12 }) {
-        if (this.person) {
-          Card() {
-            Title({ text: this.person.name, large: 24 })
-            Hint({ text: ROLE(this.person) })
-          }
+        Card() {
+          Title({ text: this.person()?.name ?? '', large: 24 })
+          Hint({ text: this.person()?.role === 'owner' ? '负责人' : this.person()?.attendanceOnly ? '打卡员工' : '业务同事' })
         }
         Group({ title: '登录' }) {
           Choice({
@@ -117,13 +123,13 @@ export struct MePage {
           })
           LinkRow({ title: '账号与设备', under: '更换登录码，查看已绑定的设备', press: () => this.model.openOffice('settings/access') })
         }
-        if (!this.person?.attendanceOnly) {
+        if (!this.person()?.attendanceOnly) {
           Group({ title: '提醒' }) {
             Choice({
               title: '询价与跟进',
               under: '系统最快每 2 小时检查一次，不常打开应用时间隔更长，也可能停止，请以「业务」页面为准。通知只含数量。',
               on: this.notices,
-              press: () => { this.switchNotices(); }
+              press: () => this.switchNotices()
             })
           }
         }

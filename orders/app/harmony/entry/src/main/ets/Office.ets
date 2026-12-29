@@ -156,13 +156,19 @@ export class Office {
     }
   }
 
-  /** Invitations and login codes pass through here, so they stay on this phone. */
-  copy(text: string): void {
+  /** Invitations and login codes pass through here, so they stay on this phone. Returns whether it worked. */
+  async copy(text: string): Promise<boolean> {
     const clip = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
     const facts = clip.getProperty();
     facts.shareOption = pasteboard.ShareOption.LOCALDEVICE;
     clip.setProperty(facts);
-    pasteboard.getSystemPasteboard().setDataSync(clip);
+    try {
+      await pasteboard.getSystemPasteboard().setData(clip);
+      return true;
+    } catch (_) {
+      this.model.tell('没有复制成功，请再试一次。');
+      return false;
+    }
   }
 
   private async print(title: string): Promise<void> {
@@ -171,7 +177,10 @@ export class Office {
       return;
     }
     const finished = (): void => {
-      controller.runJavaScript("dispatchEvent(new Event('afterprint'))");
+      // The page may have been closed while the print window was open.
+      if (this.page?.controller === controller) {
+        controller.runJavaScript("dispatchEvent(new Event('afterprint'))");
+      }
     };
     try {
       await print.print(title, new Printout(controller.createWebPrintDocumentAdapter(title), finished),

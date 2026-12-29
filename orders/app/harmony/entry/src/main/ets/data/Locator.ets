@@ -48,8 +48,12 @@ export class Locator {
       };
       const finish = (): void => {
         clearTimeout(timer);
-        geoLocationManager.off('locationChange', listen);
         resolve(best);
+        try {
+          geoLocationManager.off('locationChange', listen);
+        } catch (_) {
+          // The person has switched the location service off in the meantime.
+        }
       };
       const request: geoLocationManager.ContinuousLocationRequest = {
         interval: 1, locationScenario: geoLocationManager.UserActivityScenario.NAVIGATION

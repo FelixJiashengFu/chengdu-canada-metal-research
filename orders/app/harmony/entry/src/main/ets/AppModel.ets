@@ -138,7 +138,7 @@ export class AppModel {
     const person = await this.whoAmI();
     if (this.store.person?.id !== person.id) {
       this.store.forgetPerson();
-      this.applyReminders();
+      scheduleCheck(false);
     }
     this.store.signedInAt = Date.now();
     this.notice = '';
@@ -185,7 +185,7 @@ export class AppModel {
     }
     this.leave();
     this.store.forgetPerson();
-    this.applyReminders();
+    scheduleCheck(false);
     notificationManager.cancelAll();
   }
 
@@ -259,10 +259,6 @@ export class AppModel {
     }
     this.select(first);
     return true;
-  }
-
-  applyReminders(): void {
-    scheduleCheck(this.store.workNotices);
   }
 
   tell(text: string, action: string = '', run: () => void = () => {}): void {

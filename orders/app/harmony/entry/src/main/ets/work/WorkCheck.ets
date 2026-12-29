@@ -69,6 +69,7 @@ export default class WorkCheck extends WorkSchedulerExtensionAbility {
   }
 }
 
+/** Fails when the system refuses the task. */
 export function scheduleCheck(on: boolean): void {
   const work: workScheduler.WorkInfo = {
     workId: 1,
@@ -80,12 +81,11 @@ export function scheduleCheck(on: boolean): void {
     isPersisted: true
   };
   try {
-    if (on) {
-      workScheduler.startWork(work);
-    } else {
-      workScheduler.stopWork(work, true);
-    }
+    workScheduler.stopWork(work, true);
   } catch (_) {
-    // It was already running, or already stopped.
+    // It was not running.
+  }
+  if (on) {
+    workScheduler.startWork(work);
   }
 }

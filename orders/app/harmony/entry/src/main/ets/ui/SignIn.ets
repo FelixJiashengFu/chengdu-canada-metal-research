@@ -204,6 +204,12 @@ struct JoinPage {
     this.model.onBack = null;
   }
 
+  private async copy(): Promise<void> {
+    if (await this.model.office.copy(this.readable)) {
+      this.model.tell('登录码已复制。');
+    }
+  }
+
   build() {
     Column({ space: 14 }) {
       Brand({ title: '首次使用', under: '开通立圣业务' })
@@ -219,12 +225,7 @@ struct JoinPage {
           .fontColor(Ink.text)
         Row() {
           Link({ text: this.shown ? '隐藏登录码' : '显示登录码', press: () => { this.shown = !this.shown; } })
-          Link({
-            text: '复制登录码', press: () => {
-              this.model.office.copy(this.readable);
-              this.model.tell('登录码已复制。');
-            }
-          })
+          Link({ text: '复制登录码', press: () => { this.copy(); } })
         }
         Row({ space: 8 }) {
           Checkbox()

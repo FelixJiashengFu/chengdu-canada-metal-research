@@ -149,6 +149,7 @@ struct Shell {
       .height(64)
       .backgroundColor(Color.White)
       .border({ width: { top: 1 }, color: Ink.line })
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }
     .width('100%')
     .height('100%')
