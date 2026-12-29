@@ -41,14 +41,13 @@ function installRequests({
     loadPromise,
     timer,
     cycle = 0;
-  let snapshot,
-    lastBody = '',
-    requestId = '',
-    lastReceipt = null;
+  let snapshot;
+  // Each form can have one unacknowledged submission. Never retain a completed
+  // receipt as a substitute for a fresh request, even if the items are identical.
+  const pending = { list: null, quick: null };
   const quickForm = $('quick-form');
   const fileInput = $('quick-file');
   let quick = null;
-  let quickId = '';
   const contacts = { phone: '', wechat: '', email: '' };
   let previous = 'phone';
 
@@ -307,7 +306,6 @@ function installRequests({
     }
   }
   function editQuick() {
-    quickId = '';
     for (const field of quickForm.querySelectorAll('[aria-invalid]')) {
       field.removeAttribute('aria-invalid');
       if (field === fileInput) field.setAttribute('aria-describedby', 'file-help');
@@ -338,10 +336,12 @@ function installRequests({
   }
   quickForm.addEventListener('input', editQuick);
   fileInput.onchange = () => {
+    pending.quick = null;
     editQuick();
     checkFile();
   };
   $('remove-file').onclick = () => {
+    pending.quick = null;
     fileInput.value = '';
     editQuick();
     describeFile();
@@ -364,7 +364,6 @@ function installRequests({
     quickError();
     const file = selectedFile();
     quick = { name, email, phone, notes, file };
-    quickId ||= requestIdentifier();
     $('summary-title').textContent = t('快速询价', 'Enquiry details');
     const box = $('summary-items');
     box.replaceChildren();
@@ -420,7 +419,7 @@ function installRequests({
       quickForm.reset();
       editQuick();
       describeFile();
-    } else complete();
+    } else if (JSON.stringify(snapshot) === JSON.stringify(draft())) complete();
     clearChallenge();
     form.hidden = true;
     $('receipt').hidden = false;
@@ -477,19 +476,15 @@ function installRequests({
     if (inFlight || !token || !$('consent').checked) return;
     if (quick) {
       const { name, email, phone, notes } = quick;
-      return sendRequest(
-        {
-          name,
-          email,
-          phone,
-          notes,
-          language: t('zh', 'en'),
-          consent: true,
-          policy: 'quick-2',
-          website: $('unfilled').value
-        },
-        quickId
-      );
+      return sendRequest({
+        name,
+        email,
+        phone,
+        notes,
+        consent: true,
+        policy: 'quick-2',
+        website: $('unfilled').value
+      });
     }
     if (!snapshot || !canSubmit()) return;
     const method = $('buyer-method').value,
@@ -509,7 +504,7 @@ function installRequests({
       return;
     }
     const [project, destination, date, notes] = snapshot.fields;
-    const payload = {
+    return sendRequest({
       project,
       location: destination,
       delivery: date,
@@ -518,30 +513,28 @@ function installRequests({
       name,
       contact,
       method,
-      language: t('zh', 'en'),
       consent: true,
       policy: 'rfq-2',
       website: $('unfilled').value
-    };
-    const content = JSON.stringify(payload);
-    if (lastBody !== content) {
-      lastBody = content;
-      requestId = requestIdentifier();
-      lastReceipt = null;
-    }
-    if (lastReceipt) {
-      showReceipt(lastReceipt);
-      return;
-    }
-    return sendRequest(payload, requestId);
+    });
   };
-  async function sendRequest(payload, id) {
+  async function sendRequest(payload) {
+    const kind = quick ? 'quick' : 'list';
+    const file = quick?.file;
+    const content = JSON.stringify(payload);
+    // A lost reply can be retried after changing the display language.
+    // The intake service compares the full payload, including that language.
+    if (pending[kind]?.content !== content) {
+      pending[kind] = { content, id: requestIdentifier(), language: t('zh', 'en') };
+    }
+    const { id, language } = pending[kind];
     lockSending(true);
     message();
     const controller = new AbortController();
-    const retryTimer = setTimeout(() => controller.abort(), 18000);
+    // Allow the extra upload time for a base64 attachment on a slow uplink.
+    const retryTimer = setTimeout(() => controller.abort(), 18000 + (file ? file.size / 25 : 0));
     try {
-      if (quick?.file) payload.attachment = await packFile(quick.file);
+      if (file) payload.attachment = await packFile(file);
       const response = await fetch(quick ? endpoint + '/quick' : endpoint, {
         method: 'POST',
         mode: 'cors',
@@ -551,7 +544,7 @@ function installRequests({
         redirect: 'error',
         headers: { 'content-type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ ...payload, requestId: id, token })
+        body: JSON.stringify({ ...payload, language, requestId: id, token })
       });
       const result = await response.json();
       if (
@@ -562,7 +555,7 @@ function installRequests({
       ) {
         throw new Error(result.error || 'unavailable');
       }
-      if (!quick) lastReceipt = result;
+      pending[kind] = null;
       showReceipt(result);
     } catch (e) {
       message(errorText(e.message));
@@ -572,4 +565,5 @@ function installRequests({
       lockSending(false);
     }
   }
+  return () => dialog.open && !quick && !form.hidden && !inFlight;
 }

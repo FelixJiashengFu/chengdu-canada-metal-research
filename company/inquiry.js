@@ -33,7 +33,7 @@ function installInquiry({
     dirty = false,
     removed;
   const parse = raw => parseRequestDraft(raw, { limits, maxLines, product, units });
-  let tabDraft;
+  let tabDraft, reviewingOnline;
   function markEdited() {
     dirty = true;
     tabDraft?.changed();
@@ -61,7 +61,8 @@ function installInquiry({
   const onlineProduct = id => /^(?:R(?:[1-9]|1[0-2])|M[1-7])$/.test(id);
   const availableOnline = id => document.body.classList.contains('online') && onlineProduct(id);
   const contains = id => rows.some(row => row.id === id);
-  const canSubmit = () => rows.length > 0 && rows.every(row => onlineProduct(row.id));
+  const allowsOnline = () => rows.every(row => onlineProduct(row.id));
+  const canSubmit = () => rows.length > 0 && allowsOnline();
   function updateCount() {
     for (const badge of all('.badge')) {
       badge.textContent = rows.length;
@@ -495,10 +496,20 @@ function installInquiry({
     t('其他要求', 'Other requirements')
   ];
   const description = r => (r.quantity || t('待定', 'TBD')) + ' ' + unitName(r.unit);
+  function restoreTab(data) {
+    // A history entry can be restored with an older confirmation visible.
+    // A changed list must be reviewed again; keep the existing fields if unchanged.
+    if (JSON.stringify(data) === JSON.stringify(draft())) return;
+    replaceDraft(data);
+    if (reviewBox.open || reviewingOnline?.()) {
+      openList();
+      notify(t('本标签页的清单已更新，请重新核对。', 'Your list changed in this tab. Review it again.'));
+    }
+  }
   function connect() {
-    tabDraft = installTabDraft({ byId, t, draft, parse, replaceDraft });
+    tabDraft = installTabDraft({ byId, t, draft, parse, replaceDraft: restoreTab, hasEntries });
     if (typeof installRequests === 'function') {
-      installRequests({
+      reviewingOnline = installRequests({
         byId,
         make,
         t,
@@ -680,5 +691,16 @@ function installInquiry({
       e.returnValue = '';
     }
   });
-  return { add, addGroup, contains, availableOnline, unitName, openList, connect, refresh, download };
+  return {
+    add,
+    addGroup,
+    contains,
+    availableOnline,
+    allowsOnline,
+    unitName,
+    openList,
+    connect,
+    refresh,
+    download
+  };
 }

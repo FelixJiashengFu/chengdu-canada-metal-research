@@ -191,6 +191,7 @@ function installPortfolio({
   icon,
   button,
   pictureFor,
+  stopPreview,
   openPhoto,
   openList,
   openProduct,
@@ -294,6 +295,7 @@ function installPortfolio({
     );
   };
   function drawTabs() {
+    for (const img of all('img', tabs)) stopPreview(img);
     tabs.replaceChildren(
       ...settingsList.map((s, i) => {
         const b = button(undefined, 'sector');

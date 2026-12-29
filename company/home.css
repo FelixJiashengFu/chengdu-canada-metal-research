@@ -2850,6 +2850,34 @@ footer {
     padding-inline: 8px;
   }
 }
+/* Keep all three actions within reach on a folded phone's cover display. */
+@media (max-width: 19.5em) {
+  .mast .bar {
+    width: calc(100% - 20px);
+    gap: 4px;
+  }
+  .mast .brand,
+  .mast .tools {
+    gap: 3px;
+  }
+  .mast .brand span {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .mast .brand small {
+    display: none;
+  }
+  .mast .logo {
+    width: 29px;
+  }
+  .mast .quote-link {
+    padding-inline: 6px;
+  }
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
 /* Large text or a narrow column: fall back to one card per row. */
 @media (max-width: 22em) {
   #project-items,

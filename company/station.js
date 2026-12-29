@@ -296,6 +296,8 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     illustrations.has(p.file)
       ? stationPhotos.views?.[p.file] || prefix + 'assets/views/' + p.file + '.webp'
       : source(p);
+  const previewSource = (p, small = false) =>
+    prefix + 'assets/previews/' + p.file + (small ? '-small' : '') + '.webp';
   // Initial gallery frames, in original pixels. Original files remain available.
   const frames = {
     partition: '100 28 1030 875',
@@ -320,6 +322,21 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     delete img.dataset.preview;
   }
   const firstFrame = byId('hero-frame').firstElementChild;
+  const firstImage = firstFrame.querySelector('img');
+  // <picture> chooses by format support, not by download success. The preload
+  // can fail before the deferred application script has even started.
+  if (firstImage) {
+    firstImage.onerror = () => {
+      if (firstImage.currentSrc.endsWith('.avif') && firstFrame.querySelector('[type="image/avif"]')) {
+        for (const src of all('[type="image/avif"]', firstFrame)) src.remove();
+      } else {
+        firstImage.onerror = null;
+        for (const src of all('source', firstFrame)) src.remove();
+        firstImage.src = source(slides[0]);
+      }
+    };
+    if (firstImage.complete && !firstImage.naturalWidth) firstImage.onerror();
+  }
   const nearViewport =
     'IntersectionObserver' in window && !stationPhotos.files
       ? new IntersectionObserver(
@@ -334,6 +351,23 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
           { rootMargin: '320px', scrollMargin: '0px 480px' }
         )
       : null;
+  // Observe fixed-size buttons inside the horizontal strip. Only create the
+  // images near the current selection, even on a jump to the end.
+  const nearbyThumbs =
+    nearViewport &&
+    new IntersectionObserver(
+      entries => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting || !gallery.open || !target.isConnected) continue;
+          nearbyThumbs.unobserve(target);
+          target.append(preview(set[Number(target.dataset.thumb)], { thumbnail: true }));
+        }
+      },
+      { root: byId('thumbs'), rootMargin: '0px 100px' }
+    );
+  gallery.addEventListener('close', () => {
+    if (!gallery.open) nearbyThumbs?.disconnect();
+  });
   // The portable edition embeds its images. On the web, defer covers and
   // select a suitable source for the rendered width and device pixel ratio.
   function preview(p, { thumbnail = false, hero = false, cover = false, full = false } = {}) {
@@ -349,14 +383,18 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     } else if (stationPhotos.files || hero) {
       img.src = original;
     } else {
+      const fallback = full
+        ? illustrations.has(p.file)
+          ? [source(p), previewSource(p)]
+          : [previewSource(p)]
+        : [source(p)];
       img.onerror = () => {
-        img.onerror = null;
+        const next = fallback.shift();
+        if (!fallback.length) img.onerror = null;
         img.removeAttribute('srcset');
-        img.src = source(p);
+        img.src = next;
       };
-      const size = full
-        ? original
-        : prefix + 'assets/previews/' + p.file + (thumbnail ? '-small' : '') + '.webp';
+      const size = full ? original : previewSource(p, thumbnail);
       img.dataset.preview = size;
       if (!full && !thumbnail && p.file !== 'canopy') {
         const pixels = illustrations.has(p.file) ? (typeof p.file === 'number' ? 1536 : 1086) : img.width;
@@ -372,10 +410,34 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
       svg = document.createElementNS(ns, 'svg');
     const [w, h] = stationPhotos.images[p.file];
     const img = document.createElementNS(ns, 'image');
-    img.setAttribute('href', original ? source(p) : detailSource(p));
-    if (!original && illustrations.has(p.file)) {
-      img.addEventListener('error', () => img.setAttribute('href', source(p)), { once: true });
-    }
+    // A failed full-size request must not strand a customer on an empty viewer.
+    // Keep the same photograph and offer an explicit retry if only a preview loads.
+    const paths = [...new Set([original ? source(p) : detailSource(p), source(p)])];
+    let retry;
+    img.onerror = () => {
+      const frame = byId('picture');
+      if (!gallery.open || svg.parentNode !== frame) return;
+      if (paths.length) {
+        img.setAttribute('href', paths.shift());
+        return;
+      }
+      if (!retry) {
+        retry = make('button', undefined, 'photo-retry');
+        retry.type = 'button';
+        retry.onclick = () => {
+          showPhoto(0, original);
+          frame.focus({ preventScroll: true });
+        };
+        frame.append(retry);
+        if (!stationPhotos.files) {
+          retry.textContent = t('预览图 · 重试高清大图', 'Preview · Retry full image');
+          img.setAttribute('href', previewSource(p));
+          return;
+        }
+      }
+      retry.textContent = t('图片未载入，点此重试', 'Photo unavailable · Retry');
+    };
+    img.setAttribute('href', paths.shift());
     img.setAttribute('width', w);
     img.setAttribute('height', h);
     svg.setAttribute('viewBox', p.box);
@@ -614,13 +676,16 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
     draw();
   }
   function thumbs() {
+    nearbyThumbs?.disconnect();
     byId('thumbs').replaceChildren(
       ...set.map((p, i) => {
-        const b = make('button'),
-          img = preview(p, { thumbnail: true });
+        const b = make('button');
         b.type = 'button';
         b.setAttribute('aria-label', i + 1 + ' · ' + p.title());
-        b.append(img);
+        if (nearbyThumbs) {
+          b.dataset.thumb = String(i);
+          nearbyThumbs.observe(b);
+        } else b.append(preview(p, { thumbnail: true }));
         b.onclick = () => showPhoto(i - current);
         return b;
       })
@@ -793,6 +858,7 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
         shots.find(p => p.file === id),
         options
       ),
+    stopPreview: img => nearViewport?.unobserve(img),
     openPhoto: id =>
       open(
         shots,
