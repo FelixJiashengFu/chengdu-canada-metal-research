@@ -260,7 +260,8 @@ function installGallery({ byId, all, make, t, add, notify, product, openProduct,
               delete target.dataset.preview;
             }
           },
-          { rootMargin: '320px', scrollMargin: '480px' }
+          // Preload adjoining slides horizontally without adding 480px to the page's vertical margin.
+          { rootMargin: '320px', scrollMargin: '0px 480px' }
         )
       : null;
   // The offline single-file edition already contains the originals. On the
@@ -1465,7 +1466,7 @@ function installInquiry({
     route.textContent =
       reason +
       t(
-        '核对后复制整份清单，发给付先生（微信 18200475850）。',
+        '核对后复制整份清单，发给付经理（微信 18200475850）。',
         'Review and copy the full list for Mr. Fu on WeChat (18200475850).'
       );
     list.classList.toggle('wechat-only', byWechat);
@@ -1949,10 +1950,11 @@ function installInquiry({
       make('b', t('成都立圣金属结构有限公司', 'Chengdu Lisheng Metal Structure Co., Ltd.')),
       make(
         'p',
-        t('付先生　中国 ', 'Mr. Fu　China ') +
+        t('付经理　电话 ', 'Mr. Fu　Tel. ') +
           '+86 182 0047 5850　' +
-          t('北美 ', 'North America ') +
-          '+1 416 457 3476　' +
+          t('邮箱 ', 'Email ') +
+          byId('company-email').textContent.trim() +
+          '　' +
           t('微信 ', 'WeChat ') +
           '18200475850'
       )
@@ -2204,15 +2206,16 @@ const settingsList = [
 ];
 
 // Cities taken from the project names above or, for the depot, from the public report in notes.js.
-// Positions on the route diagram are in percent. Projects without a known city are left out.
+// Anchor the controls to the city symbols on the original 800 × 604 Tianditu map.
+// Only 14 records have a city. The three other records remain in the full portfolio.
 const cityList = [
-  { name: ['成都', 'Chengdu'], at: [13, 58], ids: 'cd30 cd8 cd cm jc air park', hub: true },
-  { name: ['西安', 'Xi’an'], at: [37, 32], ids: 'nanfeihong xian' },
-  { name: ['天津', 'Tianjin'], at: [62, 17], ids: 'tj' },
-  { name: ['沈阳', 'Shenyang'], at: [87, 17], ids: 'sy' },
-  { name: ['杭州', 'Hangzhou'], at: [87, 48], ids: 'hangzhou' },
-  { name: ['贵阳', 'Guiyang'], at: [28, 80], ids: 'guiyang' },
-  { name: ['广州', 'Guangzhou'], at: [60, 80], ids: 'gz' }
+  { name: ['成都', 'Chengdu'], at: [352, 399], side: 'west', ids: 'cd30 cd8 cd cm jc air park' },
+  { name: ['西安', 'Xi’an'], at: [417, 344], side: 'west', ids: 'nanfeihong xian' },
+  { name: ['天津', 'Tianjin'], at: [517, 259], side: 'west', ids: 'tj' },
+  { name: ['沈阳', 'Shenyang'], at: [583, 213], side: 'east', ids: 'sy' },
+  { name: ['杭州', 'Hangzhou'], at: [566, 399], side: 'east', ids: 'hangzhou' },
+  { name: ['贵阳', 'Guiyang'], at: [386, 465], side: 'west', ids: 'guiyang' },
+  { name: ['广州', 'Guangzhou'], at: [479, 519], side: 'west', ids: 'gz' }
 ];
 
 function installPortfolio({
@@ -2347,34 +2350,61 @@ function installPortfolio({
     scene(chosen);
   }
   let city = 0;
+  const mapImage = document.querySelector('.map-frame img');
+  const pins = $('map-points');
+  function syncMap() {
+    pins.hidden = !mapImage.naturalWidth;
+  }
+  mapImage.addEventListener('load', syncMap);
+  mapImage.addEventListener('error', syncMap);
+  syncMap();
+  const locations = cityList.map(item => ({
+    ...item,
+    rows: item.ids.split(' ').map(id => projectList.find(row => row[0] === id))
+  }));
+  const cityCount = count => t(count + ' 项工程', count + (count === 1 ? ' project' : ' projects'));
   function showCity(index) {
     city = index;
-    const { name, ids } = cityList[index],
-      rows = ids.split(' ').map(id => projectList.find(row => row[0] === id));
-    all('button', $('route-stops')).forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
-    const names = make('div', undefined, 'route-names');
-    names.append(
-      ...rows.map(row => {
-        const b = button(t(row[2], row[3]), 'link', () => openProject(row[0]));
-        b.setAttribute('aria-haspopup', 'dialog');
-        return b;
-      })
-    );
-    $('route-detail').replaceChildren(
-      make('strong', t(...name) + t(' · ' + rows.length + ' 项', ' · ' + rows.length)),
-      names
-    );
+    const { name, rows } = locations[index];
+    for (const group of [$('route-stops'), pins]) {
+      all('button', group).forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+    }
+    const title = make('h3');
+    title.append(icon('i-pin'), t(...name), make('span', cityCount(rows.length)));
+    const names = make('ul', undefined, 'route-names');
+    for (const row of rows) {
+      const item = make('li');
+      const b = button(undefined, 'city-project', () => openProject(row[0]));
+      b.setAttribute('aria-haspopup', 'dialog');
+      const projectName = make('span', t(row[2], row[3]));
+      if (rows.length < 3) projectName.append(make('small', t(row[4], row[5])));
+      b.append(projectName, icon('right'));
+      item.append(b);
+      names.append(item);
+    }
+    $('route-detail').replaceChildren(title, names);
+    $('chengdu-note').hidden = index !== 0;
   }
   function drawCities() {
-    $('route-stops').replaceChildren(
-      ...cityList.map(({ name, at, ids, hub }, i) => {
-        const b = button(undefined, hub ? 'stop hub' : 'stop', () => showCity(i));
-        b.style.left = at[0] + '%';
-        b.style.top = at[1] + '%';
-        b.append(make('i'), make('span', t(...name)), make('b', String(ids.split(' ').length)));
-        return b;
-      })
-    );
+    const stops = $('route-stops');
+    stops.replaceChildren();
+    pins.replaceChildren();
+    locations.forEach(({ name, at, side, rows }, i) => {
+      const label = t(...name);
+      const choose = () => showCity(i);
+      const stop = button(label, 'stop', choose);
+      stop.append(make('sup', String(rows.length)));
+      const pin = button(undefined, 'map-point ' + side, choose);
+      pin.style.left = (at[0] / 800) * 100 + '%';
+      pin.style.top = (at[1] / 604) * 100 + '%';
+      pin.append(make('span', label));
+      for (const control of [stop, pin]) {
+        control.setAttribute('aria-controls', 'route-detail');
+        control.setAttribute('aria-label', label + ' · ' + cityCount(rows.length));
+      }
+      stops.append(stop);
+      pins.append(pin);
+    });
     showCity(city);
   }
   const normalize = text =>
@@ -2528,7 +2558,7 @@ const references={
   tfu:[['中国新闻网 · 2021.06.27','China News · 27 Jun 2021'],'https://www.chinanews.com.cn/cj/2021/06-27/9508223.shtml'],
   hz:[['杭州网 · 2026.11.15','Hangzhou Online · 15 Nov 2026'],'https://hznews.hangzhou.com.cn/jingji/content/2026-11/15/content_9371886.htm'],
   jzsc:[['全国建筑市场监管公共服务平台','National construction market supervision platform'],'https://jzsc.mohurd.gov.cn/'],
-  cnca:[['全国认证认可信息公共服务平台','National certification and accreditation information platform'],'http://cx.cnca.cn/']
+  cnca:[['全国认证认可信息公共服务平台','National certification and accreditation information platform'],'https://cx.cnca.cn/CertECloud/index/index/page']
 };
 // Public reports describe the whole line or building, never this company's share of it.
 const projectNotes={
@@ -2559,17 +2589,38 @@ const projectNotes={
     text:['距成都市中心约 50 公里，由地铁 18 号线连接市区。','About 50 km from the city centre and linked to it by Metro Line 18.'],refs:['tfu']},
   park:{place:['成都','Chengdu'],facts:[],text:['公司资料只列出项目名称。','The company lists the project name only.'],refs:[]}
 };
-const credentialNotes=[
-  {id:'labour',until:'2027-04-22',means:['证明企业具备承接施工劳务的资质，不再区分等级。','Shows the company is qualified for construction labour services. This category has no grades.'],
-   covers:['提供施工劳务作业','Supplying construction labour'],excludes:['幕墙、钢结构等专业承包另有资质类别','Façade and steel structure contracting fall under other categories'],refs:['jzsc']},
-  {id:'safety',from:'2025-03-10',until:'2028-03-10',means:['建筑施工企业从事施工活动前必须取得的许可。','A permit construction companies need before they carry out building work.'],
-   covers:['建筑施工','Construction work'],excludes:['不替代具体项目的安全方案和现场交底','Does not replace a project’s own safety plan and site briefing'],refs:['jzsc']},
-  {id:'quality',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业的质量管理方法，例如怎样核对订单、处理次品。','A third party has audited how the company manages quality, such as checking orders and handling defects.'],
-   covers:['不锈钢门窗、栏杆的销售','Sales of stainless steel doors, windows and railings'],excludes:['不是对某一件产品的检测合格证明','Not a test certificate for any single product'],refs:['cnca']},
-  {id:'environment',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业怎样识别和控制经营活动对环境的影响。','A third party has audited how the company identifies and controls its environmental impact.'],
-   covers:['上述销售及其场所的环境管理活动','Environmental activities for those sales and premises'],excludes:['不等于产品环保等级或碳足迹认证','Not a product eco-label or carbon footprint certificate'],refs:['cnca']},
-  {id:'health',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业怎样预防员工在工作中受伤和患病。','A third party has audited how the company prevents work-related injury and illness.'],
-   covers:['上述销售及其场所的职业健康安全活动','Health and safety activities for those sales and premises'],excludes:['不替代施工现场的安全许可和培训记录','Does not replace site permits or training records'],refs:['cnca']}
+// Only certificate fields already disclosed in the public company profile.
+const credentialNotes = [
+  {
+    id: 'labour', icon: 'i-shield', until: '2027-04-22',
+    scope: ['施工劳务不分等级', 'Construction labour services, ungraded'],
+    note: ['幕墙、钢结构等专业承包资质另行核定。', 'Façade and structural steel contracting require separate qualifications.'],
+    registry: 'jzsc'
+  },
+  {
+    id: 'safety', icon: 'i-helmet', from: '2025-03-10', until: '2028-03-10',
+    scope: ['建筑施工', 'Construction work'],
+    note: ['各项目须另行编制安全方案并开展现场交底。', 'Each project requires its own safety plan and on-site safety briefing.'],
+    registry: 'jzsc'
+  },
+  {
+    id: 'quality', from: '2025-10-29', until: '2028-10-28',
+    scope: ['不锈钢门窗、栏杆的销售', 'Sales of stainless steel doors, windows and railings'],
+    note: ['本认证适用于质量管理体系，单项产品质量以相应检测报告为准。', 'Certification covers the quality management system. Product test results are documented separately.'],
+    registry: 'cnca'
+  },
+  {
+    id: 'environment', from: '2025-10-29', until: '2028-10-28',
+    scope: ['不锈钢门窗、栏杆的销售及相关场所涉及的环境管理活动', 'Environmental management of stainless steel door, window and railing sales and the associated premises'],
+    note: ['认证范围不含产品环保等级或碳足迹评价。', 'Product environmental ratings and carbon footprint assessments are outside the scope of this certificate.'],
+    registry: 'cnca'
+  },
+  {
+    id: 'health', from: '2025-10-29', until: '2028-10-28',
+    scope: ['不锈钢门窗、栏杆的销售及相关场所涉及的职业健康安全管理活动', 'Occupational health and safety management of stainless steel door, window and railing sales and the associated premises'],
+    note: ['施工现场安全许可与人员培训记录另行管理。', 'Site safety permits and training records are maintained separately.'],
+    registry: 'cnca'
+  }
 ];
 const processNotes=[
   {give:[['平面图、立面图或手绘草图','Plans, elevations or a hand sketch'],['各楼层、洞口或车站的数量','Quantities by floor, opening or station'],['现场照片，画面里放一把尺子','Site photos with a ruler in frame'],['图纸版本号和日期','Drawing revision and date']],
@@ -3339,63 +3390,93 @@ function installDetails({
     unitName
   });
   const { openCatalogue, openComparison } = catalogue;
-  const dayMs = 86400000;
+  const registeredName = $('about-h').dataset.zhEn || $('about-h').textContent;
   function openCredential(index) {
-    present(() => {
-      const note = credentialNotes[index],
-        row = all('#qualifications .credentials>div')[index];
-      heading(row.querySelector('strong').textContent, say(note.means));
-      const end = Date.parse(note.until + 'T23:59:59+08:00'),
-        now = Date.now(),
-        left = Math.ceil((end - now) / dayMs);
-      const clock = make('div', undefined, 'validity');
-      clock.append(
-        make(
-          'strong',
-          left > 0
-            ? left.toLocaleString(t('zh-CN', 'en-CA')) + t(' 天', ' days')
-            : t('证载日期已过', 'Listed date has passed')
-        ),
-        make('span', t('距证载到期日 ', 'until the listed expiry, ') + note.until.replaceAll('-', '.'))
-      );
-      if (note.from) {
-        const start = Date.parse(note.from + 'T00:00:00+08:00'),
-          bar = make('progress');
-        bar.max = end - start;
-        bar.value = Math.max(0, Math.min(end - start, now - start));
-        bar.setAttribute(
-          'aria-label',
-          t('证载有效期已过去的比例', 'Share of the listed validity already elapsed')
+    present(
+      () => {
+        sheet.dataset.view = 'credential';
+        sheet.scrollTop = 0;
+        const cert = credentialNotes[index];
+        const card = all('#qualifications .credentials > div')[index];
+        const management = cert.registry === 'cnca';
+        const holder = make('span', $('about-h').textContent);
+        if (holder.textContent !== registeredName) {
+          const registered = make('span', registeredName, 'credential-registered');
+          registered.lang = 'zh-Hans';
+          holder.append(registered);
+        }
+        const code = document.querySelector('.registry [data-copy]').dataset.copy;
+        const [registry, url] = references[cert.registry];
+        const title = card.querySelector('strong').textContent;
+        heading(title + (management ? t('认证', ' certification') : ''));
+        $('sheet-title').prepend(icon(cert.icon || 'i-award'));
+
+        const record = make('dl', undefined, 'credential-record');
+        function field(label, ...values) {
+          const row = make('div');
+          const value = make('dd');
+          value.append(...values);
+          row.append(make('dt', label), value);
+          record.append(row);
+        }
+        const date = iso => {
+          const time = make('time', iso.replaceAll('-', '.'));
+          time.dateTime = iso;
+          return time;
+        };
+        const copyCode = button(undefined, 'credential-copy', () =>
+          copyText(code, { success: t('统一社会信用代码已复制', 'Credit code copied') })
         );
-        clock.append(bar);
-      }
-      body.append(
-        clock,
-        block(t('证书覆盖', 'Covers'), list([say(note.covers)], 'ticks')),
-        block(t('证书不覆盖', 'Does not cover'), list([say(note.excludes)], 'crosses'))
-      );
-      body.append(
-        block(
-          t('自己核实', 'Check it yourself'),
-          make(
-            'p',
-            t(
-              '在下方平台输入企业全称或统一社会信用代码 91510106667566627H，看证书状态和范围是否一致。天数按您设备的日期计算，不代表证书当前有效。',
-              'Search the platform by company name or credit code 91510106667566627H and compare the status and scope. The day count uses your device’s date and does not confirm that the certificate is currently valid.'
+        copyCode.append(icon('copy-icon'), t('复制', 'Copy'));
+        copyCode.setAttribute('aria-label', t('复制信用代码', 'Copy credit code'));
+        const credit = make('div', undefined, 'credential-code');
+        credit.append(make('span', code), copyCode);
+        field(t('持证单位', 'Certificate holder'), holder);
+        field(t('统一社会信用代码', 'Unified social credit code'), credit);
+        if (management) field(t('认证标准', 'Standard'), card.querySelector('small').textContent);
+        const scope = management
+          ? t('认证范围', 'Certified scope')
+          : cert.id === 'labour'
+            ? t('资质类别及等级', 'Category and grade')
+            : t('许可范围', 'Licensed activity');
+        field(scope, say(cert.scope));
+        const period = make('span', undefined, 'validity');
+        if (cert.from) period.append(date(cert.from), t(' 至 ', ' to '));
+        period.append(date(cert.until));
+        field(cert.from ? t('证载有效期', 'Listed validity') : t('证载有效期至', 'Listed expiry'), period);
+        body.append(record, make('p', say(cert.note), 'credential-note'));
+
+        const lookup = make('section', undefined, 'credential-lookup');
+        const link = make('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.append(make('span', say(registry)), icon('ne'));
+        const instructions = management
+          ? t(
+              '可按企业全称查询认证信息。证书状态以认证机构公布的信息为准。',
+              'Search by registered company name. Confirm the current status with the certification body.'
             )
-          ),
-          cite(note.refs)
-        )
-      );
-      foot.append(button(t('复制信用代码', 'Copy credit code'), 'outline', () => copy('91510106667566627H')));
-      const next = (index + 1) % credentialNotes.length;
-      foot.append(
-        button(t('下一项证书', 'Next certificate'), 'primary', () => {
-          redraw = null;
-          openCredential(next);
-        })
-      );
-    });
+          : t(
+              '请使用企业全称或统一社会信用代码查询。证书状态以发证机关公布的信息为准。',
+              'Search by company name or credit code. Confirm the current status with the issuing authority.'
+            );
+        lookup.append(make('h3', t('核实', 'Verification')), link, make('p', instructions));
+        body.append(lookup);
+
+        const total = credentialNotes.length;
+        const move = step => () => openCredential((index + total + step) % total);
+        const previous = button(undefined, 'credential-nav', move(-1));
+        const next = button(undefined, 'credential-nav', move(1));
+        previous.append(icon('left'), make('span', t('上一项', 'Previous')));
+        next.append(make('span', t('下一项', 'Next')), icon('right'));
+        const counter = make('span', undefined, 'credential-index');
+        const number = n => String(n).padStart(2, '0');
+        counter.append(make('b', number(index + 1)), ' / ' + number(total));
+        foot.append(previous, counter, next);
+      },
+      { keep: true }
+    );
   }
   const prepared = processNotes.map(() => new Set());
   function openStep(index) {
@@ -3600,6 +3681,10 @@ function installRequests({
     lastBody = '',
     requestId = '',
     lastReceipt = null;
+  const quickForm = $('quick-form');
+  const fileInput = $('quick-file');
+  let quick = null;
+  let quickId = '';
   const contacts = { phone: '', wechat: '', email: '' };
   let previous = 'phone';
 
@@ -3652,7 +3737,7 @@ function installRequests({
   function verification(text = '', retry = false) {
     $('challenge-note').textContent = text;
     $('reload-check').hidden = !retry;
-    $('manual-review').hidden = !retry;
+    $('manual-review').hidden = !retry || Boolean(quick);
   }
   function lockSending(active) {
     inFlight = active;
@@ -3665,7 +3750,7 @@ function installRequests({
       'consent',
       'reload-check'
     ]) {
-      $(el).disabled = active;
+      $(el).disabled = active || Boolean(quick && el.startsWith('buyer-'));
     }
     submit.disabled = active || !token;
     submit.querySelector('span').textContent = active
@@ -3803,27 +3888,148 @@ function installRequests({
     if (date) box.append(make('p', t('期望交期　', 'Requested date · ') + date));
     if (notes) box.append(make('p', t('其他要求　', 'Other requirements · ') + notes));
   }
-  $('continue-submit').onclick = () => {
-    if (!canSubmit() || !ready()) return;
-    summary();
-    contactType();
+  function confirmRequest() {
+    dialog.dataset.kind = quick ? 'quick' : 'list';
+    $('edit-list').textContent = t('返回修改', quick ? 'Edit enquiry' : 'Back to list');
+    form.querySelector('.request-summary').open = Boolean(quick);
     message();
     $('consent').checked = false;
     $('receipt').hidden = true;
     form.hidden = false;
     for (const input of [buyer, $('buyer-name'), $('consent')]) clearError(input);
     $('checkout-title').textContent = t('确认询价', 'Confirm your request');
-    list.close();
+    lockSending(false);
     show(dialog);
     form.querySelector('.dialog-body').scrollTop = 0;
-    lockSending(false);
     void verify();
+  }
+  $('continue-submit').onclick = () => {
+    if (!canSubmit() || !ready()) return;
+    quick = null;
+    summary();
+    contactType();
+    list.close();
+    confirmRequest();
   };
   $('edit-list').onclick = () => {
     if (inFlight) return;
     dialog.close();
-    show(list, { focus: $('continue-submit') });
+    if (quick) $('quick-message').focus();
+    else show(list, { focus: $('continue-submit') });
   };
+
+  // This form and the catalogue have separate contents, retry keys and completion state.
+  const fileTypes = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
+  function selectedFile() {
+    return fileInput.files[0];
+  }
+  function fileLabel(file) {
+    return file.name + ' · ' + Math.ceil(file.size / 1000) + ' KB';
+  }
+  function describeFile() {
+    const file = selectedFile();
+    $('quick-filename').textContent = file ? fileLabel(file) : '';
+    $('file-help').hidden = Boolean(file);
+    $('remove-file').hidden = !file;
+  }
+  function quickError(message = '', input) {
+    const error = $('quick-error');
+    error.textContent = message;
+    error.hidden = !message;
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'quick-error');
+      input.focus();
+    }
+  }
+  function editQuick() {
+    quickId = '';
+    for (const field of quickForm.querySelectorAll('[aria-invalid]')) {
+      field.removeAttribute('aria-invalid');
+      if (field === fileInput) field.setAttribute('aria-describedby', 'file-help');
+      else field.removeAttribute('aria-describedby');
+    }
+    quickError();
+  }
+  function validFile(file) {
+    if (!file) return true;
+    const ext = file.name.split('.').at(-1).toLowerCase();
+    return (
+      Object.hasOwn(fileTypes, ext) &&
+      (!file.type || file.type === fileTypes[ext]) &&
+      file.name.includes('.') &&
+      file.size > 0 &&
+      file.size <= 1000000
+    );
+  }
+  function checkFile() {
+    const file = selectedFile();
+    describeFile();
+    if (validFile(file)) return true;
+    quickError(
+      t('请选择不超过 1 MB 的 PDF、JPG 或 PNG 文件。', 'Choose a PDF, JPG or PNG up to 1 MB.'),
+      fileInput
+    );
+    return false;
+  }
+  quickForm.addEventListener('input', editQuick);
+  fileInput.onchange = () => {
+    editQuick();
+    checkFile();
+  };
+  $('remove-file').onclick = () => {
+    fileInput.value = '';
+    editQuick();
+    describeFile();
+    fileInput.focus();
+  };
+  quickForm.onsubmit = event => {
+    event.preventDefault();
+    if (inFlight || dialog.open) return;
+    const name = $('quick-name').value.trim();
+    const email = $('quick-email').value.trim();
+    const phone = $('quick-phone').value.trim();
+    const notes = $('quick-message').value.trim();
+    if (!name) return quickError(t('请填写您的称呼。', 'Enter your name.'), $('quick-name'));
+    if (phone && (!/^[+\d][\d(). \-]{5,28}$/.test(phone) || phone.replace(/\D/g, '').length < 7))
+      return quickError(t('请检查电话号码。', 'Check the phone number.'), $('quick-phone'));
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      return quickError(t('请检查邮箱地址。', 'Check the email address.'), $('quick-email'));
+    if (!notes) return quickError(t('请填写询价内容。', 'Describe your requirements.'), $('quick-message'));
+    if (!checkFile()) return;
+    quickError();
+    const file = selectedFile();
+    quick = { name, email, phone, notes, file };
+    quickId ||= requestIdentifier();
+    $('summary-title').textContent = t('快速询价', 'Enquiry details');
+    const box = $('summary-items');
+    box.replaceChildren();
+    for (const [label, value] of [
+      [t('联系人', 'Name'), name],
+      [t('联系电话', 'Phone'), phone],
+      [t('电子邮箱', 'Email'), email],
+      [t('询价内容', 'Project requirements'), notes],
+      [t('附件', 'Attachment'), file && fileLabel(file)]
+    ]) {
+      if (!value) continue;
+      const line = make('div');
+      line.append(make('b', label), make('span', value));
+      box.append(line);
+    }
+    confirmRequest();
+  };
+  quickForm.hidden = false;
+
+  // Read a file only after the customer has reviewed the request and agreed to send it.
+  async function packFile(file) {
+    const raw = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onabort = reader.onerror = () => reject(new Error('attachment'));
+      reader.readAsDataURL(file);
+    });
+    return { type: fileTypes[file.name.split('.').at(-1).toLowerCase()], data: raw };
+  }
   dialog.addEventListener('cancel', e => {
     if (inFlight) e.preventDefault();
   });
@@ -3831,12 +4037,14 @@ function installRequests({
     if (!inFlight) dialog.close();
   };
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     clearChallenge();
-    if (!$('receipt').hidden) {
+    if (!quick && !$('receipt').hidden) {
       $('buyer-name').value = '';
       buyer.value = '';
       for (const key of Object.keys(contacts)) contacts[key] = '';
     }
+    quick = null;
   });
   $('finish').onclick = () => dialog.close();
   $('copy-number').onclick = async () => {
@@ -3844,7 +4052,11 @@ function installRequests({
     if (await copyText(source.textContent, { source })) $('copy-number').textContent = t('已复制', 'Copied');
   };
   function showReceipt(receipt) {
-    complete();
+    if (quick) {
+      quickForm.reset();
+      editQuick();
+      describeFile();
+    } else complete();
     clearChallenge();
     form.hidden = true;
     $('receipt').hidden = false;
@@ -3869,21 +4081,53 @@ function installRequests({
       return t('安全验证未通过，请重新验证再提交。', 'Verification failed. Please verify again.');
     if (error === 'too_many')
       return t(
-        '请求较多，请稍后再试或直接联系付先生。',
+        '请求较多，请稍后再试或直接联系付经理。',
         'Too many requests. Please try later or contact Mr. Fu.'
+      );
+    if (quick && (error === 'attachment' || error === 'size'))
+      return t(
+        '文件无法接收，请返回后更换附件或改用公司邮箱。',
+        'Unable to accept the file. Choose a different attachment or contact us by email.'
+      );
+    if (quick && error === 'attachment_capacity')
+      return t(
+        '附件暂时无法接收。请移除附件后提交，并通过公司邮箱补充文件。',
+        'Attachments are temporarily unavailable. Remove the file and send it separately by email.'
+      );
+    if (quick)
+      return t(
+        '尚未取得回执，请重试或通过公司邮箱联系。已为您保留本次内容。',
+        'No receipt yet. Your enquiry is still here. Retry or contact us by email.'
       );
     if (error === 'size')
       return t('清单过长，请分批提交。', 'This request is too long. Please split it into smaller requests.');
     if (['invalid_fields', 'quantity', 'date', 'items', 'contact', 'consent'].includes(error))
       return t('请检查联系信息、材料数量和日期。', 'Check the contact details, quantities and date.');
     return t(
-      '未取得回执。内容已保留，重试相同清单不会重复收单。也可返回复制清单，发给付先生。',
+      '未取得回执。内容已保留，重试相同清单不会重复收单。也可返回复制清单，发给付经理。',
       'No receipt yet. Your list is still here. Retry with the same details, or go back and copy your request for Mr. Fu.'
     );
   }
   form.onsubmit = async event => {
     event.preventDefault();
-    if (inFlight || !token || !snapshot || !canSubmit() || !$('consent').checked) return;
+    if (inFlight || !token || !$('consent').checked) return;
+    if (quick) {
+      const { name, email, phone, notes } = quick;
+      return sendRequest(
+        {
+          name,
+          email,
+          phone,
+          notes,
+          language: t('zh', 'en'),
+          consent: true,
+          policy: 'quick-1',
+          website: $('unfilled').value
+        },
+        quickId
+      );
+    }
+    if (!snapshot || !canSubmit()) return;
     const method = $('buyer-method').value,
       contact = buyer.value.trim(),
       name = $('buyer-name').value.trim();
@@ -3925,12 +4169,16 @@ function installRequests({
       showReceipt(lastReceipt);
       return;
     }
+    return sendRequest(payload, requestId);
+  };
+  async function sendRequest(payload, id) {
     lockSending(true);
     message();
     const controller = new AbortController();
     const retryTimer = setTimeout(() => controller.abort(), 18000);
     try {
-      const response = await fetch(endpoint, {
+      if (quick?.file) payload.attachment = await packFile(quick.file);
+      const response = await fetch(quick ? endpoint + '/quick' : endpoint, {
         method: 'POST',
         mode: 'cors',
         credentials: 'omit',
@@ -3939,7 +4187,7 @@ function installRequests({
         redirect: 'error',
         headers: { 'content-type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ ...payload, requestId, token })
+        body: JSON.stringify({ ...payload, requestId: id, token })
       });
       const result = await response.json();
       if (
@@ -3950,7 +4198,7 @@ function installRequests({
       ) {
         throw new Error(result.error || 'unavailable');
       }
-      lastReceipt = result;
+      if (!quick) lastReceipt = result;
       showReceipt(result);
     } catch (e) {
       message(errorText(e.message));
@@ -3959,7 +4207,7 @@ function installRequests({
       clearTimeout(retryTimer);
       lockSending(false);
     }
-  };
+  }
 }
 
 ;
@@ -4108,17 +4356,46 @@ function installRequests({
   inquiry.connect();
   changeLanguage();
   const asset = path => (document.body.dataset.assets || '') + path;
+  const email = byId('company-email').querySelector('strong');
+  byId('copy-email').onclick = () =>
+    ui.copyText(email.textContent, {
+      source: email,
+      success: t('公司邮箱已复制', 'Email address copied')
+    });
+  for (const trigger of all('[data-code]')) {
+    trigger.onclick = () => {
+      const key = trigger.dataset.code;
+      const isWechat = key === 'wechat';
+      const label = isWechat ? t('微信', 'WeChat') : 'WhatsApp';
+      const image = byId('qr-' + key);
+      byId('code-heading').textContent = label + t(isWechat ? '二维码' : ' 二维码', ' QR code');
+      byId('code-image').src = image.src;
+      byId('code-image').alt = image.alt;
+      byId('code-hint').textContent = isWechat
+        ? t(
+            '使用微信扫一扫，或保存后从相册识别。',
+            'Scan with WeChat, or save the QR code and select it in WeChat’s scanner.'
+          )
+        : t('请使用 WhatsApp 扫码，或直接打开对话。', 'Scan with WhatsApp or open the chat directly.');
+      byId('save-code').href = image.src;
+      byId('save-code').download = 'Lisheng-' + key + '.png';
+      byId('open-chat').href = byId('chat-' + key).href;
+      byId('open-chat-title').textContent = t('打开', 'Open ') + label;
+      ui.show(byId('code-viewer'));
+    };
+  }
   byId('view-card').onclick = () => {
     const key = t('contact', 'contact-en');
     const photo = byId('contact-card');
-    const src = stationPhotos.cards?.[key] || asset('assets/' + key + '.png');
+    const version = photo.dataset.version ? '?v=' + photo.dataset.version : '';
+    const src = stationPhotos.cards?.[key] || asset('assets/' + key + '.png' + version);
     photo.src = src;
     photo.alt =
-      t('立圣金属 · 付先生', 'Lisheng Metal · Mr. Fu') +
-      t(
-        ' · 中国 +86 182 0047 5850 · 北美 +1 416 457 3476 · 微信 18200475850',
-        ' · China +86 182 0047 5850 · North America +1 416 457 3476 · WeChat 18200475850'
-      );
+      t('立圣金属 · 付经理', 'Lisheng Metal · Mr. Fu') +
+      ' · +86 182 0047 5850 · ' +
+      email.textContent +
+      t(' · 微信 ', ' · WeChat ') +
+      '18200475850 · WhatsApp';
     byId('download-card').href = src;
     byId('download-card').download = t('立圣金属-微信名片.png', 'Lisheng-Metal-Contact.png');
     ui.show(byId('card'));
@@ -4127,11 +4404,11 @@ function installRequests({
     const number = event.currentTarget.querySelector('strong');
     await ui.copyText(number.textContent, {
       source: number,
-      success: t('已复制付先生的微信号。', 'WeChat ID copied.')
+      success: t('已复制付经理的微信号。', 'WeChat ID copied.')
     });
   };
   byId('vcard').onclick = () => {
-    const name = t('付先生', 'Mr. Fu'),
+    const name = t('付经理', 'Mr. Fu'),
       org = t('成都立圣金属结构有限公司', 'Chengdu Lisheng Metal Structure Co., Ltd.');
     const phone = id => byId(id).getAttribute('href').slice(4);
     const wechat = byId('wechat').querySelector('strong').textContent;
@@ -4140,11 +4417,13 @@ function installRequests({
       'VERSION:3.0',
       'N:' + t('付', 'Fu') + ';;;;',
       'FN:' + name,
+      'TITLE:' + t('经理', 'Manager'),
       'ORG:' + org.replaceAll(',', '\\,'),
       'item1.TEL;TYPE=CELL,VOICE:' + phone('tel-china'),
       'item1.X-ABLabel:' + t('中国', 'China'),
-      'item2.TEL;TYPE=WORK,VOICE:' + phone('tel-america'),
-      'item2.X-ABLabel:' + t('北美', 'North America'),
+      'EMAIL;TYPE=INTERNET,WORK:' + email.textContent,
+      'item2.URL:' + byId('chat-whatsapp').href,
+      'item2.X-ABLabel:WhatsApp',
       'NOTE:WeChat ' + wechat,
       'URL:https://www.cdlishengmetal.com/' + t('', 'en/'),
       'END:VCARD',

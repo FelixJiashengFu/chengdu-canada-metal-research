@@ -33,7 +33,7 @@ const references={
   tfu:[['中国新闻网 · 2021.06.27','China News · 27 Jun 2021'],'https://www.chinanews.com.cn/cj/2021/06-27/9508223.shtml'],
   hz:[['杭州网 · 2026.11.15','Hangzhou Online · 15 Nov 2026'],'https://hznews.hangzhou.com.cn/jingji/content/2026-11/15/content_9371886.htm'],
   jzsc:[['全国建筑市场监管公共服务平台','National construction market supervision platform'],'https://jzsc.mohurd.gov.cn/'],
-  cnca:[['全国认证认可信息公共服务平台','National certification and accreditation information platform'],'http://cx.cnca.cn/']
+  cnca:[['全国认证认可信息公共服务平台','National certification and accreditation information platform'],'https://cx.cnca.cn/CertECloud/index/index/page']
 };
 // Public reports describe the whole line or building, never this company's share of it.
 const projectNotes={
@@ -64,17 +64,38 @@ const projectNotes={
     text:['距成都市中心约 50 公里，由地铁 18 号线连接市区。','About 50 km from the city centre and linked to it by Metro Line 18.'],refs:['tfu']},
   park:{place:['成都','Chengdu'],facts:[],text:['公司资料只列出项目名称。','The company lists the project name only.'],refs:[]}
 };
-const credentialNotes=[
-  {id:'labour',until:'2027-04-22',means:['证明企业具备承接施工劳务的资质，不再区分等级。','Shows the company is qualified for construction labour services. This category has no grades.'],
-   covers:['提供施工劳务作业','Supplying construction labour'],excludes:['幕墙、钢结构等专业承包另有资质类别','Façade and steel structure contracting fall under other categories'],refs:['jzsc']},
-  {id:'safety',from:'2025-03-10',until:'2028-03-10',means:['建筑施工企业从事施工活动前必须取得的许可。','A permit construction companies need before they carry out building work.'],
-   covers:['建筑施工','Construction work'],excludes:['不替代具体项目的安全方案和现场交底','Does not replace a project’s own safety plan and site briefing'],refs:['jzsc']},
-  {id:'quality',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业的质量管理方法，例如怎样核对订单、处理次品。','A third party has audited how the company manages quality, such as checking orders and handling defects.'],
-   covers:['不锈钢门窗、栏杆的销售','Sales of stainless steel doors, windows and railings'],excludes:['不是对某一件产品的检测合格证明','Not a test certificate for any single product'],refs:['cnca']},
-  {id:'environment',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业怎样识别和控制经营活动对环境的影响。','A third party has audited how the company identifies and controls its environmental impact.'],
-   covers:['上述销售及其场所的环境管理活动','Environmental activities for those sales and premises'],excludes:['不等于产品环保等级或碳足迹认证','Not a product eco-label or carbon footprint certificate'],refs:['cnca']},
-  {id:'health',from:'2025-10-29',until:'2028-10-28',means:['第三方审核过企业怎样预防员工在工作中受伤和患病。','A third party has audited how the company prevents work-related injury and illness.'],
-   covers:['上述销售及其场所的职业健康安全活动','Health and safety activities for those sales and premises'],excludes:['不替代施工现场的安全许可和培训记录','Does not replace site permits or training records'],refs:['cnca']}
+// Only certificate fields already disclosed in the public company profile.
+const credentialNotes = [
+  {
+    id: 'labour', icon: 'i-shield', until: '2027-04-22',
+    scope: ['施工劳务不分等级', 'Construction labour services, ungraded'],
+    note: ['幕墙、钢结构等专业承包资质另行核定。', 'Façade and structural steel contracting require separate qualifications.'],
+    registry: 'jzsc'
+  },
+  {
+    id: 'safety', icon: 'i-helmet', from: '2025-03-10', until: '2028-03-10',
+    scope: ['建筑施工', 'Construction work'],
+    note: ['各项目须另行编制安全方案并开展现场交底。', 'Each project requires its own safety plan and on-site safety briefing.'],
+    registry: 'jzsc'
+  },
+  {
+    id: 'quality', from: '2025-10-29', until: '2028-10-28',
+    scope: ['不锈钢门窗、栏杆的销售', 'Sales of stainless steel doors, windows and railings'],
+    note: ['本认证适用于质量管理体系，单项产品质量以相应检测报告为准。', 'Certification covers the quality management system. Product test results are documented separately.'],
+    registry: 'cnca'
+  },
+  {
+    id: 'environment', from: '2025-10-29', until: '2028-10-28',
+    scope: ['不锈钢门窗、栏杆的销售及相关场所涉及的环境管理活动', 'Environmental management of stainless steel door, window and railing sales and the associated premises'],
+    note: ['认证范围不含产品环保等级或碳足迹评价。', 'Product environmental ratings and carbon footprint assessments are outside the scope of this certificate.'],
+    registry: 'cnca'
+  },
+  {
+    id: 'health', from: '2025-10-29', until: '2028-10-28',
+    scope: ['不锈钢门窗、栏杆的销售及相关场所涉及的职业健康安全管理活动', 'Occupational health and safety management of stainless steel door, window and railing sales and the associated premises'],
+    note: ['施工现场安全许可与人员培训记录另行管理。', 'Site safety permits and training records are maintained separately.'],
+    registry: 'cnca'
+  }
 ];
 const processNotes=[
   {give:[['平面图、立面图或手绘草图','Plans, elevations or a hand sketch'],['各楼层、洞口或车站的数量','Quantities by floor, opening or station'],['现场照片，画面里放一把尺子','Site photos with a ruler in frame'],['图纸版本号和日期','Drawing revision and date']],

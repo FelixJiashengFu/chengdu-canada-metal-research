@@ -143,17 +143,46 @@
   inquiry.connect();
   changeLanguage();
   const asset = path => (document.body.dataset.assets || '') + path;
+  const email = byId('company-email').querySelector('strong');
+  byId('copy-email').onclick = () =>
+    ui.copyText(email.textContent, {
+      source: email,
+      success: t('公司邮箱已复制', 'Email address copied')
+    });
+  for (const trigger of all('[data-code]')) {
+    trigger.onclick = () => {
+      const key = trigger.dataset.code;
+      const isWechat = key === 'wechat';
+      const label = isWechat ? t('微信', 'WeChat') : 'WhatsApp';
+      const image = byId('qr-' + key);
+      byId('code-heading').textContent = label + t(isWechat ? '二维码' : ' 二维码', ' QR code');
+      byId('code-image').src = image.src;
+      byId('code-image').alt = image.alt;
+      byId('code-hint').textContent = isWechat
+        ? t(
+            '使用微信扫一扫，或保存后从相册识别。',
+            'Scan with WeChat, or save the QR code and select it in WeChat’s scanner.'
+          )
+        : t('请使用 WhatsApp 扫码，或直接打开对话。', 'Scan with WhatsApp or open the chat directly.');
+      byId('save-code').href = image.src;
+      byId('save-code').download = 'Lisheng-' + key + '.png';
+      byId('open-chat').href = byId('chat-' + key).href;
+      byId('open-chat-title').textContent = t('打开', 'Open ') + label;
+      ui.show(byId('code-viewer'));
+    };
+  }
   byId('view-card').onclick = () => {
     const key = t('contact', 'contact-en');
     const photo = byId('contact-card');
-    const src = stationPhotos.cards?.[key] || asset('assets/' + key + '.png');
+    const version = photo.dataset.version ? '?v=' + photo.dataset.version : '';
+    const src = stationPhotos.cards?.[key] || asset('assets/' + key + '.png' + version);
     photo.src = src;
     photo.alt =
-      t('立圣金属 · 付先生', 'Lisheng Metal · Mr. Fu') +
-      t(
-        ' · 中国 +86 182 0047 5850 · 北美 +1 416 457 3476 · 微信 18200475850',
-        ' · China +86 182 0047 5850 · North America +1 416 457 3476 · WeChat 18200475850'
-      );
+      t('立圣金属 · 付经理', 'Lisheng Metal · Mr. Fu') +
+      ' · +86 182 0047 5850 · ' +
+      email.textContent +
+      t(' · 微信 ', ' · WeChat ') +
+      '18200475850 · WhatsApp';
     byId('download-card').href = src;
     byId('download-card').download = t('立圣金属-微信名片.png', 'Lisheng-Metal-Contact.png');
     ui.show(byId('card'));
@@ -162,11 +191,11 @@
     const number = event.currentTarget.querySelector('strong');
     await ui.copyText(number.textContent, {
       source: number,
-      success: t('已复制付先生的微信号。', 'WeChat ID copied.')
+      success: t('已复制付经理的微信号。', 'WeChat ID copied.')
     });
   };
   byId('vcard').onclick = () => {
-    const name = t('付先生', 'Mr. Fu'),
+    const name = t('付经理', 'Mr. Fu'),
       org = t('成都立圣金属结构有限公司', 'Chengdu Lisheng Metal Structure Co., Ltd.');
     const phone = id => byId(id).getAttribute('href').slice(4);
     const wechat = byId('wechat').querySelector('strong').textContent;
@@ -175,11 +204,13 @@
       'VERSION:3.0',
       'N:' + t('付', 'Fu') + ';;;;',
       'FN:' + name,
+      'TITLE:' + t('经理', 'Manager'),
       'ORG:' + org.replaceAll(',', '\\,'),
       'item1.TEL;TYPE=CELL,VOICE:' + phone('tel-china'),
       'item1.X-ABLabel:' + t('中国', 'China'),
-      'item2.TEL;TYPE=WORK,VOICE:' + phone('tel-america'),
-      'item2.X-ABLabel:' + t('北美', 'North America'),
+      'EMAIL;TYPE=INTERNET,WORK:' + email.textContent,
+      'item2.URL:' + byId('chat-whatsapp').href,
+      'item2.X-ABLabel:WhatsApp',
       'NOTE:WeChat ' + wechat,
       'URL:https://www.cdlishengmetal.com/' + t('', 'en/'),
       'END:VCARD',

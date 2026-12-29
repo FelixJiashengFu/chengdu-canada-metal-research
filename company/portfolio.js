@@ -169,15 +169,16 @@ const settingsList = [
 ];
 
 // Cities taken from the project names above or, for the depot, from the public report in notes.js.
-// Positions on the route diagram are in percent. Projects without a known city are left out.
+// Anchor the controls to the city symbols on the original 800 × 604 Tianditu map.
+// Only 14 records have a city. The three other records remain in the full portfolio.
 const cityList = [
-  { name: ['成都', 'Chengdu'], at: [13, 58], ids: 'cd30 cd8 cd cm jc air park', hub: true },
-  { name: ['西安', 'Xi’an'], at: [37, 32], ids: 'nanfeihong xian' },
-  { name: ['天津', 'Tianjin'], at: [62, 17], ids: 'tj' },
-  { name: ['沈阳', 'Shenyang'], at: [87, 17], ids: 'sy' },
-  { name: ['杭州', 'Hangzhou'], at: [87, 48], ids: 'hangzhou' },
-  { name: ['贵阳', 'Guiyang'], at: [28, 80], ids: 'guiyang' },
-  { name: ['广州', 'Guangzhou'], at: [60, 80], ids: 'gz' }
+  { name: ['成都', 'Chengdu'], at: [352, 399], side: 'west', ids: 'cd30 cd8 cd cm jc air park' },
+  { name: ['西安', 'Xi’an'], at: [417, 344], side: 'west', ids: 'nanfeihong xian' },
+  { name: ['天津', 'Tianjin'], at: [517, 259], side: 'west', ids: 'tj' },
+  { name: ['沈阳', 'Shenyang'], at: [583, 213], side: 'east', ids: 'sy' },
+  { name: ['杭州', 'Hangzhou'], at: [566, 399], side: 'east', ids: 'hangzhou' },
+  { name: ['贵阳', 'Guiyang'], at: [386, 465], side: 'west', ids: 'guiyang' },
+  { name: ['广州', 'Guangzhou'], at: [479, 519], side: 'west', ids: 'gz' }
 ];
 
 function installPortfolio({
@@ -312,34 +313,61 @@ function installPortfolio({
     scene(chosen);
   }
   let city = 0;
+  const mapImage = document.querySelector('.map-frame img');
+  const pins = $('map-points');
+  function syncMap() {
+    pins.hidden = !mapImage.naturalWidth;
+  }
+  mapImage.addEventListener('load', syncMap);
+  mapImage.addEventListener('error', syncMap);
+  syncMap();
+  const locations = cityList.map(item => ({
+    ...item,
+    rows: item.ids.split(' ').map(id => projectList.find(row => row[0] === id))
+  }));
+  const cityCount = count => t(count + ' 项工程', count + (count === 1 ? ' project' : ' projects'));
   function showCity(index) {
     city = index;
-    const { name, ids } = cityList[index],
-      rows = ids.split(' ').map(id => projectList.find(row => row[0] === id));
-    all('button', $('route-stops')).forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
-    const names = make('div', undefined, 'route-names');
-    names.append(
-      ...rows.map(row => {
-        const b = button(t(row[2], row[3]), 'link', () => openProject(row[0]));
-        b.setAttribute('aria-haspopup', 'dialog');
-        return b;
-      })
-    );
-    $('route-detail').replaceChildren(
-      make('strong', t(...name) + t(' · ' + rows.length + ' 项', ' · ' + rows.length)),
-      names
-    );
+    const { name, rows } = locations[index];
+    for (const group of [$('route-stops'), pins]) {
+      all('button', group).forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+    }
+    const title = make('h3');
+    title.append(icon('i-pin'), t(...name), make('span', cityCount(rows.length)));
+    const names = make('ul', undefined, 'route-names');
+    for (const row of rows) {
+      const item = make('li');
+      const b = button(undefined, 'city-project', () => openProject(row[0]));
+      b.setAttribute('aria-haspopup', 'dialog');
+      const projectName = make('span', t(row[2], row[3]));
+      if (rows.length < 3) projectName.append(make('small', t(row[4], row[5])));
+      b.append(projectName, icon('right'));
+      item.append(b);
+      names.append(item);
+    }
+    $('route-detail').replaceChildren(title, names);
+    $('chengdu-note').hidden = index !== 0;
   }
   function drawCities() {
-    $('route-stops').replaceChildren(
-      ...cityList.map(({ name, at, ids, hub }, i) => {
-        const b = button(undefined, hub ? 'stop hub' : 'stop', () => showCity(i));
-        b.style.left = at[0] + '%';
-        b.style.top = at[1] + '%';
-        b.append(make('i'), make('span', t(...name)), make('b', String(ids.split(' ').length)));
-        return b;
-      })
-    );
+    const stops = $('route-stops');
+    stops.replaceChildren();
+    pins.replaceChildren();
+    locations.forEach(({ name, at, side, rows }, i) => {
+      const label = t(...name);
+      const choose = () => showCity(i);
+      const stop = button(label, 'stop', choose);
+      stop.append(make('sup', String(rows.length)));
+      const pin = button(undefined, 'map-point ' + side, choose);
+      pin.style.left = (at[0] / 800) * 100 + '%';
+      pin.style.top = (at[1] / 604) * 100 + '%';
+      pin.append(make('span', label));
+      for (const control of [stop, pin]) {
+        control.setAttribute('aria-controls', 'route-detail');
+        control.setAttribute('aria-label', label + ' · ' + cityCount(rows.length));
+      }
+      stops.append(stop);
+      pins.append(pin);
+    });
     showCity(city);
   }
   const normalize = text =>
