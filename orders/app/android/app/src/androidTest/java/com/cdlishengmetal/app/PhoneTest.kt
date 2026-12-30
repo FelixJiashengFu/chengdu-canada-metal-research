@@ -7,6 +7,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.regex.Pattern
@@ -35,7 +36,13 @@ class PhoneTest {
     }
 
     private fun see(what: BySelector, seconds: Long = 20): UiObject2 =
-        phone.wait(Until.findObject(what), seconds * 1000) ?: throw AssertionError("Not on screen: $what").also { shot("failed-${System.currentTimeMillis() / 1000}") }
+        phone.wait(Until.findObject(what), seconds * 1000) ?: throw AssertionError("Not on screen: $what. Shown instead: ${shown()}").also { shot("failed-${System.currentTimeMillis() / 1000}") }
+    /** The apps and texts on screen, so that the log alone explains a failure. It is all demo data. */
+    private fun shown(): String {
+        val screen = ByteArrayOutputStream().also { phone.dumpWindowHierarchy(it) }.toString("UTF-8")
+        fun all(name: String) = Regex(" $name=\"([^\"]+)\"").findAll(screen).map { it.groupValues[1] }.distinct().joinToString(" | ")
+        return "${all("package")}: ${all("text")}".take(1500)
+    }
     private fun see(text: String, seconds: Long = 20) = see(By.text(text), seconds)
     private fun seePart(text: String, seconds: Long = 20) = see(By.textContains(text), seconds)
     private fun tap(text: String) = see(text).click()
