@@ -2,6 +2,7 @@
 from itertools import count
 import re
 import json
+from . import kaiti
 from .catalog import SITE, REPORT, read, encoded
 from .markets import DATA
 from .company import data_uri
@@ -17,7 +18,8 @@ def common(doc):
     mark = data_uri(SITE/'brand.svg')
     head = '<meta name="robots" content="noindex,nofollow">\n<link rel="icon" href="'+mark+'">\n'
     doc = change(doc, '</head>', head+'</head>')
-    doc = change(doc, '</style>', '\n'+read(SITE/'readers.css')+'\n</style>')
+    doc = change(doc, 'img-src data:;', "img-src data:; font-src 'self';")
+    doc = change(doc, '</style>', '\n'+kaiti.css(kaiti.OFFLINE, '../assets/')+read(SITE/'readers.css')+'\n</style>')
     home = ('<a class="portal-home" href="../index.html">'
             f'<img width="39" height="39" alt="" src="{mark}">'
             '<span>中美加金属研究<small>← 返回研究首页</small></span></a>')

@@ -140,8 +140,13 @@ def verify_site(site):
                 assert sum('src' in a for a in page.select('script'))==1
                 assert len(page.select('link',rel='preload',type='image/avif'))==2
                 assert len(page.select('style'))==1 and 'url(/assets/toronto.webp)' in html
-                for image in re.findall(r'url\(/(assets/[^)]+)\)',html):
-                    assert image in site,image
+                for ref in re.findall(r'url\(/(assets/[^)]+)\)',html):
+                    name,_,digest=ref.partition('?v=')
+                    assert name in site,name
+                    assert name.endswith('.woff2')==bool(digest) and sha256(site[name]).hexdigest().startswith(digest),ref
+                # The Chinese page asks for its first characters at once. The English page has none to wait for.
+                early=page.select('link',rel='preload',type='font/woff2')
+                assert [a['href'].split('?')[0] for a in early]==([] if en else ['/assets/kai-home.woff2'])
             continue
         data = json.loads(re.search(r'<script type="application/ld\+json">([^<]+)</script>',html)[1])
         assert data['@graph'][1]['url'] == ORIGIN + route

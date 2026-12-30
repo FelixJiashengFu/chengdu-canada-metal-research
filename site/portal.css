@@ -11,8 +11,12 @@
   /* One 12-column grid. Text columns start on the axis after column five. */
   --gutter:clamp(20px,5vw,72px);--max:1480px;--edge:max(var(--gutter),calc((100% - var(--max))/2));--axis:41.6667%;
   --height:72px;--photo:clamp(200px,30vw,580px);--strip:64px;
-  --sans:"Helvetica Neue",Arial,"PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  /* Chinese is set in Kaiti, figures and Latin letters stay upright and even. See tools/kaiti.py. */
+  --latin:"Helvetica Neue",Arial;--kai:"Lisheng Kai","Kaiti SC",STKaiti,KaiTi,"PingFang SC","Microsoft YaHei",sans-serif;
+  --sans:var(--latin),var(--kai);
 }
+/* Chinese pages draw quotation marks and dashes in Kaiti too. English pages keep their own. */
+:root:lang(zh){--sans:"Lisheng Kai Marks",var(--latin),var(--kai)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:var(--height);scrollbar-gutter:stable;color-scheme:light}
 body{margin:0;color:var(--ink);background:var(--paper);font:var(--t-body)/1.75 var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}

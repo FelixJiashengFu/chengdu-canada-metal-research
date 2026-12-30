@@ -110,6 +110,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 | 公开研究页 | [overview.html](overview.html) 和 [public.js](public.js) 提供中英文研究概览及企业分布地图。 |
 | 研究页左右切换 | [views.js](views.js) 把每个栏目做成独立页面，管理顶栏、二级栏目、滑动方向、网址、后退位置、手指拖动和方向键，样式在 [views.css](views.css)。禁用脚本时按网址锚点显示对应栏目。 |
 | 美国部分与三国对比 | [tools/america.py](tools/america.py) 读取[美国数据表](../research/us-market-20261230/README.md)并校验，模板是 [sections/america.html](sections/america.html)、[sections/compare.html](sections/compare.html) 和 [sections/markets3.html](sections/markets3.html)，交互和样式在 [america/](america/)。 |
+| 中文字体 | [tools/kaiti.py](tools/kaiti.py) 把楷体按用到的字分成五个文件并写入各页样式，[tools/make_kaiti.py](tools/make_kaiti.py) 在新增汉字后重新裁切，字表是 [assets/kai.json](assets/kai.json)。 |
 | 首页共用交互 | [sections/](sections/) 提供片段。[explore.js](explore.js)、[explore-data.js](explore-data.js) 与 [explore.css](explore.css) 管理省份、幕墙、章节图、通话时间、术语及小题。数量来自构建汇总。 |
 | 离线入口与索引 | [根目录首页](../index.html) 由 [portal.html](portal.html)、[portal.js](portal.js)、[search.js](search.js) 和研究资料生成。检索目标包括省份、产品、企业、章节、检查项和出处。 |
 | 阅读器 | [generated/](generated/) 为生成结果。名单、翻页、术语、进度与现金曲线工具见 [study-extension-list.js](study-extension-list.js) 和 [guide-extension-tools.js](guide-extension-tools.js)。 |
@@ -168,6 +169,17 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 - 关税测算可直接链接到一类货品，例如 `research.html?duty=window#us-duty`。填写的完税价格只留在当前页面。
 - 公开网页只显示美国企业样本的分类数量，名单收在离线版。正文引用的数字由 `america.py` 从表格代入，模板里不手写。
 
+### 中文楷体
+
+研究页、市场简报和离线资料包的中文统一用楷体，数字和英文仍用 Helvetica 或 Arial。公司首页和产品页不受影响。多数安卓手机没有楷体，所以字体随网页下发，不靠访客的设备。
+
+- 字体文件只收页面用到的字，共 1,949 个。首屏只下载约 62 KB，访客第一次点按、滚动或按键后再取其余栏目的字，项目名单用到的字在打开名单时才取。英文页只为语言按钮下载 1 KB。
+- 手机首次打开中文研究页的传输量因此从约 252 KB 增至约 315 KB，之后由浏览器缓存。
+- 改动文案后运行 `python3 -B site/tests/verify.py`。提示缺字时，按 [tools/make_kaiti.py](tools/make_kaiti.py) 开头的三条命令重新裁切，再重建各版本。平时构建不需要联网，也不需要字体工具。
+- `views.cjs` 会逐个核对 16 个页面里的中文，确认浏览器实际画出来的是这套楷体。
+
+字体来源与许可见[图片与标识说明](ASSETS.md#中文字体)。
+
 ## 2026 年 12 月 29 日研究更新
 
 官网的研究入口为 [中文](https://www.cdlishengmetal.com/research.html) 与 [English](https://www.cdlishengmetal.com/en/research.html)，各有一份可打印的六页简报。旧版 `?lang=en` 继续可用。公司站和收单接口单独维护。本轮统计版本、可复现脚本与企业补充查询见[研究说明](../research/eastern-markets-20261229/README.md)。
@@ -224,7 +236,7 @@ node site/tests/mobile.cjs ../company-release --research
 
 市场专项回归可追加 `chrome`、`webkit` 或 `firefox` 作为第三个参数。2026-12-29 版覆盖 320、390、768、1024 与 1440 像素，测试统计切换、日期校验、内容搜索、双语跳转、链接、导出、拆分与离线明细。模型测试独立核对 528 种统计视图、342 个自选月份区间、20,460 组产品筛选及 420 个拆分案例。
 
-`views.cjs` 检查左右滑动和美国部分：滑动方向、前进后退与停留位置、连续点击、方向键、手指横拖、减少动态效果、停用脚本、带编号的直达链接和手机菜单，按公布税率逐项重算 12 种产品在三种货值下的关税，核对图表排序、规则筛选和导出行数，并用 axe 检查两种语言的全部 16 个页面。
+`views.cjs` 检查楷体、左右滑动和美国部分：滑动方向、前进后退与停留位置、连续点击、方向键、手指横拖、减少动态效果、停用脚本、带编号的直达链接和手机菜单，按公布税率逐项重算 12 种产品在三种货值下的关税，核对图表排序、规则筛选和导出行数，并用 axe 检查两种语言的全部 16 个页面。
 
 </details>
 

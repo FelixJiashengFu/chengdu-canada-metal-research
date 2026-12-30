@@ -272,6 +272,11 @@ def research_page(template,out,en):
                     '<noscript><p>Real non-residential investment in the six provinces fell 1.89% year over year in January to October 2026. Enable JavaScript for charts.</p></noscript>',html)
     other = '<a href="/research.html" lang="zh-Hans">中文</a>' if en else '<a href="/en/research.html" lang="en">English</a>'
     html=html.replace('<!-- RESEARCH_LOCALE -->','<noscript>'+other+'</noscript>')
+    if not en:
+        # The first screen is Chinese, so its characters should not wait for the layout.
+        kai=re.search(r'/assets/kai-home\.woff2\?v=[0-9a-f]{12}',css)[0]
+        metadata_end='<meta name="twitter:card" content="summary_large_image">'
+        html=html.replace(metadata_end,metadata_end+f'\n  <link rel="preload" href="{kai}" as="font" type="font/woff2" crossorigin>',1)
     sheet='assets/portal.css'
     html=html.replace(f'<link rel="stylesheet" href="{sheet}">',f'<style>{css}</style>')
     # Switching language updates the base path in-place. Favicons and images

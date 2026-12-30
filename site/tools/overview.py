@@ -6,7 +6,7 @@ import re
 from .markets import assets, market_sections
 from .brief import brief
 from .chapters import ROUTES
-from . import america, domestic
+from . import america, domestic, kaiti
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
 from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, CHINA_MAP, MAP_DIGEST, LEGACY_PHOTOS, without_references
@@ -23,7 +23,7 @@ PUBLIC_PATHS = frozenset({
     'assets/toronto-small.avif','assets/toronto-wide.avif', 'assets/station.webp',
     'assets/america.webp','assets/america-small.avif','assets/america-wide.avif', 'assets/china.webp','assets/china.avif',
     'assets/station-card.avif','assets/toronto-card.avif','assets/america-card.avif', *domestic.FILES.values(),
-    'company/index.html',*('company/'+name for name in COMPANY_FILES),
+    *map(kaiti.path, kaiti.ONLINE), 'company/index.html',*('company/'+name for name in COMPANY_FILES),
 })
 
 
@@ -85,6 +85,10 @@ def validate_public(out, *, production=False):
             if body[4:12]!=b'ftypavif' or b'Exif' in body or b'http://ns.adobe.com/xap/' in body:
                 raise ValueError('Invalid AVIF or unexpected metadata: '+name)
             continue
+        if name.endswith('.woff2'):
+            if body[:4]!=b'wOF2':
+                raise ValueError('Invalid font: '+name)
+            continue
         if isinstance(body,bytes): body=body.decode('utf-8')
         # Only the two exact public procurement links (C14 and C15) use 18-digit notice IDs.
         if name in company_pages:
@@ -135,7 +139,8 @@ def public_site(out):
     # The public overview has no private library, report, or search dialogs.
     shared=common[:common.index('.procurement{grid-template-columns:')]+common[common.index('footer{background:'):]
     responsive=read(SITE/'responsive.css')
-    out['assets/portal.css']=shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')+'\n'+read(SITE/'explore.css')
+    out.update(kaiti.files())
+    out['assets/portal.css']=kaiti.css()+shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')+'\n'+read(SITE/'explore.css')
     out['assets/portal.js']='\n'.join(read(SITE/name) for name in ('views.js','feature.js','public.js','explore-data.js','explore.js'))
     for ext in ('css', 'js'):
         out['assets/portal.'+ext] += assets(ext, public=True) + domestic.assets(ext) + america.assets(ext)

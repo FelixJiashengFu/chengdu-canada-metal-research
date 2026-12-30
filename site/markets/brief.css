@@ -8,6 +8,12 @@
   --line: #cfdae2;
   --wash: #edf3f7;
   --blue: #145686;
+  --latin: 'Helvetica Neue', Arial;
+  --kai: 'Lisheng Kai', 'Kaiti SC', STKaiti, KaiTi, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --sans: var(--latin), var(--kai);
+}
+:root:lang(zh) {
+  --sans: 'Lisheng Kai Marks', var(--latin), var(--kai);
 }
 html {
   color-scheme: light;
@@ -17,13 +23,7 @@ body {
   margin: 0;
   background: var(--wash);
   color: var(--ink);
-  font:
-    16px/1.8 'Helvetica Neue',
-    Arial,
-    'PingFang SC',
-    'Microsoft YaHei UI',
-    'Microsoft YaHei',
-    sans-serif;
+  font: 16px/1.8 var(--sans);
   font-variant-numeric: tabular-nums;
 }
 header {
