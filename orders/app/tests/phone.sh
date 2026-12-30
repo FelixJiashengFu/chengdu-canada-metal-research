@@ -13,7 +13,11 @@ openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout "$work/key.pem
 openssl x509 -req -in "$work/request.pem" -CA "$work/ca.pem" -CAkey "$work/ca.key" -CAcreateserial -days 2 -out "$work/cert.pem" \
   -extfile <(printf 'subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth') 2>/dev/null
 
-adb root; adb wait-for-device
+# Just after booting, the emulator can still close the first connections, and switching to root restarts them.
+for _ in $(seq 30); do
+  [ "$(adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ] && break
+  adb root || true; sleep 2; adb wait-for-device
+done
 store=/data/misc/user/0/cacerts-added; name="$(openssl x509 -subject_hash_old -noout -in "$work/ca.pem").0"
 adb shell mkdir -p $store /sdcard/shots
 adb push "$work/ca.pem" $store/$name

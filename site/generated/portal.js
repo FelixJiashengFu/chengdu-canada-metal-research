@@ -1,11 +1,393 @@
 'use strict';
+// One column of the study is on screen at a time. Moving to another slides sideways,
+// keeps its address, and remembers where each column was left. Without this script the
+// same sections still open through their anchors.
+const portalViews = (() => {
+  const root = document.getElementById('views');
+  const views = [...root.children].filter(el => el.classList.contains('view'));
+  const primary = document.getElementById('primary');
+  const secondary = document.getElementById('secondary');
+  const pager = document.getElementById('pager');
+  const tabs = [...primary.querySelectorAll('a')];
+  const rows = [...secondary.querySelectorAll('[data-group]')];
+  const steps = rows.flatMap(row => [...row.querySelectorAll('a')]);
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const instant = top => window.scrollTo({ top, behavior: 'instant' });
+  const viewOf = node => (node === document.body ? views[0] : node?.closest?.('.view'));
+  const find = hash => {
+    try {
+      return document.getElementById(decodeURIComponent(hash.replace(/^#/, ''))) || null;
+    } catch {
+      return null;
+    }
+  };
+  // Each view reads as a page of its own, so it is announced with a title of its own.
+  const title = document.createElement('h1');
+  title.id = 'view-title';
+  title.className = 'visually-hidden';
+  let current = views[0],
+    running = null,
+    aim = null,
+    base = document.title;
+
+  // ---- names, tabs and the page turner
+  const stepOf = view => steps.find(a => viewOf(find(a.hash)) === view);
+  const tabOf = view => tabs.find(a => a.dataset.group === view.dataset.group);
+  function nameOf(view) {
+    const tab = tabOf(view)?.textContent.trim() || '',
+      step = stepOf(view)?.textContent.trim();
+    return step ? [tab, step] : ['', tab];
+  }
+  const addressOf = view => (stepOf(view) || tabOf(view)).hash;
+  function ink(bar, link) {
+    const mark = bar.querySelector('.ink');
+    if (!mark) return;
+    mark.hidden = !link || !link.offsetWidth;
+    if (mark.hidden) return;
+    mark.style.setProperty('--x', link.offsetLeft + 'px');
+    mark.style.setProperty('--w', link.offsetWidth + 'px');
+  }
+  function centre(bar, link) {
+    if (!link || bar.scrollWidth <= bar.clientWidth) return;
+    bar.scrollTo({
+      left: link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2,
+      behavior: still() ? 'instant' : 'smooth'
+    });
+  }
+  function mark() {
+    const tab = tabOf(current),
+      step = stepOf(current);
+    for (const a of [...tabs, ...steps]) {
+      if (a === tab || a === step) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    for (const row of rows) row.hidden = row.dataset.group !== current.dataset.group;
+    secondary.classList.toggle('shown', !!step);
+    ink(primary, tab);
+    const row = step?.closest('[data-group]');
+    if (row) {
+      ink(row, step);
+      centre(row, step);
+    }
+    turn('prev', views[views.indexOf(current) - 1]);
+    turn('next', views[views.indexOf(current) + 1]);
+    const [group, name] = nameOf(current);
+    title.textContent = [group, name].filter(Boolean).join(' · ');
+    if (current === views[0]) title.remove();
+    else if (!title.isConnected) root.before(title);
+    document.title = title.isConnected ? title.textContent + ' | ' + base : base;
+  }
+  function turn(side, view) {
+    const a = pager.querySelector('[data-turn=' + side + ']');
+    a.hidden = !view;
+    if (!view) return;
+    const [group, name] = nameOf(view);
+    a.href = addressOf(view);
+    a.querySelector('small').textContent = group;
+    a.querySelector('b').textContent = name;
+  }
+
+  // ---- one view slides out while the next one slides in
+  function settle() {
+    if (!running) return;
+    const { from, to, motions } = running;
+    running = null;
+    for (const motion of motions) motion.cancel();
+    for (const view of views) {
+      view.classList.toggle('on', view === current);
+      view.classList.remove('leaving', 'waiting');
+      view.style.removeProperty('top');
+      view.style.removeProperty('transform');
+    }
+    from.inert = to.inert = false;
+    root.classList.remove('sliding');
+  }
+  const head = document.querySelector('.sitehead');
+  const depth = () => head.offsetHeight + (stepOf(current) ? secondary.offsetHeight : 0);
+  function place(node, block = 'start') {
+    const title = current.querySelector('h1, h2'),
+      box = node?.getBoundingClientRect?.();
+    // A view opens at its very top. Anything further down stops just below the header.
+    if (!box || node === document.body || node === current || (block === 'start' && (node === title || node.contains(title))))
+      return 0;
+    const room = innerHeight - depth(),
+      gap = block === 'center' ? Math.max(20, (room - box.height) / 2) : 20;
+    return Math.max(0, box.top + scrollY - depth() - gap);
+  }
+  function show(view, { node, block, top, from: started = 0, instantly } = {}) {
+    settle();
+    aim = { node, block, top };
+    if (view === current) {
+      window.scrollTo({ top: top ?? place(node, block), behavior: still() || instantly ? 'instant' : 'smooth' });
+      return;
+    }
+    const from = current,
+      lead = from.getBoundingClientRect().top,
+      side = views.indexOf(view) > views.indexOf(from) ? 1 : -1;
+    current = view;
+    view.classList.remove('waiting');
+    view.style.removeProperty('top');
+    view.classList.add('on');
+    from.classList.add('leaving');
+    root.classList.add('sliding');
+    mark();
+    instant(top ?? place(node, block));
+    from.style.top = lead - root.getBoundingClientRect().top + 'px';
+    running = { from, to: view, motions: [] };
+    if (instantly || still() || !from.animate) return settle();
+    from.inert = true;
+    const width = root.clientWidth,
+      left = Math.max(0.25, 1 - Math.abs(started) / width),
+      timing = { duration: 220 + 380 * left, easing: 'cubic-bezier(.22,.74,.18,1)', fill: 'both' };
+    const run = (el, a, b) =>
+      el.animate([{ transform: 'translate3d(' + a + 'px,0,0)' }, { transform: 'translate3d(' + b + 'px,0,0)' }], timing);
+    running.motions = [run(from, started, -side * width), run(view, side * width + started, 0)];
+    const mine = running;
+    running.motions[1].finished.then(
+      () => running === mine && settle(),
+      () => {}
+    );
+  }
+
+  // ---- addresses and history
+  const remember = () => {
+    try {
+      history.replaceState({ ...history.state, top: Math.round(scrollY) }, '');
+    } catch {
+      /* Some local viewers do not allow this. */
+    }
+  };
+  function record(hash) {
+    if ((location.hash || '#' + document.body.id) === hash) return;
+    remember();
+    try {
+      history.pushState({ top: 0 }, '', hash);
+    } catch {
+      location.hash = hash;
+    }
+  }
+  function open(id, { push = true, focus = false, ...rest } = {}) {
+    const node = find(id),
+      view = viewOf(node);
+    if (!view) return false;
+    if (node.tagName === 'DETAILS') node.open = true;
+    const moved = view !== current,
+      held = document.activeElement;
+    if (push) record('#' + node.id);
+    show(view, { node, ...rest });
+    if (focus) {
+      node.tabIndex = node.tabIndex < 0 ? -1 : node.tabIndex;
+      node.focus({ preventScroll: true });
+    } else if (moved && held?.closest?.('.view, .pager, dialog') && !view.contains(held)) {
+      // The link that was used has just left the screen.
+      view.tabIndex = -1;
+      view.focus({ preventScroll: true });
+    }
+    return true;
+  }
+  // Other scripts ask for an element. Its view comes first, then the element itself.
+  function to(node, block = 'start') {
+    const view = viewOf(node);
+    if (!view) return;
+    if (view !== current) record(addressOf(view));
+    else if (block === 'nearest') {
+      const box = node.getBoundingClientRect();
+      if (box.top >= depth() && box.bottom <= innerHeight - 14) return;
+    }
+    show(view, { node, block });
+  }
+
+  document.addEventListener('click', event => {
+    const a = event.target.closest?.('a[href^="#"]');
+    if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    if (!viewOf(find(a.hash))) return;
+    event.preventDefault();
+    open(a.hash);
+  });
+  window.addEventListener('popstate', event => {
+    const hash = location.hash || '#' + document.body.id;
+    if (!viewOf(find(hash))) return;
+    open(hash, { push: false, top: event.state?.top });
+  });
+  let resting;
+  window.addEventListener(
+    'scroll',
+    () => {
+      clearTimeout(resting);
+      resting = setTimeout(() => !running && remember(), 160);
+    },
+    { passive: true }
+  );
+
+  // ---- a finger drags the page, the keyboard turns it
+  const neighbour = side => views[views.indexOf(current) + side];
+  let drag;
+  const own = 'input, select, textarea, #feature, svg.facade-svg, .atlas, [data-pan]';
+  function sideways(node) {
+    for (let el = node; el && el !== root; el = el.parentElement)
+      if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    return false;
+  }
+  root.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || !e.isPrimary || running) return (drag = null);
+    if (e.clientX < 26 || e.clientX > innerWidth - 26 || e.target.closest(own) || sideways(e.target)) return (drag = null);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, dx: 0 };
+  });
+  root.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) return (drag = null);
+      if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      drag.on = true;
+      root.setPointerCapture?.(e.pointerId);
+      root.classList.add('sliding');
+    }
+    const side = dx < 0 ? 1 : -1,
+      next = neighbour(side);
+    if (drag.next && drag.next !== next) {
+      drag.next.classList.remove('waiting');
+      drag.next.style.removeProperty('transform');
+    }
+    drag.next = next;
+    drag.dx = next ? dx : dx * 0.22;
+    drag.speed = dx / Math.max(1, e.timeStamp - drag.at);
+    current.style.transform = 'translate3d(' + drag.dx + 'px,0,0)';
+    if (next) {
+      next.classList.add('waiting');
+      next.style.top = Math.max(0, -root.getBoundingClientRect().top + head.offsetHeight) + 'px';
+      next.style.transform = 'translate3d(' + (side * root.clientWidth + dx) + 'px,0,0)';
+    }
+  });
+  function release(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { on, next, dx, speed } = drag;
+    drag = null;
+    if (!on) return;
+    const far = Math.abs(dx) > root.clientWidth * 0.28 || (Math.abs(speed) > 0.45 && Math.abs(dx) > 40);
+    current.style.removeProperty('transform');
+    if (next) next.style.removeProperty('transform');
+    if (next && far && e.type === 'pointerup') {
+      record(addressOf(next));
+      show(next, { top: 0, from: dx });
+      return;
+    }
+    const back = [
+      current.animate([{ transform: 'translate3d(' + dx + 'px,0,0)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' })
+    ];
+    if (next)
+      back.push(
+        next.animate(
+          [
+            { transform: 'translate3d(' + (Math.sign(-dx) * root.clientWidth + dx) + 'px,0,0)' },
+            { transform: 'translate3d(' + Math.sign(-dx) * root.clientWidth + 'px,0,0)' }
+          ],
+          { duration: 260, easing: 'ease-out' }
+        )
+      );
+    running = { from: current, to: next || current, motions: back };
+    const mine = running;
+    back[0].finished.then(
+      () => running === mine && settle(),
+      () => {}
+    );
+  }
+  root.addEventListener('pointerup', release);
+  root.addEventListener('pointercancel', release);
+  document.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    const at = document.activeElement;
+    if (at && at !== document.body && !at.matches('.view, #primary a, #secondary a, .pager a')) return;
+    const next = neighbour(e.key === 'ArrowRight' ? 1 : -1);
+    if (!next) return;
+    e.preventDefault();
+    record(addressOf(next));
+    show(next, { top: 0 });
+    if (at?.matches('#secondary a')) (stepOf(next) || tabOf(next)).focus({ preventScroll: true });
+    else if (at?.matches('#primary a')) tabOf(next).focus({ preventScroll: true });
+  });
+
+  // ---- start
+  // The other language takes more or less room. The heading being read stays where it is.
+  let pin;
+  document.getElementById('lang')?.addEventListener(
+    'click',
+    () => {
+      const top = node => node.getBoundingClientRect().top,
+        node = scrollY > 0 && [...current.querySelectorAll('h2, h3')].find(el => el.offsetParent && top(el) >= depth() - 2);
+      pin = node && { node, top: top(node) };
+      // One correction is enough. Browsers that anchor scrolling would add their own.
+      if (pin) document.documentElement.style.overflowAnchor = 'none';
+    },
+    { capture: true }
+  );
+  window.addEventListener('site-language', () => {
+    base = document.title;
+    mark();
+    requestAnimationFrame(() => {
+      if (pin && pin.node.offsetParent) instant(scrollY + pin.node.getBoundingClientRect().top - pin.top);
+      pin = null;
+      requestAnimationFrame(() => document.documentElement.style.removeProperty('overflow-anchor'));
+    });
+  });
+  const again = () => {
+    ink(primary, tabOf(current));
+    const step = stepOf(current);
+    if (step) ink(step.closest('[data-group]'), step);
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(again).observe(primary);
+  window.addEventListener('resize', again);
+  // Late fonts change line breaks. A jump made before then is aimed once more, unless the reader has moved on.
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+    window.addEventListener(type, () => (aim = null), { passive: true, capture: true });
+  document.fonts?.ready.then(() => {
+    again();
+    requestAnimationFrame(() => {
+      if (aim && !running) instant(aim.top ?? place(aim.node, aim.block));
+      aim = null;
+    });
+  });
+  try {
+    history.scrollRestoration = 'manual';
+  } catch {
+    /* Keep the browser default. */
+  }
+  root.classList.add('ready');
+  document.documentElement.classList.add('paged');
+  views[0].classList.add('on');
+  mark();
+  // An address may carry filters without naming a section. The filters say which one is meant.
+  const filters = { cn: 'china', duty: 'us-duty', items: 'match', pack: 'match', kit: 'match', mode: 'market', item: 'market' };
+  const hinted = () => {
+    for (const key of new URLSearchParams(location.search).keys())
+      if (filters[key.split('-')[0]]) return filters[key.split('-')[0]];
+    return '';
+  };
+  // Scripts further down draw charts and lists, so the first jump waits for them.
+  const begin = () => {
+    const hash = location.hash || hinted();
+    if (!location.hash && hash) {
+      try {
+        history.replaceState(history.state, '', '#' + hash);
+      } catch {
+        /* The view still opens, only the address stays short. */
+      }
+    }
+    if (hash) open(hash, { push: false, instantly: true, top: history.state?.top });
+    else if (history.state?.top) instant(history.state.top);
+  };
+  queueMicrotask(begin);
+  return { open, to, get current() { return current; }, names: nameOf, views };
+})();
+
+'use strict';
 (() => {
   const $ = id => document.getElementById(id);
   const all = (s,r=document) => [...r.querySelectorAll(s)];
-  const nav=$('primary'), menu=$('menu'), header=nav.closest('header');
-  const links=all('a',nav);
-  const sections=links.map(link=>[link,$(link.hash.slice(1))]);
-  const compact=matchMedia('(max-width: 58.75em)');
+  const nav=$('primary'), menu=$('menu');
   function menuOpen(open){
     if(nav.classList.contains('open')===open)return;
     nav.classList.toggle('open',open);
@@ -13,13 +395,13 @@
     menu.querySelector('use').setAttribute('href',open?'#close':'#menu-icon');
   }
   menu.onclick=()=>menuOpen(!nav.classList.contains('open'));
-  compact.addEventListener('change',()=>menuOpen(false));
   document.addEventListener('click',e=>{if(!menu.contains(e.target))menuOpen(false);});
   document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))menuOpen(false);});
   document.addEventListener('keydown',e=>{
     if(!nav.classList.contains('open'))return;
     if(e.key==='Escape'){menuOpen(false);menu.focus();}
     if(e.key!=='Tab')return;
+    const links=all('a',nav);
     if(e.target===menu&&!e.shiftKey){
       e.preventDefault();links[0].focus();
     }else if(e.target===links[0]&&e.shiftKey){
@@ -29,63 +411,9 @@
       menuOpen(false);menu.focus();
     }
   });
-  // Lazy project rows can move the destination during a native anchor scroll.
-  // Follow that shift only until the reader takes control again.
-  let destination;
-  function follow(target,behavior='auto'){
-    destination={target,top:target.offsetTop,behavior};
-  }
-  const linkedSection=()=>sections.find(([link])=>link.hash===location.hash)?.[1];
-  const initial=linkedSection();
-  if(initial)follow(initial);
-  for(const type of ['wheel','touchstart','pointerdown','keydown']){
-    window.addEventListener(type,()=>{destination=null;},{passive:true});
-  }
-  if('ResizeObserver' in window){
-    new ResizeObserver(()=>{
-      if(destination&&destination.target.matches(':target')&&destination.target.offsetTop!==destination.top){
-        const {target,behavior}=destination;
-        destination.top=target.offsetTop;
-        target.scrollIntoView({block:'start',behavior});
-      }
-      schedule();
-    }).observe($('main'));
-  }
-  // Measure before translation. Do not pull a reader partway down a section back to its start.
-  $('lang')?.addEventListener('click',()=>{
-    const target=linkedSection();
-    const edge=Math.max(0,header.getBoundingClientRect().bottom);
-    if(target && Math.abs(target.getBoundingClientRect().top-edge)<2)follow(target,'instant');
-  },{capture:true});
-  for(const [link,target] of sections){
-    link.addEventListener('click',event=>{
-      if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-      menuOpen(false);
-      target.tabIndex=-1;
-      target.focus({preventScroll:true});
-      follow(target);
-    });
-  }
-  let active=nav.querySelector('[aria-current]');
-  function currentSection(){
-    const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-3;
-    const edge=header.offsetHeight+12;
-    const visible=bottom?links.at(-1):sections.findLast(([,el])=>el.getBoundingClientRect().top<=edge)?.[0];
-    header.classList.toggle('solid',scrollY>24);
-    if(visible===active)return;
-    active?.removeAttribute('aria-current');
-    visible?.setAttribute('aria-current','location');
-    active=visible;
-  }
-  let scheduled=false;
-  function schedule(){
-    if(!scheduled)requestAnimationFrame(()=>{scheduled=false;currentSection();});
-    scheduled=true;
-  }
-  window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('resize',schedule);
-  window.addEventListener('site-language',schedule);
-  schedule();
+  // Choosing a section closes the menu, the views do the rest.
+  nav.addEventListener('click',e=>{if(e.target.closest('a'))menuOpen(false);});
+  window.addEventListener('resize',()=>{if(innerWidth>920)menuOpen(false);});
 
   const slides=all('.page');
   let index=0,touch;
@@ -204,9 +532,11 @@
     return el;
   };
   const dialog=$('lookup'),query=$('query'),out=$('results'),status=$('search-status');
-  const categories=['全部','国内项目','企业','研究','手册','检查项','来源'];
+  const categories=['全部','国内项目','美国','企业','研究','手册','检查项','来源'];
   const shortcuts=[
     ['国内项目','国内项目名单','按产品、业主、进度和地区筛选','index.html#china'],
+    ['美国','美国关税测算','十二类金属与玻璃制品，含双反','index.html#us-duty'],
+    ['美国','美国市场与准入规则','建筑投资、进口来源、付款与执照','index.html#us'],
     ['研究','六省市场简报','按建筑用途、进口商品与行业核查原值','site/generated/market-brief.html'],
     ['研究','组合筛选与采购拆分','按十项产品查看资料覆盖范围','index.html#match'],
     ['企业','六省企业名录','按省份、业务和证据状态筛选','site/generated/research.html#directory'],
@@ -452,23 +782,34 @@ const exploreText={
     ['Holdback','法定留款','Statutory holdback',['付款时依法先扣住的一小部分，等留置权期限过后再放。报价时要当成晚到的钱来算。','A small share of each payment held back by law until lien deadlines pass. Plan for it as money that arrives late.'],'Ontario','https://www.ontario.ca/laws/statute/90c30','money'],
     ['Bond','保函','Surety bond',['保证机构替承包商作出的担保。承包商违约时它先赔，之后会向承包商追偿。','A guarantee from a surety. It pays if the contractor defaults, then recovers the money from the contractor.'],'CanadaBuys','https://canadabuys.canada.ca/en/buyer-s-portal/buyer-s-guide/plan/financial-considerations/financial-security','money'],
     ['R105','非居民服务费预扣','Regulation 105 withholding',['付给非居民在加拿大提供服务的费用，付款方通常要先扣一部分交给税局。符合条件可以申请减免。','Payers usually withhold part of fees paid to non-residents for services in Canada. A waiver may be available.'],'CRA','https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/non-resident-deductions/applying-a-waiver-a-reduction-withholding.html','money'],
+    ['AD / CVD','反倾销与反补贴税','Anti-dumping and countervailing duty',['双反税加在普通关税之上，按货品和出口企业分别定率。先用保证金率缴款，复审后多退少补。','Charged on top of ordinary duty, at rates set by product and exporter. Importers post deposits first, and a review settles the final amount.'],'Federal Register','https://www.govinfo.gov/content/pkg/FR-2026-04-06/html/2026-06647.htm','trade'],
+    ['Section 232','232 条款','Section 232',['美国以国家安全为由加征的关税。列入清单的钢铝制品按完税价格全额征 50%，成品窗也在内。','US duty imposed on national security grounds. Listed steel and aluminium goods pay 50% of full customs value, finished windows included.'],'USITC · HTS','https://hts.usitc.gov/','trade'],
+    ['Section 301','301 条款','Section 301',['美国针对中国商品加征的关税，按清单分为 7.5% 和 25% 等几档，和 232 条款可以叠加。','US duty aimed at Chinese goods, set by list at 7.5%, 25% and other rates. It can stack on Section 232.'],'USITC · HTS','https://hts.usitc.gov/','trade'],
+    ['UFLPA','维吾尔强迫劳动预防法','Uyghur Forced Labor Prevention Act',['铝是重点行业。美国海关可以要求证明铝锭来自哪里，说不清就扣货，所以采购合同里就要写明溯源文件。','Aluminium is a priority sector. US customs can ask where the ingot came from and detain goods without an answer, so write origin records into the purchase contract.'],'USTR','https://ustr.gov/about-us/policy-offices/press-office/press-releases/2024/july/forced-labor-enforcement-task-force-publishes-updated-uyghur-forced-labor-prevention-act-strategy','trade'],
+    ['SIMA','加拿大特别进口措施法','Special Import Measures Act',['加拿大征收双反税的法律依据。铝挤压材和单元墙体都在措施清单上，报价前先查出口商有没有单独税率。','The Canadian law behind anti-dumping and countervailing duty. Aluminium extrusions and unitized wall modules are both listed. Check for an exporter-specific rate before quoting.'],'CBSA','https://www.cbsa-asfc.gc.ca/sima-lmsi/mif-mev/','trade'],
+    ['BABA','美国本土采购法案','Build America, Buy America Act',['用联邦补助的基础设施项目，钢铁和制造品要在美国生产。没有联邦资金的私人项目不受这条约束。','Federally funded infrastructure must use US-made iron, steel and manufactured products. Private work without federal money is outside the rule.'],'FTA','https://transit.dot.gov/buyamerica','trade'],
+    ['Miller Act','米勒法案','Miller Act',['美国联邦施工合同超过 15 万美元，总包要交付款担保。分包和供货商没收到钱时，可以找担保公司。','US federal construction contracts above $150,000 need a payment bond. Unpaid subcontractors and suppliers can claim against it.'],'FAR 28.102-1','https://www.acquisition.gov/far/28.102-1','money'],
     ['Curtain wall','幕墙','Curtain wall',['挂在主体结构外面的围护墙，只承受自重和风，不替楼板受力。','An outer wall hung from the structure. It carries its own weight and wind, not the floors.'],'','','build'],
     ['HSS','空心结构钢管','Hollow structural section',['加拿大图纸上对方管、矩管和圆管的统称。','The Canadian drawing term for square, rectangular and round structural tube.'],'','','build'],
     ['T5 / T6','铝材热处理状态','Aluminium tempers',['T5 是挤压冷却后人工时效，T6 是固溶处理后人工时效。同一合金，T6 的强度通常更高。','T5 is cooled from extrusion then aged. T6 is solution treated then aged. For the same alloy, T6 is usually stronger.'],'','','build'],
     ['IGU','中空玻璃','Insulating glass unit',['两片或三片玻璃隔开一层气体并封边，主要用来保温。它不等于夹胶玻璃。','Two or three panes sealed around a gas gap, mainly for insulation. It is not the same as laminated glass.'],'','','build']
   ],
-  termGroups:{people:['人员','People'],weld:['焊接','Welding'],site:['工地','Site'],money:['合同与钱','Money'],build:['材料与构造','Building']},
+  termGroups:{people:['人员','People'],weld:['焊接','Welding'],site:['工地','Site'],money:['合同与钱','Money'],trade:['关税与贸易','Trade'],build:['材料与构造','Building']},
   quiz:[
     {q:['一片 1.5 m × 3 m 的 6+6 夹胶玻璃，大约有多重？','Roughly how heavy is a 1.5 m × 3 m pane of 6+6 laminated glass?'],a:[['35 kg','35 kg'],['135 kg','135 kg'],['350 kg','350 kg']],ok:1,
       why:['玻璃每毫米厚约 2.5 kg/m²。4.5 m² × 12 mm × 2.5 = 135 kg，一个人别逞强。','Glass weighs about 2.5 kg/m² per millimetre. 4.5 m² × 12 mm × 2.5 = 135 kg. Not a one-person lift.']},
     {q:['招标公示写“第一推荐”，是不是已经成交？','A notice says “ranked first”. Has the contract been awarded?'],a:[['已经成交','Yes, it is awarded'],['还没有，要等成交或中标结果','Not yet. Wait for the award'],['看公司规模','Depends on company size']],ok:1,
       why:['推荐只是评审排序。本站把“成交”和“推荐”分开写，就是这个原因。','A ranking is only the evaluation result. That is why this site lists awards and rankings separately.']},
+    {q:['成品铝合金窗从成都发到美国，法定关税加起来大约多少？','What is the total statutory duty on a finished aluminium window shipped from Chengdu to the US?'],a:[['5.7%','5.7%'],['25%','25%'],['63.2%','63.2%']],ok:2,
+      why:['基本税率 5.7%，232 条款 50%，301 条款 7.5%，逐项相加。只看第一行就报价，会报得特别勇敢。','A 5.7% base rate, 50% under Section 232 and 7.5% under Section 301, added together. Quoting from the first line alone is very brave.']},
     {q:['拿到 Red Seal 红印，能代替工签吗？','Does a Red Seal endorsement replace a work permit?'],a:[['能','Yes'],['只在安省能','Only in Ontario'],['不能','No']],ok:2,
       why:['红印说明你会这门手艺，工签说明你可以在加拿大工作。两件事，两个部门。','The Red Seal says you know the trade. A work permit says you may work in Canada. Two questions, two offices.']},
     {q:['铝型材标着“6063-T6”，T6 说的是什么？','An extrusion is marked 6063-T6. What does T6 mean?'],a:[['壁厚 6 mm','6 mm wall thickness'],['热处理状态','Heat treatment'],['第六号模具','Die number six']],ok:1,
       why:['6063 是合金牌号，T6 表示固溶处理加人工时效。壁厚要另外写。','6063 is the alloy. T6 means solution treated and artificially aged. Wall thickness is stated separately.']},
     {q:['哪种玻璃碎了以后，碎片会粘在一起？','Which glass keeps its pieces together after breaking?'],a:[['钢化玻璃','Tempered glass'],['中空玻璃','Insulating glass'],['夹胶玻璃','Laminated glass']],ok:2,
       why:['夹胶玻璃中间有胶片。钢化玻璃碎成小颗粒，中空玻璃的强项是保温。','Laminated glass has an interlayer. Tempered glass breaks into small pieces, and insulating glass is for warmth.']},
+    {q:['单元式幕墙装好玻璃再发，能避开美国的铝挤压材双反令吗？','Does fitting the glass first keep a curtain wall unit outside the US extrusion orders?'],a:[['能，成品不算型材','Yes, a finished unit is not an extrusion'],['换个港口就能','Yes, through another port'],['不能，已被裁定在范围内','No, it has been ruled in scope']],ok:2,
+      why:['商务部裁定幕墙单元在范围内，联邦巡回上诉法院 2019 年维持。带玻璃的整窗整门在范围外，两者别混。','Commerce ruled the units in scope and the Federal Circuit upheld it in 2019. Finished windows and doors with glass are outside, so keep the two apart.']},
     {q:['CSA W47.1 认证的是谁？','Who is certified under CSA W47.1?'],a:[['焊工个人','The individual welder'],['焊接企业','The welding company'],['焊条','The electrode']],ok:1,
       why:['它认证的是企业体系。焊工个人另有资格考试。','It certifies the company’s system. Individual welders take a separate test.']}
   ]
@@ -613,9 +954,10 @@ const exploreText={
     return draw;
   });
 
-  // Phone times: one shared instant, read in four time zones.
+  // Phone times: one shared instant, read in six time zones from west to east.
   on('clock-rows',rows=>{
-    const zones=[['Asia/Shanghai',['成都','Chengdu']],['America/Toronto',['多伦多、蒙特利尔','Toronto, Montréal']],['America/Halifax',['哈利法克斯、蒙克顿、夏洛特敦','Halifax, Moncton, Charlottetown']],['America/St_Johns',['圣约翰斯','St. John’s']]];
+    const zones=[['Asia/Shanghai',['成都','Chengdu']],['America/Los_Angeles',['洛杉矶、西雅图','Los Angeles, Seattle']],['America/Chicago',['芝加哥、达拉斯、休斯敦','Chicago, Dallas, Houston']],['America/Toronto',['多伦多、蒙特利尔、纽约','Toronto, Montréal, New York']],['America/Halifax',['哈利法克斯、蒙克顿、夏洛特敦','Halifax, Moncton, Charlottetown']],['America/St_Johns',['圣约翰斯','St. John’s']]];
+    const east=zones.findIndex(([zone])=>zone==='America/Toronto');
     const slider=$('clock-slider');
     let midnight,good,followNow=true;
     const minuteOf=(at,shift)=>((at+shift)%1440+1440)%1440;
@@ -644,7 +986,7 @@ const exploreText={
       });
       good=[];
       for(let i=0;i<48;i++){
-        if(slots[0][i]==='sleep'||slots[1][i]==='sleep')continue;
+        if(slots[0][i]==='sleep'||slots[east][i]==='sleep')continue;
         if(good.length&&good.at(-1)[1]===i*30)good.at(-1)[1]+=30;
         else good.push([i*30,i*30+30]);
       }
@@ -666,9 +1008,9 @@ const exploreText={
         return status!=='sleep';
       });
       slider.setAttribute('aria-valuetext',descriptions.join(t('，',', ')));
-      const inBoth=awake[0]&&awake[1],allUp=awake.every(Boolean);
-      $('clock-advice').textContent=(allUp?t('这个点四地都醒着，可以打。','Everyone is awake. Go ahead and call.'):inBoth?t('成都和多伦多都醒着，再往东的朋友可能睡了。','Chengdu and Toronto are awake. Friends further east may not be.'):t('这个点总有一边在睡觉，先发消息吧。','Someone is asleep at this hour. Send a message instead.'))+t('',' ')+
-        t('今天成都和多伦多都在 8 点到 22 点之间的时段：','Today both Chengdu and Toronto are between 08:00 and 22:00 during ')+good.map(([a,b])=>clock(a)+'–'+clock(b)).join(t('，',' and '))+t('（成都时间）。',' (Chengdu time).');
+      const inBoth=awake[0]&&awake[east],allUp=awake.every(Boolean);
+      $('clock-advice').textContent=(allUp?t('这个点六地都醒着，可以打。','Everyone is awake. Go ahead and call.'):inBoth?t('成都和多伦多都醒着，其他地方有人在睡，看清楚再拨。','Chengdu and Toronto are awake. Someone elsewhere is not, so check the row first.'):t('这个点总有一边在睡觉，先发消息吧。','Someone is asleep at this hour. Send a message instead.'))+t('',' ')+
+        t('今天成都和多伦多、纽约都在 8 点到 22 点之间的时段：','Today Chengdu, Toronto and New York are all between 08:00 and 22:00 during ')+good.map(([a,b])=>clock(a)+'–'+clock(b)).join(t('，',' and '))+t('（成都时间）。',' (Chengdu time).');
     }
     slider.oninput=()=>{followNow=false;draw();};
     $('clock-now').onclick=()=>{followNow=true;draw();slider.focus({preventScroll:true});};
@@ -769,7 +1111,7 @@ const exploreText={
       });
       if(direction)$('part-panel').querySelector(direction<0?'.round:first-of-type':'.round:last-of-type')?.focus({preventScroll:true});
     }
-    window.portalPart=(id,scroll)=>{if(!parts.some(p=>p.id===id))return;choose(id);if(scroll)$('facade').scrollIntoView();};
+    window.portalPart=(id,scroll)=>{if(!parts.some(p=>p.id===id))return;choose(id);if(scroll)portalViews.open('facade');};
     let play=0;
     slider.oninput=()=>{cancelAnimationFrame(play);paint();label();};
     $('facade-toggle').onclick=()=>{
@@ -804,7 +1146,7 @@ const exploreText={
       const go={ArrowLeft:-1,ArrowRight:1}[e.key];if(!go)return;
       e.preventDefault();show((index+go+17)%17,true);
     });
-    window.portalChapter=i=>{show(i);$('journey').scrollIntoView();};
+    window.portalChapter=i=>{show(i);portalViews.open('journey');};
     return ()=>{
       columns.replaceChildren(...exploreText.stages.map(([a,b,pair])=>{
         const g=make('div',undefined,'stage');g.style.setProperty('--n',b-a+1);
@@ -831,7 +1173,7 @@ const exploreText={
       if(url){const p=make('p',undefined,'refs');p.append(outside(label,url));nodes.push(p);}
       if(members){const p=make('p',undefined,'refs');p.append(button(t('在全站搜索','Search this site'),'step-link',()=>window.portalSearch?.(abbr==='Lien'?'留置':abbr==='Bond'?'保函':abbr==='Constructor'?'constructor':abbr.split(' / ')[0])));nodes.push(p);}
       $('term-panel').replaceChildren(...nodes);
-      if(reveal&&matchMedia('(max-width:920px)').matches)$('term-panel').scrollIntoView({block:'nearest'});
+      if(reveal&&matchMedia('(max-width:920px)').matches)portalViews.to($('term-panel'),'nearest');
     }
     function fill(){
       const key=plain(word),inName=x=>plain(x.slice(0,3).join(' ')).includes(key);
@@ -848,7 +1190,7 @@ const exploreText={
     window.portalTerm=code=>{
       if(!exploreText.terms.some(x=>x[0]===code))return;
       group='';word='';input.value='';current=code;fill();
-      $('terms').scrollIntoView();
+      portalViews.open('terms');
     };
     return ()=>{
       input.placeholder=t('搜索缩写、中文或英文','Search in Chinese or English');
@@ -864,7 +1206,7 @@ const exploreText={
       const total=exploreText.quiz.length;
       if(i>=total){
         const right=answers.filter((a,k)=>a===exploreText.quiz[k].ok).length;
-        const line=right===total?t('满分。可以戴上焊帽了。','Full marks. Put the welding helmet on.'):right>=4?t('底子不错，剩下的看一遍解释就记住了。','A good base. One look at the explanations will fix the rest.'):t('没关系，这些本来就容易混。翻翻上面的术语，再来一次。','No problem, these are easy to mix up. Look through the terms and try again.');
+        const line=right===total?t('满分。可以戴上焊帽了。','Full marks. Put the welding helmet on.'):right>=total*.6?t('底子不错，剩下的看一遍解释就记住了。','A good base. One look at the explanations will fix the rest.'):t('没关系，这些本来就容易混。翻翻上面的术语，再来一次。','No problem, these are easy to mix up. Look through the terms and try again.');
         const again=button(t('再来一次','Try again'),'btn strong',()=>{answers.length=0;i=0;draw();});
         const score=make('strong',right+' / '+total,'score');
         card.replaceChildren(score,make('p',line),again);
@@ -958,7 +1300,7 @@ const marketKit = (() => {
     if (!node) return;
     node.tabIndex = -1;
     node.focus({ preventScroll: true });
-    node.scrollIntoView({ block: 'start' });
+    portalViews.to(node);
   };
   const share = async (id, fields) => {
     const box = $(id + '-message');
@@ -1006,6 +1348,11 @@ const marketKit = (() => {
       'CSV prepared. Unreported cells are blank.'
     );
   }
+  // A note about the last copy or export is in the language it was written in.
+  addEventListener('site-language', () => {
+    for (const note of document.querySelectorAll('[id$="-message"]'))
+      if (!note.childElementCount) note.textContent = '';
+  });
   const valid = (obj, key) => !!key && Object.hasOwn(obj, key);
   const query = new URLSearchParams(location.search);
   const all = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -2929,7 +3276,7 @@ const marketPack = (() => {
       if (target) {
         target.open = true;
         target.querySelector('summary').focus({ preventScroll: true });
-        target.scrollIntoView({ block: 'start' });
+        portalViews.to(target);
       }
     }
   }
@@ -2987,7 +3334,7 @@ const marketPack = (() => {
       if (family && owner) td.dataset.heat = n ? Math.ceil(Math.sqrt(n / peak) * 5) : 0;
       const b = action(String(n), () => {
         choose({ family, owner });
-        $('china-status').scrollIntoView({ block: 'center' });
+        portalViews.to($('china-status'), 'center');
       });
       b.dataset.family = family;
       b.dataset.owner = owner;
@@ -3133,14 +3480,7 @@ const marketPack = (() => {
     choose(values);
     marketKit.focus('china-title');
   };
-  // Links to a folded panel should also unfold it.
-  const unfold = hash => {
-    if (['#china-market', '#china-rules', '#china-method'].includes(hash)) $(hash.slice(1)).open = true;
-  };
-  for (const a of document.querySelectorAll('a[href^="#china-"]'))
-    a.addEventListener('click', () => unfold(a.hash));
-  unfold(location.hash);
-  // The full list is a separate file. Fetch it as the visitor approaches this section.
+  // The full list is a separate file. Fetch it once this view is open.
   if ('IntersectionObserver' in window && !chosen() && !wanted) {
     const watch = new IntersectionObserver(
       entries => {
@@ -3150,6 +3490,189 @@ const marketPack = (() => {
       },
       { rootMargin: '300px' }
     );
-    watch.observe(list);
+    watch.observe(document.getElementById('china'));
   } else refresh();
+})();
+
+'use strict';
+// United States: order the charts, work out a duty bill, filter the rules, export the tables.
+// Every number comes from the local build. A customs value typed here stays on this page.
+(() => {
+  const { $, all, t, word, build, link, share, download, query } = marketKit;
+  const source = $('us-data');
+  if (!source) return;
+  const data = JSON.parse(source.textContent);
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Rows glide to their new places, so the eye can follow each one.
+  function reorder(box, score) {
+    const rows = [...box.children],
+      before = new Map(rows.map(row => [row, row.offsetTop]));
+    rows.sort((a, b) => score(b) - score(a));
+    box.append(...rows);
+    if (still() || !box.offsetWidth) return;
+    for (const row of rows) {
+      const shift = before.get(row) - row.offsetTop;
+      if (shift)
+        row.animate?.([{ transform: 'translateY(' + shift + 'px)' }, { transform: 'none' }], {
+          duration: 420,
+          easing: 'cubic-bezier(.2,.7,.2,1)'
+        });
+    }
+  }
+  function choose(group, handler) {
+    for (const button of all('button', group))
+      button.onclick = () => {
+        for (const other of all('button', group)) other.setAttribute('aria-pressed', String(other === button));
+        handler(button.dataset);
+      };
+  }
+  choose($('us-types-order'), ({ order }) => {
+    $('us-types').classList.toggle('by-change', order === 'change');
+    reorder($('us-types'), row => Number(row.dataset[order]));
+  });
+  choose($('us-goods-order'), ({ origin }) => {
+    reorder($('us-stacks'), row => Number(row.dataset[origin]));
+    for (const row of all('.us-stack', $('us-stacks')))
+      row.querySelector('b').textContent = Number(row.dataset[origin]).toFixed(1) + '%';
+  });
+
+  // ---- duty bench
+  const parts = [
+    ['mfn', '基本税率', 'Base rate'],
+    ['s232', '232 条款，钢铝制品', 'Section 232, metals'],
+    ['s301', '301 条款，对华', 'Section 301, China'],
+    ['labour', '301 条款，强迫劳动', 'Section 301, forced labour']
+  ];
+  const FEE = { rate: 0.3464, low: 34.58, high: 670.86, port: 0.125 };
+  const picks = all('#duty-list button');
+  const find = key => data.duties.find(item => item.key === key);
+  const round = n => Math.round(n * 100) / 100;
+  const shown = n => String(round(n)) + '%';
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  let chosen = find(query.get('duty')) || find('window');
+  function amount() {
+    const digits = $('duty-value').value.replace(/[^\d]/g, '').slice(0, 9);
+    return Number(digits || 0);
+  }
+  function bill() {
+    const value = amount(),
+      order = data.remedies[chosen.remedy],
+      extra = order && $('duty-remedy').checked ? order.rate : 0;
+    const lines = parts
+      .map(([cls, zh, en], i) => ({ cls, name: t(zh, en), rate: chosen.parts[i], sum: (value * chosen.parts[i]) / 100 }))
+      .filter(line => line.rate);
+    const statutory = round(lines.reduce((sum, line) => sum + line.rate, 0));
+    if (extra) lines.push({ cls: 'order', name: word(order.kind), rate: extra, sum: (value * extra) / 100 });
+    const duty = round(statutory + extra);
+    // The processing fee has a floor and a ceiling. Harbour maintenance applies to sea freight.
+    const fee = value ? Math.min(FEE.high, Math.max(FEE.low, (value * FEE.rate) / 100)) + (value * FEE.port) / 100 : 0;
+    lines.push({ cls: 'fee', name: t('货物处理费与港口维护费', 'Processing and harbour fees'), sum: fee });
+    return { value, order, extra, lines, statutory, duty, total: lines.reduce((sum, line) => sum + line.sum, 0) };
+  }
+  function draw() {
+    const { value, order, extra, lines, duty, total } = bill();
+    for (const button of picks) button.setAttribute('aria-pressed', String(button.dataset.duty === chosen.key));
+    $('duty-name').textContent = word(chosen.name);
+    $('duty-code').textContent = 'HTS ' + chosen.hts;
+    $('duty-total').textContent = shown(duty);
+    $('duty-kind').textContent = extra
+      ? t('完税价格的关税，已计入双反', 'of customs value, trade remedy included')
+      : t('完税价格的法定关税', 'of customs value in duty');
+    const check = $('duty-remedy').closest('label');
+    check.hidden = !order;
+    if (order)
+      $('duty-remedy-label').textContent =
+        t('计入', 'Add: ') + word(order.kind) + ' ' + shown(order.rate);
+    $('duty-bar').replaceChildren(
+      ...lines
+        .filter(line => line.rate)
+        .map(line => {
+          const bar = build('s', null, line.cls);
+          bar.style.width = (100 * line.rate) / duty + '%';
+          return bar;
+        })
+    );
+    const list = build('dl');
+    for (const line of lines) {
+      const row = build('div', null, line.cls);
+      row.append(build('dt', line.name), build('dd', line.rate ? shown(line.rate) : ''), build('dd', money(line.sum)));
+      list.append(row);
+    }
+    const sum = build('div', null, 'sum');
+    sum.append(
+      build('dt', t('口岸应缴合计', 'Due at the border')),
+      build('dd', value ? shown((100 * total) / value) : ''),
+      build('dd', money(total))
+    );
+    list.append(sum);
+    $('duty-lines').replaceChildren(list);
+    $('duty-note').textContent = word(chosen.note);
+    const refs = [
+      link(t('逐项税率查询 ↗', 'Rate lookup ↗'), chosen.url),
+      link(t('美国税则第 24 版 ↗', 'US tariff schedule, Rev. 24 ↗'), 'https://hts.usitc.gov/')
+    ];
+    for (const a of refs) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    $('duty-links').replaceChildren(...refs);
+  }
+  function pick(key) {
+    if (!find(key)) return;
+    chosen = find(key);
+    draw();
+  }
+  for (const button of picks)
+    button.onclick = () => {
+      pick(button.dataset.duty);
+      // On a phone the bill is under the list.
+      const panel = document.querySelector('.duty-panel');
+      if (innerWidth <= 920) portalViews.to(panel);
+    };
+  $('duty-value').oninput = draw;
+  $('duty-value').onblur = () => {
+    $('duty-value').value = amount().toLocaleString('en-US');
+    draw();
+  };
+  $('duty-remedy').onchange = draw;
+  // The search box opens a product directly.
+  window.portalDuty = key => {
+    pick(key);
+    portalViews.open('us-duty');
+  };
+
+  // ---- rules
+  choose($('us-rule-tabs'), ({ kind }) => {
+    for (const article of all('article', $('us-rule-list'))) article.hidden = !!kind && article.dataset.kind !== kind;
+  });
+  window.portalRule = kind => {
+    const button = $('us-rule-tabs').querySelector('[data-kind="' + kind + '"]');
+    button?.click();
+    portalViews.open('us-rules');
+  };
+
+  // ---- share and export
+  $('us-share').onclick = () => share('us', {});
+  $('us-export').onclick = () => {
+    const rows = [[t('表', 'Table'), t('项目', 'Item'), t('指标', 'Measure'), t('数值', 'Value'), t('单位', 'Unit')]];
+    const spend = t('建筑投资 1 至 10 月', 'Construction, Jan to Oct'),
+      windows = t('铝门窗进口 HS 761010', 'Window imports HS 761010'),
+      origin = t('2024 年进口', '2024 imports'),
+      duty = t('中国原产关税', 'Duty on Chinese origin');
+    for (const [zh, en, old, now] of data.spend)
+      rows.push([spend, t(zh, en), '2025', old, t('百万美元', 'US$ million')], [spend, t(zh, en), '2026', now, t('百万美元', 'US$ million')]);
+    for (const [period, world, china] of data.imports)
+      rows.push([windows, period, t('全球', 'World'), world, 'US$'], [windows, period, t('中国原产', 'China'), china, 'US$']);
+    for (const [code, zh, en, ...values] of data.goods)
+      [t('全球', 'World'), t('中国', 'China'), t('加拿大', 'Canada'), t('墨西哥', 'Mexico')].forEach((name, i) =>
+        rows.push([origin, code + ' ' + t(zh, en), name, values[i], t('千美元', 'US$ thousand')])
+      );
+    for (const item of data.duties)
+      item.parts.forEach((rate, i) => rows.push([duty, item.hts + ' ' + word(item.name), t(parts[i][1], parts[i][2]), rate, '%']));
+    download(t('美国市场数据', 'us-market-data'), rows, 'us');
+  };
+
+  window.addEventListener('site-language', draw);
+  draw();
 })();

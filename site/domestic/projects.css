@@ -201,7 +201,7 @@
 }
 .cn-row summary {
   display: grid;
-  grid-template-columns: 154px minmax(0, 2.1fr) minmax(0, 1.3fr) 148px 18px;
+  grid-template-columns: 172px minmax(0, 2.1fr) minmax(0, 1.3fr) 148px 18px;
   gap: 8px 24px;
   align-items: start;
   padding: 17px 0;
@@ -486,13 +486,32 @@
     border-left: 1px solid var(--line);
   }
 }
-@media screen and (max-width: 330px) {
-  .topic-list,
-  html:lang(en) .topic-list {
-    gap: 5px;
+/* Eight links share the header with the company button. */
+@media screen and (min-width: 920.01px) {
+  #primary {
+    gap: clamp(9px, 1.55vw, 32px);
   }
-  html:lang(en) .topic-list button {
-    min-width: 32px;
+  .bar {
+    column-gap: clamp(14px, 2.4vw, 60px);
+  }
+}
+@media screen and (min-width: 920.01px) and (max-width: 1080px) {
+  .sitehead .bar {
+    width: calc(100% - 40px);
+    column-gap: 12px;
+  }
+  .sitehead .tools {
+    gap: 4px;
+  }
+  .sitehead .corporate {
+    --gutter: 20px;
+    padding: 0 20px 0 12px;
+  }
+  #primary {
+    gap: 9px;
+  }
+  #primary a {
+    font-size: 14px;
   }
 }
 @media (max-width: 340px) {

@@ -6,6 +6,12 @@
 
 国内项目封面 `site/assets/station.webp` 由立圣的车站现场照片 `site/company/assets/station/detail-20.webp` 裁切压缩而成，1800 × 900 像素，不对应名单中的具体项目。
 
+中国页横幅 `site/assets/china.webp` 取自立圣的站厅现场照片 `site/company/assets/station/detail-13.webp`，裁切为 2000 × 882 像素，另存 `china.avif`。它说明产品类型，不对应名单中的具体项目。
+
+美国页封面 `site/assets/america.webp` 由程序绘制，画的是虚构的城市天际线，不是任何真实街区。场景和相机写在 `site/tools/cover/scene.glsl`，运行 `node site/tools/cover/render.cjs cover.png` 可重新渲染，成品在此基础上提亮后导出为 WebP 和两档 AVIF（`america-wide.avif`、`america-small.avif`）。
+
+首页三张国家卡片用 `station-card.avif`、`toronto-card.avif` 和 `america-card.avif`，由对应的 WebP 裁成 5:6 竖幅，每张不超过 27 KB，手机首屏不必下载大图。
+
 ## 公司资料
 
 公司站收录 55 张现场图片。原有 50 张涵盖门窗、护栏、钣金件及车站设施。新增 5 张展示地铁出入口弧形玻璃罩棚、入口柱脚、站厅玻璃分隔栏和装饰格栅的两个视角。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。门店图单独维护，不计入上述 55 张。

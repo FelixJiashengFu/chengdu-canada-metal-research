@@ -20,7 +20,7 @@ def common(doc):
     doc = change(doc, '</style>', '\n'+read(SITE/'readers.css')+'\n</style>')
     home = ('<a class="portal-home" href="../index.html">'
             f'<img width="39" height="39" alt="" src="{mark}">'
-            '<span>中加金属研究<small>← 返回研究首页</small></span></a>')
+            '<span>中美加金属研究<small>← 返回研究首页</small></span></a>')
     return doc, home
 
 

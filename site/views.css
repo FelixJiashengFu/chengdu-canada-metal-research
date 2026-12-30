@@ -1,0 +1,335 @@
+/* The top bar is white, and each part of the study is a page of its own. */
+:root {
+  --height: 76px;
+  --sub: 54px;
+  --slide: 0.5s cubic-bezier(0.22, 0.74, 0.18, 1);
+}
+.sitehead {
+  background: #fff;
+  z-index: 20;
+  overflow: visible;
+  box-shadow: 0 1px 0 #102a461f;
+}
+.bar {
+  grid-template-columns: auto 1fr auto;
+}
+@media screen and (min-width: 921px) {
+  #primary {
+    position: relative;
+    justify-content: center;
+  }
+}
+#primary a {
+  font-size: 16px;
+  color: #33475d;
+}
+#primary a[aria-current] {
+  color: var(--navy);
+  font-weight: 600;
+}
+#primary .ink,
+#secondary .ink {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--w, 0);
+  transform: translateX(var(--x, 0));
+  background: var(--red);
+  transition:
+    transform var(--slide),
+    width var(--slide);
+}
+.paged #primary a:after {
+  display: none;
+}
+.tools .corporate {
+  --bleed: 0px;
+  height: 40px;
+  min-height: 0;
+  padding: 0 0 0 clamp(14px, 1.5vw, 24px);
+  margin: 0;
+  background: none;
+  color: var(--navy);
+  border-left: 1px solid var(--line);
+}
+.tools .corporate:hover {
+  background: none;
+  color: var(--red);
+}
+.tools .corporate:focus-visible {
+  outline-color: var(--navy);
+  outline-offset: 3px;
+}
+
+/* Second row: the parts of the current section. It lies over the page, so the header never jumps. */
+#secondary {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--sub);
+  background: #fff;
+  box-shadow: 0 1px 0 #102a461f;
+  border-top: 1px solid #102a4614;
+  visibility: hidden;
+  transform: translateY(-12px);
+  opacity: 0;
+  z-index: -1;
+  transition:
+    transform 0.34s var(--ease),
+    opacity 0.24s,
+    visibility 0s 0.3s;
+}
+#secondary.shown {
+  visibility: visible;
+  transform: none;
+  opacity: 1;
+  transition:
+    transform 0.34s var(--ease),
+    opacity 0.24s;
+}
+#secondary [data-group] {
+  position: relative;
+  display: flex;
+  height: 100%;
+  gap: clamp(22px, 2.6vw, 44px);
+  justify-content: center;
+}
+#secondary a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--soft);
+}
+#secondary a:hover {
+  color: var(--red);
+}
+#secondary a[aria-current] {
+  color: var(--navy);
+  font-weight: 600;
+}
+#secondary .ink {
+  height: 2px;
+}
+
+/* ---- views */
+#views {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+}
+#views.sliding {
+  overflow: clip;
+  min-height: calc(100vh - var(--height));
+}
+.view {
+  background: var(--paper);
+  min-width: 0;
+}
+.view:focus {
+  outline: 0;
+}
+.view[data-sub] {
+  padding-top: var(--sub);
+}
+.view > .chapter {
+  scroll-margin-top: 0;
+}
+.view[data-sub] > .chapter {
+  scroll-margin-top: var(--sub);
+}
+.view[data-sub] .chapter [id] {
+  scroll-margin-top: calc(var(--sub) + 20px);
+}
+.view .chapter :is(.heading, .research-heading, .quiz) h2 {
+  font-size: clamp(1.875rem, 2.9vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.view > .chapter:first-child {
+  padding-top: clamp(34px, 3.6vw, 60px);
+}
+.sliding > .view {
+  will-change: transform;
+  box-shadow: 0 0 60px #102a4626;
+}
+.view:is(.leaving, .waiting) {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+@media screen {
+  #views.ready > .view:not(.on, .leaving, .waiting) {
+    display: none;
+  }
+  #views.ready > .view {
+    min-height: calc(100vh - var(--height) - 150px);
+  }
+  /* Before the script starts, and without it, the address alone picks the view. */
+  @supports selector(:has(a)) {
+    #views:not(.ready) > .view:not(:target, :has(:target)) {
+      display: none;
+    }
+    #views:not(.ready):not(:has(:target)) > .view:first-child {
+      display: block;
+    }
+  }
+}
+/* Nothing can slide without a script. The study is then one long page, and every link still works. */
+@media (scripting: none) {
+  #views > .view:not(#none) {
+    display: block;
+  }
+  .view[data-sub] {
+    padding-top: 0;
+  }
+}
+
+/* ---- turn the page */
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.pager a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px clamp(18px, 2.4vw, 36px);
+  padding: clamp(24px, 2.6vw, 42px) var(--edge);
+  transition: background-color var(--quick);
+}
+.pager a[data-turn='next'] {
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: right;
+  border-left: 1px solid var(--line);
+}
+.pager a[hidden] + a {
+  grid-column: 1 / -1;
+  border-left: 0;
+}
+.pager a:has(+ a[hidden]) {
+  grid-column: 1 / -1;
+}
+.pager a:hover {
+  background: var(--pale);
+}
+.pager small {
+  display: block;
+  font-size: var(--t-note);
+  color: var(--soft);
+  min-height: 1.7em;
+}
+.pager b {
+  display: block;
+  font-size: clamp(1.1875rem, 1.7vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.pager .ic {
+  width: 28px;
+  height: 28px;
+  transition: transform var(--move) var(--ease);
+}
+.pager a[data-turn='prev']:hover .ic {
+  transform: translateX(-6px);
+}
+.pager a[data-turn='next']:hover .ic {
+  transform: translateX(6px);
+}
+.pager a:focus-visible {
+  outline-offset: -4px;
+}
+html:not(.paged) .pager {
+  display: none;
+}
+
+@media screen and (max-width: 1260px) {
+  #primary a {
+    font-size: 15px;
+  }
+}
+@media screen and (max-width: 920px) {
+  :root {
+    --height: 64px;
+    --sub: 48px;
+  }
+  .bar {
+    grid-template-columns: 1fr auto;
+  }
+  #primary .ink {
+    display: none;
+  }
+  #primary a {
+    height: 58px;
+    font-size: 1.1875rem;
+  }
+  #primary a[aria-current] {
+    color: var(--red);
+    text-decoration: none;
+  }
+  #primary.open {
+    z-index: 1;
+    animation: menu-in 0.32s var(--ease);
+  }
+  .paged #primary a:after {
+    display: block;
+  }
+  .tools .corporate {
+    border-left: 0;
+    padding-inline: 8px;
+  }
+  #secondary [data-group] {
+    width: 100%;
+    padding-inline: var(--gutter);
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 26px;
+  }
+  #secondary [data-group]::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media screen and (max-width: 620px) {
+  .pager a {
+    padding: 22px var(--gutter);
+    gap: 2px 12px;
+  }
+  .pager .ic {
+    width: 20px;
+    height: 20px;
+  }
+  .pager b {
+    font-size: 1.0625rem;
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@media print {
+  .sitehead,
+  .pager {
+    display: none !important;
+  }
+  .view {
+    break-before: page;
+  }
+  .view[data-sub] {
+    padding-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #secondary,
+  .ink,
+  #primary {
+    transition: none !important;
+    animation: none !important;
+  }
+}

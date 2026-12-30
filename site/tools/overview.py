@@ -6,7 +6,7 @@ import re
 from .markets import assets, market_sections
 from .brief import brief
 from .chapters import ROUTES
-from . import domestic
+from . import america, domestic
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
 from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, CHINA_MAP, MAP_DIGEST, LEGACY_PHOTOS, without_references
@@ -20,7 +20,9 @@ COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(nam
 PUBLIC_PATHS = frozenset({
     '.nojekyll','index.html','market-brief.html','market-brief-en.html','assets/portal.js','assets/portal.css','assets/brand.svg',
     'assets/toronto.webp','assets/profiles.webp','assets/welding.webp',
-    'assets/toronto-small.avif','assets/toronto-wide.avif', 'assets/station.webp', *domestic.FILES.values(),
+    'assets/toronto-small.avif','assets/toronto-wide.avif', 'assets/station.webp',
+    'assets/america.webp','assets/america-small.avif','assets/america-wide.avif', 'assets/china.webp','assets/china.avif',
+    'assets/station-card.avif','assets/toronto-card.avif','assets/america-card.avif', *domestic.FILES.values(),
     'company/index.html',*('company/'+name for name in COMPANY_FILES),
 })
 
@@ -61,7 +63,7 @@ def validate_public(out, *, production=False):
     forbidden=re.compile(
         r'(?:[A-Z]:[\\/]Users[\\/]|wxid_|xwechat_files|codex-clipboard|\.rar\b|\.xlsx?\b|\.pdf\b|\.csv\b|'
         r'SCT\d{1,16}TA-|TURNSTILE_SECRET|DATA_KEY|SETUP_HASH|RATE_KEY|#setup=|/api/admin/|'
-        r'身份证|银行卡|开户许可|个人身份|内部审阅|内部预览|原片对照|不合格|esa_er_token|invite\.dpapi|inspection-original|(?:\b(?:QC|ON|NB|NS|PE|NL)-\d{3}\b)|'
+        r'身份证|银行卡|开户许可|个人身份|内部审阅|内部预览|原片对照|不合格|esa_er_token|invite\.dpapi|inspection-original|(?:\b(?:QC|ON|NB|NS|PE|NL)-\d{3}\b)|\bUS-\d{2}\b|'
         r'(?<![0-9])\d{17}[\dXx](?!\d)|research\.json|search-index|[<>]script[^>]*\bsrc="https?://)',re.I)
     company_pages = {'company/index.html'}
     if production:
@@ -101,7 +103,7 @@ def validate_public(out, *, production=False):
             body=domestic.without_sources(body)
             if re.search(r'(?<!\d)1[3-9]\d{9}(?!\d)|[\w.+-]+@[\w-]+\.',body):
                 raise ValueError('Contact details do not belong in the project list')
-        if name in RESEARCH_PAGES:body=domestic.without_context(body)
+        if name in RESEARCH_PAGES:body=america.without_sources(domestic.without_context(body))
         if forbidden.search(body):
             raise ValueError('Unexpected reference in public page: '+name)
     return True
@@ -114,7 +116,7 @@ def public_site(out):
     china, lists = domestic.sections(REPO)
     out.update(lists)
     args={
-        **sections(), **market_sections(data), 'CHINA':china,
+        **sections(), **market_sections(data), 'CHINA':china, **america.sections(),
         'CHINA_COUNT':domestic.total(),
         'INSIGHTS':encoded(insights(data,checks,sorted((GUIDE/'chapters').glob('*.md')))),
         'ICONS':read(SITE/'icons.svg'),'DATE':data['date'],'DISPLAY_DATE':data['date'].replace('-','.'),
@@ -134,9 +136,10 @@ def public_site(out):
     shared=common[:common.index('.procurement{grid-template-columns:')]+common[common.index('footer{background:'):]
     responsive=read(SITE/'responsive.css')
     out['assets/portal.css']=shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')+'\n'+read(SITE/'explore.css')
-    out['assets/portal.js']='\n'.join(read(SITE/name) for name in ('feature.js','public.js','explore-data.js','explore.js'))
+    out['assets/portal.js']='\n'.join(read(SITE/name) for name in ('views.js','feature.js','public.js','explore-data.js','explore.js'))
     for ext in ('css', 'js'):
-        out['assets/portal.'+ext] += assets(ext, public=True) + domestic.assets(ext)
+        out['assets/portal.'+ext] += assets(ext, public=True) + domestic.assets(ext) + america.assets(ext)
+    out['assets/portal.css'] += '\n'+read(SITE/'views.css')
     for name in COMPANY_FILES:
         path=COMPANY/name
         out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png','.jpg','.avif')) else read(path)

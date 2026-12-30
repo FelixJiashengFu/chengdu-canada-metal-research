@@ -78,7 +78,7 @@ def brief(en=False, edition='production'):
         return pct(number(group,key,area),number(group,key,area,2025),True)
     p6 = t('六省合计','Six provinces')
     title = t('加拿大东部六省金属与幕墙市场简报','Metals and façades in Eastern Canada')
-    label = t('中加金属研究','China–Canada Metal Research')
+    label = t('中美加金属研究','China, US and Canada Metal Research')
     subtitle = t('建筑投资、18 类进口商品、12 个行业与七项材料采购对照。','Building investment, 18 import categories, 12 industries and seven tender items.')
     periods = t('2026 年 1-10 月，与上年同期比较','January to October 2026 versus the same months in 2025')
     pages = []

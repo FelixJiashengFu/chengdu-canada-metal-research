@@ -1,4 +1,6 @@
 /* Public overview only. Provinces: the title, filter and list share the left columns, the map takes the rest. */
+.language{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;font-size:var(--t-note);font-weight:500}
+.language:hover{color:var(--red)}
 .metrics+.territory{background:var(--pale)}
 .territory>.wrap{display:grid;grid-template-columns:var(--axis) minmax(0,1fr);grid-template-rows:auto 1fr auto}
 .territory .heading{display:block;margin:0;padding-right:var(--s4)}
@@ -90,10 +92,12 @@ html:lang(en) .areaName{font-size:13px}
   .access .btn{justify-self:start;margin-top:12px}
 }
 @media(max-width:620px){
+  .language{min-width:40px}.language .ic{display:none}
   .region-link,html:lang(en) .region-link{grid-template-columns:24px 128px 1fr 32px 14px}
 }
 @media(max-width:420px){html:lang(en) :is(.tagline i,.tagline time){display:none}}
 @media(max-width:23.125em){
+  .language{min-width:34px}
   html:lang(en) .region-link{font-size:var(--t-note)}
 }
 @media print{

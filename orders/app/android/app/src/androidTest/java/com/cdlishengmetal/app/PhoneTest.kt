@@ -4,9 +4,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.regex.Pattern
@@ -35,7 +37,13 @@ class PhoneTest {
     }
 
     private fun see(what: BySelector, seconds: Long = 20): UiObject2 =
-        phone.wait(Until.findObject(what), seconds * 1000) ?: throw AssertionError("Not on screen: $what").also { shot("failed-${System.currentTimeMillis() / 1000}") }
+        phone.wait(Until.findObject(what), seconds * 1000) ?: throw AssertionError("Not on screen: $what. Shown instead: ${shown()}").also { shot("failed-${System.currentTimeMillis() / 1000}") }
+    /** The apps and texts on screen, so that the log alone explains a failure. It is all demo data. */
+    private fun shown(): String {
+        val screen = ByteArrayOutputStream().also { phone.dumpWindowHierarchy(it) }.toString("UTF-8")
+        fun all(name: String) = Regex(" $name=\"([^\"]+)\"").findAll(screen).map { it.groupValues[1] }.distinct().joinToString(" | ")
+        return "${all("package")}: ${all("text")}".take(1500)
+    }
     private fun see(text: String, seconds: Long = 20) = see(By.text(text), seconds)
     private fun seePart(text: String, seconds: Long = 20) = see(By.textContains(text), seconds)
     private fun tap(text: String) = see(text).click()
@@ -50,11 +58,31 @@ class PhoneTest {
         return see(what, 2)
     }
     private fun find(text: String) = find(By.text(text))
+    /**
+     * The app explains a permission just before Android asks for it. Android's window then hides the app from the test, though not from a person.
+     * So this looks at once, without the usual wait for a quiet screen.
+     */
+    private fun seeExplanation(title: String) {
+        val settings = Configurator.getInstance()
+        val usual = settings.getWaitForIdleTimeout()
+        settings.setWaitForIdleTimeout(0)
+        try { seePart(title) } finally { settings.setWaitForIdleTimeout(usual) }
+    }
     /** The system ignores a tap while its permission window is still opening. */
     private fun allow(button: String) {
         val wanted = By.res(Pattern.compile(".*$button"))
         see(wanted)
         repeat(5) { Thread.sleep(1000); phone.findObject(wanted)?.click() ?: return }
+    }
+    /**
+     * From 9 to 21 o'clock in China the follow-up reminder arrives together with the enquiry one, and Android closes both into one group.
+     * A tap on the closed group only opens the app, so it is unfolded first.
+     */
+    private fun unfoldNotices() {
+        if (!phone.hasObject(By.textContains("今天要跟进"))) return
+        val button = By.res("android:id/expand_button")
+        generateSequence(seePart("有新的询价")) { it.parent }.firstNotNullOfOrNull { it.findObject(button) }?.click()
+        Thread.sleep(1000)
     }
     private fun shot(name: String) { phone.waitForIdle(); phone.executeShellCommand("screencap -p /sdcard/shots/$name.png") }
 
@@ -114,7 +142,7 @@ class PhoneTest {
         tap("请选择所在的门店或工地"); tap("示例门店")
         tap("上班打卡")
         see("同意用位置核对打卡？"); shot("11-location-consent"); tap("同意")
-        seePart("位置权限使用说明"); shot("12-permission")
+        seeExplanation("位置权限使用说明"); shot("12-permission")
         allow("permission_allow_foreground_only_button")
         seePart("超出所选地点的打卡范围", 40); shot("13-out-of-range")
         tool("here"); Thread.sleep(3000)
@@ -132,9 +160,9 @@ class PhoneTest {
         start()
         tap("我的"); see("提醒"); shot("17-me")
         tap("询价与跟进")
-        seePart("通知权限使用说明"); shot("18-notice-permission"); allow("permission_allow_button")
+        seeExplanation("通知权限使用说明"); shot("18-notice-permission"); allow("permission_allow_button")
         phone.openNotification()
-        seePart("有新的询价", 60); shot("19-notification"); seePart("有新的询价").click()
+        seePart("有新的询价", 60); shot("19-notification"); unfoldNotices(); shot("19-notification-open"); seePart("有新的询价").click()
         seePart("询价收件箱", 40)
     }
 

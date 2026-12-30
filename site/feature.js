@@ -2,10 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const all = (s,r=document) => [...r.querySelectorAll(s)];
-  const nav=$('primary'), menu=$('menu'), header=nav.closest('header');
-  const links=all('a',nav);
-  const sections=links.map(link=>[link,$(link.hash.slice(1))]);
-  const compact=matchMedia('(max-width: 58.75em)');
+  const nav=$('primary'), menu=$('menu');
   function menuOpen(open){
     if(nav.classList.contains('open')===open)return;
     nav.classList.toggle('open',open);
@@ -13,13 +10,13 @@
     menu.querySelector('use').setAttribute('href',open?'#close':'#menu-icon');
   }
   menu.onclick=()=>menuOpen(!nav.classList.contains('open'));
-  compact.addEventListener('change',()=>menuOpen(false));
   document.addEventListener('click',e=>{if(!menu.contains(e.target))menuOpen(false);});
   document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))menuOpen(false);});
   document.addEventListener('keydown',e=>{
     if(!nav.classList.contains('open'))return;
     if(e.key==='Escape'){menuOpen(false);menu.focus();}
     if(e.key!=='Tab')return;
+    const links=all('a',nav);
     if(e.target===menu&&!e.shiftKey){
       e.preventDefault();links[0].focus();
     }else if(e.target===links[0]&&e.shiftKey){
@@ -29,63 +26,9 @@
       menuOpen(false);menu.focus();
     }
   });
-  // Lazy project rows can move the destination during a native anchor scroll.
-  // Follow that shift only until the reader takes control again.
-  let destination;
-  function follow(target,behavior='auto'){
-    destination={target,top:target.offsetTop,behavior};
-  }
-  const linkedSection=()=>sections.find(([link])=>link.hash===location.hash)?.[1];
-  const initial=linkedSection();
-  if(initial)follow(initial);
-  for(const type of ['wheel','touchstart','pointerdown','keydown']){
-    window.addEventListener(type,()=>{destination=null;},{passive:true});
-  }
-  if('ResizeObserver' in window){
-    new ResizeObserver(()=>{
-      if(destination&&destination.target.matches(':target')&&destination.target.offsetTop!==destination.top){
-        const {target,behavior}=destination;
-        destination.top=target.offsetTop;
-        target.scrollIntoView({block:'start',behavior});
-      }
-      schedule();
-    }).observe($('main'));
-  }
-  // Measure before translation. Do not pull a reader partway down a section back to its start.
-  $('lang')?.addEventListener('click',()=>{
-    const target=linkedSection();
-    const edge=Math.max(0,header.getBoundingClientRect().bottom);
-    if(target && Math.abs(target.getBoundingClientRect().top-edge)<2)follow(target,'instant');
-  },{capture:true});
-  for(const [link,target] of sections){
-    link.addEventListener('click',event=>{
-      if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-      menuOpen(false);
-      target.tabIndex=-1;
-      target.focus({preventScroll:true});
-      follow(target);
-    });
-  }
-  let active=nav.querySelector('[aria-current]');
-  function currentSection(){
-    const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-3;
-    const edge=header.offsetHeight+12;
-    const visible=bottom?links.at(-1):sections.findLast(([,el])=>el.getBoundingClientRect().top<=edge)?.[0];
-    header.classList.toggle('solid',scrollY>24);
-    if(visible===active)return;
-    active?.removeAttribute('aria-current');
-    visible?.setAttribute('aria-current','location');
-    active=visible;
-  }
-  let scheduled=false;
-  function schedule(){
-    if(!scheduled)requestAnimationFrame(()=>{scheduled=false;currentSection();});
-    scheduled=true;
-  }
-  window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('resize',schedule);
-  window.addEventListener('site-language',schedule);
-  schedule();
+  // Choosing a section closes the menu, the views do the rest.
+  nav.addEventListener('click',e=>{if(e.target.closest('a'))menuOpen(false);});
+  window.addEventListener('resize',()=>{if(innerWidth>920)menuOpen(false);});
 
   const slides=all('.page');
   let index=0,touch;

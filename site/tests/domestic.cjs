@@ -19,6 +19,8 @@ const types = {
   '.avif': 'image/avif'
 };
 const issues = [];
+// Each part of the study is a view of its own. This opens one the way its tab does.
+const show = (page, id) => page.evaluate(key => portalViews.open(key), id);
 
 async function open(browser, url, { width = 1440, local = false, now, fail = 0 } = {}) {
   const context = await browser.newContext({
@@ -85,7 +87,7 @@ async function fits(page, label) {
     let run = await open(browser, origin + '/research.html', { now: '2026-12-29T12:00:00Z' });
     let p = run.page;
     assert(!run.seen.some(name => name.endsWith('china-projects.js')));
-    await p.locator('#china-status').scrollIntoViewIfNeeded();
+    await show(p, 'china');
     await ready(p);
     assert.equal(await total(p), projects.length);
     assert.equal(await p.locator('.cn-row').count(), Math.min(12, projects.length));
@@ -213,17 +215,19 @@ async function fits(page, label) {
     for (const width of [320, 390, 768, 921, 1024, 1191, 1440]) {
       for (const url of ['/research.html', '/en/research.html']) {
         run = await open(browser, origin + url, { width, now: '2026-12-29T12:00:00Z' });
-        await run.page.locator('#china-status').scrollIntoViewIfNeeded();
+        await show(run.page, 'china');
         await ready(run.page);
         await run.page.locator('.cn-row summary').first().click();
-        await run.page.locator('#china-rules summary').click();
         await fits(run.page, url + ' ' + width);
+        await show(run.page, 'china-rules');
+        assert(await run.page.locator('#china-rules .cn-facts').first().isVisible());
+        await fits(run.page, url + ' rules ' + width);
         await run.close();
       }
     }
     // The unpacked copy works from disk.
     run = await open(browser, pathToFileURL(path.resolve(offlineDir, 'index.html')).href, { local: true });
-    await run.page.locator('#china-status').scrollIntoViewIfNeeded();
+    await show(run.page, 'china');
     await ready(run.page);
     assert.equal(await total(run.page), projects.length);
     await run.close();

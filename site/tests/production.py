@@ -45,7 +45,7 @@ class Page(HTMLParser):
             assert 'alt' in a, a
         if tag == 'script' and a.get('type') != 'application/ld+json':
             if self.research and a.get('type') == 'application/json':
-                assert a.get('id') in {'market-data','official-links','regional-data','insight-data','china-data'} and 'src' not in a
+                assert a.get('id') in {'market-data','official-links','regional-data','insight-data','china-data','us-data'} and 'src' not in a
             elif self.research:
                 assert re.fullmatch(r'/assets/portal\.js\?v=[0-9a-f]{12}',a.get('src','')), a
             else:
@@ -123,12 +123,14 @@ def verify_site(site):
                 assert schema['@type']=='Report' and schema['url']==ORIGIN+route
                 assert len(page.select('script'))==1
             else:
-                assert {'china','market','match','provinces','journey','members'} <= page.ids
+                assert {'china','china-context','us','us-duty','us-rules','us-states','compare','market','match',
+                        'provinces','calls','facade','journey','terms','members'} <= page.ids
+                assert sum(a.get('class')=='view' for a in page.select('div'))==16
                 assert map_segments(html) == atlas
                 assert len(page.select('title'))==7  # document title plus six provinces in the SVG
                 assert page.select('link',rel='icon',href='/assets/brand.svg')
                 assert page.select('img',src='/assets/brand.svg')
-                assert len(page.select('script',type='application/json'))==5
+                assert len(page.select('script',type='application/json'))==6
                 listing=json.loads(re.search(r'id="china-data">([^<]+)',html)[1])
                 for lang,file in listing['files'].items():
                     name='assets/china-projects'+('-en' if lang=='en' else '')+'.js'
@@ -193,6 +195,10 @@ def verify_site(site):
     assert len(site['company/assets/previews/hero.webp']) < 65000
     assert len(site['assets/toronto-small.avif']) < 40000
     assert len(site['assets/toronto-wide.avif']) < 110000
+    assert len(site['assets/america-small.avif']) < 48000
+    assert len(site['assets/america-wide.avif']) < 125000
+    for name in ('station', 'toronto', 'america'):
+        assert len(site[f'assets/{name}-card.avif']) < 27000
     assert len(site['company/assets/previews/banner-small.avif']) < 40000
     assert len(site['company/assets/previews/banner.avif']) < 110000
     assert 'url(/company/assets/materials.webp)' in site['index.html']

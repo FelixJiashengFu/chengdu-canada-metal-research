@@ -733,6 +733,7 @@ select,input,button{font-family:var(--sans)}
 #bundle-filter p{font-size:13px;line-height:1.75;margin:10px 0}
 @media(max-width:530px){#bundle-products{grid-template-columns:1fr 1fr}#bundle-products label{font-size:13px}.bundle-options label{width:100%}}
 @media print{#bundle-filter{display:none!important}}
+@media(max-width:319px){.head-inner>.portal-home{font-size:13px}.head-inner>.portal-home small{font-size:11px}}
 
 </style>
 <meta name="robots" content="noindex,nofollow">
@@ -753,7 +754,7 @@ select,input,button{font-family:var(--sans)}
 <header class="sitehead">
 <div class="head-inner">
 <button id="toggle-book" class="iconbtn mob js" aria-label="打开章节目录" aria-controls="rail" aria-expanded="false"><svg class="glyph menu" aria-hidden="true"><use href="#ico-menu"/></svg></button>
-<a class="portal-home" href="../../index.html"><img width="39" height="39" alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNDggNDgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHBhdGggZmlsbD0iI2Q2MzIzMiIgZD0iTTIgNDBWMTdMMTIgMTFWMzVMMjAgMzkuNlY0NloiLz4KICA8cGF0aCBmaWxsPSIjZTMzODM1IiBkPSJNMTUgMzNWOUwyNSAzVjI3TDMzIDMxLjZWMzlaIi8+CiAgPHBhdGggZmlsbD0iIzEyMmU0YiIgZD0iTTI4IDVMNDYgMTVWMzlMMzYgNDVWMjFMMjggMTYuNVoiLz4KICA8cGF0aCBmaWxsPSIjMjY0NjYyIiBkPSJNMjggMjBMMzMgMjNWMjguM0wyOCAyNS41WiIvPgo8L3N2Zz4K"><span>中加金属研究<small>← 返回研究首页</small></span></a>
+<a class="portal-home" href="../../index.html"><img width="39" height="39" alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNDggNDgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHBhdGggZmlsbD0iI2Q2MzIzMiIgZD0iTTIgNDBWMTdMMTIgMTFWMzVMMjAgMzkuNlY0NloiLz4KICA8cGF0aCBmaWxsPSIjZTMzODM1IiBkPSJNMTUgMzNWOUwyNSAzVjI3TDMzIDMxLjZWMzlaIi8+CiAgPHBhdGggZmlsbD0iIzEyMmU0YiIgZD0iTTI4IDVMNDYgMTVWMzlMMzYgNDVWMjFMMjggMTYuNVoiLz4KICA8cGF0aCBmaWxsPSIjMjY0NjYyIiBkPSJNMjggMjBMMzMgMjNWMjguM0wyOCAyNS41WiIvPgo8L3N2Zz4K"><span>中美加金属研究<small>← 返回研究首页</small></span></a>
 <nav id="topnav" aria-label="切换工作区"><a href="#report">研究正文</a><a href="#tasks">执行检查单</a><a href="#finance">资金测算</a><a href="#sources">资料索引</a></nav>
 <div class="tools js"><button id="finder" title="全文检索，快捷键 /" class="btn"><svg class="glyph find" aria-hidden="true"><use href="#ico-find"/></svg><span>搜索</span><kbd>/</kbd></button><button id="print" class="iconbtn" title="打印与排版" aria-label="打印与排版"><svg class="glyph print" aria-hidden="true"><use href="#ico-print"/></svg></button></div>
 </div>
@@ -3177,7 +3178,7 @@ document.addEventListener('keydown',e=>{
 const rememberedTitle=document.title;
 function titleBySection(){
   const title=document.querySelector('#topnav a[aria-current]');
-  document.title=title&&title.hash!=='#report'?title.textContent+' · 中加金属研究':rememberedTitle;
+  document.title=title&&title.hash!=='#report'?title.textContent+' · 中美加金属研究':rememberedTitle;
 }
 addEventListener('hashchange',titleBySection);
 titleBySection();
@@ -3259,23 +3260,34 @@ const exploreText={
     ['Holdback','法定留款','Statutory holdback',['付款时依法先扣住的一小部分，等留置权期限过后再放。报价时要当成晚到的钱来算。','A small share of each payment held back by law until lien deadlines pass. Plan for it as money that arrives late.'],'Ontario','https://www.ontario.ca/laws/statute/90c30','money'],
     ['Bond','保函','Surety bond',['保证机构替承包商作出的担保。承包商违约时它先赔，之后会向承包商追偿。','A guarantee from a surety. It pays if the contractor defaults, then recovers the money from the contractor.'],'CanadaBuys','https://canadabuys.canada.ca/en/buyer-s-portal/buyer-s-guide/plan/financial-considerations/financial-security','money'],
     ['R105','非居民服务费预扣','Regulation 105 withholding',['付给非居民在加拿大提供服务的费用，付款方通常要先扣一部分交给税局。符合条件可以申请减免。','Payers usually withhold part of fees paid to non-residents for services in Canada. A waiver may be available.'],'CRA','https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/non-resident-deductions/applying-a-waiver-a-reduction-withholding.html','money'],
+    ['AD / CVD','反倾销与反补贴税','Anti-dumping and countervailing duty',['双反税加在普通关税之上，按货品和出口企业分别定率。先用保证金率缴款，复审后多退少补。','Charged on top of ordinary duty, at rates set by product and exporter. Importers post deposits first, and a review settles the final amount.'],'Federal Register','https://www.govinfo.gov/content/pkg/FR-2026-04-06/html/2026-06647.htm','trade'],
+    ['Section 232','232 条款','Section 232',['美国以国家安全为由加征的关税。列入清单的钢铝制品按完税价格全额征 50%，成品窗也在内。','US duty imposed on national security grounds. Listed steel and aluminium goods pay 50% of full customs value, finished windows included.'],'USITC · HTS','https://hts.usitc.gov/','trade'],
+    ['Section 301','301 条款','Section 301',['美国针对中国商品加征的关税，按清单分为 7.5% 和 25% 等几档，和 232 条款可以叠加。','US duty aimed at Chinese goods, set by list at 7.5%, 25% and other rates. It can stack on Section 232.'],'USITC · HTS','https://hts.usitc.gov/','trade'],
+    ['UFLPA','维吾尔强迫劳动预防法','Uyghur Forced Labor Prevention Act',['铝是重点行业。美国海关可以要求证明铝锭来自哪里，说不清就扣货，所以采购合同里就要写明溯源文件。','Aluminium is a priority sector. US customs can ask where the ingot came from and detain goods without an answer, so write origin records into the purchase contract.'],'USTR','https://ustr.gov/about-us/policy-offices/press-office/press-releases/2024/july/forced-labor-enforcement-task-force-publishes-updated-uyghur-forced-labor-prevention-act-strategy','trade'],
+    ['SIMA','加拿大特别进口措施法','Special Import Measures Act',['加拿大征收双反税的法律依据。铝挤压材和单元墙体都在措施清单上，报价前先查出口商有没有单独税率。','The Canadian law behind anti-dumping and countervailing duty. Aluminium extrusions and unitized wall modules are both listed. Check for an exporter-specific rate before quoting.'],'CBSA','https://www.cbsa-asfc.gc.ca/sima-lmsi/mif-mev/','trade'],
+    ['BABA','美国本土采购法案','Build America, Buy America Act',['用联邦补助的基础设施项目，钢铁和制造品要在美国生产。没有联邦资金的私人项目不受这条约束。','Federally funded infrastructure must use US-made iron, steel and manufactured products. Private work without federal money is outside the rule.'],'FTA','https://transit.dot.gov/buyamerica','trade'],
+    ['Miller Act','米勒法案','Miller Act',['美国联邦施工合同超过 15 万美元，总包要交付款担保。分包和供货商没收到钱时，可以找担保公司。','US federal construction contracts above $150,000 need a payment bond. Unpaid subcontractors and suppliers can claim against it.'],'FAR 28.102-1','https://www.acquisition.gov/far/28.102-1','money'],
     ['Curtain wall','幕墙','Curtain wall',['挂在主体结构外面的围护墙，只承受自重和风，不替楼板受力。','An outer wall hung from the structure. It carries its own weight and wind, not the floors.'],'','','build'],
     ['HSS','空心结构钢管','Hollow structural section',['加拿大图纸上对方管、矩管和圆管的统称。','The Canadian drawing term for square, rectangular and round structural tube.'],'','','build'],
     ['T5 / T6','铝材热处理状态','Aluminium tempers',['T5 是挤压冷却后人工时效，T6 是固溶处理后人工时效。同一合金，T6 的强度通常更高。','T5 is cooled from extrusion then aged. T6 is solution treated then aged. For the same alloy, T6 is usually stronger.'],'','','build'],
     ['IGU','中空玻璃','Insulating glass unit',['两片或三片玻璃隔开一层气体并封边，主要用来保温。它不等于夹胶玻璃。','Two or three panes sealed around a gas gap, mainly for insulation. It is not the same as laminated glass.'],'','','build']
   ],
-  termGroups:{people:['人员','People'],weld:['焊接','Welding'],site:['工地','Site'],money:['合同与钱','Money'],build:['材料与构造','Building']},
+  termGroups:{people:['人员','People'],weld:['焊接','Welding'],site:['工地','Site'],money:['合同与钱','Money'],trade:['关税与贸易','Trade'],build:['材料与构造','Building']},
   quiz:[
     {q:['一片 1.5 m × 3 m 的 6+6 夹胶玻璃，大约有多重？','Roughly how heavy is a 1.5 m × 3 m pane of 6+6 laminated glass?'],a:[['35 kg','35 kg'],['135 kg','135 kg'],['350 kg','350 kg']],ok:1,
       why:['玻璃每毫米厚约 2.5 kg/m²。4.5 m² × 12 mm × 2.5 = 135 kg，一个人别逞强。','Glass weighs about 2.5 kg/m² per millimetre. 4.5 m² × 12 mm × 2.5 = 135 kg. Not a one-person lift.']},
     {q:['招标公示写“第一推荐”，是不是已经成交？','A notice says “ranked first”. Has the contract been awarded?'],a:[['已经成交','Yes, it is awarded'],['还没有，要等成交或中标结果','Not yet. Wait for the award'],['看公司规模','Depends on company size']],ok:1,
       why:['推荐只是评审排序。本站把“成交”和“推荐”分开写，就是这个原因。','A ranking is only the evaluation result. That is why this site lists awards and rankings separately.']},
+    {q:['成品铝合金窗从成都发到美国，法定关税加起来大约多少？','What is the total statutory duty on a finished aluminium window shipped from Chengdu to the US?'],a:[['5.7%','5.7%'],['25%','25%'],['63.2%','63.2%']],ok:2,
+      why:['基本税率 5.7%，232 条款 50%，301 条款 7.5%，逐项相加。只看第一行就报价，会报得特别勇敢。','A 5.7% base rate, 50% under Section 232 and 7.5% under Section 301, added together. Quoting from the first line alone is very brave.']},
     {q:['拿到 Red Seal 红印，能代替工签吗？','Does a Red Seal endorsement replace a work permit?'],a:[['能','Yes'],['只在安省能','Only in Ontario'],['不能','No']],ok:2,
       why:['红印说明你会这门手艺，工签说明你可以在加拿大工作。两件事，两个部门。','The Red Seal says you know the trade. A work permit says you may work in Canada. Two questions, two offices.']},
     {q:['铝型材标着“6063-T6”，T6 说的是什么？','An extrusion is marked 6063-T6. What does T6 mean?'],a:[['壁厚 6 mm','6 mm wall thickness'],['热处理状态','Heat treatment'],['第六号模具','Die number six']],ok:1,
       why:['6063 是合金牌号，T6 表示固溶处理加人工时效。壁厚要另外写。','6063 is the alloy. T6 means solution treated and artificially aged. Wall thickness is stated separately.']},
     {q:['哪种玻璃碎了以后，碎片会粘在一起？','Which glass keeps its pieces together after breaking?'],a:[['钢化玻璃','Tempered glass'],['中空玻璃','Insulating glass'],['夹胶玻璃','Laminated glass']],ok:2,
       why:['夹胶玻璃中间有胶片。钢化玻璃碎成小颗粒，中空玻璃的强项是保温。','Laminated glass has an interlayer. Tempered glass breaks into small pieces, and insulating glass is for warmth.']},
+    {q:['单元式幕墙装好玻璃再发，能避开美国的铝挤压材双反令吗？','Does fitting the glass first keep a curtain wall unit outside the US extrusion orders?'],a:[['能，成品不算型材','Yes, a finished unit is not an extrusion'],['换个港口就能','Yes, through another port'],['不能，已被裁定在范围内','No, it has been ruled in scope']],ok:2,
+      why:['商务部裁定幕墙单元在范围内，联邦巡回上诉法院 2019 年维持。带玻璃的整窗整门在范围外，两者别混。','Commerce ruled the units in scope and the Federal Circuit upheld it in 2019. Finished windows and doors with glass are outside, so keep the two apart.']},
     {q:['CSA W47.1 认证的是谁？','Who is certified under CSA W47.1?'],a:[['焊工个人','The individual welder'],['焊接企业','The welding company'],['焊条','The electrode']],ok:1,
       why:['它认证的是企业体系。焊工个人另有资格考试。','It certifies the company’s system. Individual welders take a separate test.']}
   ]

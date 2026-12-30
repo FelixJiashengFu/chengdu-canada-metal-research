@@ -1,8 +1,9 @@
+<div class="view" id="view-china" data-group="cn" data-sub>
   <section class="chapter domestic" id="china" aria-labelledby="china-title">
-    <div class="wrap">
+    <header class="banner cn"><div class="wrap">
       <div class="research-heading">
         <div>
-          <h2 id="china-title" data-en="Projects in China">国内项目</h2>
+          <h2 id="china-title" data-en="China: projects open and under way">中国：在招与在建的工程项目</h2>
           <p data-en="Government, state-owned and private work that needs what Lisheng supplies. Checked through 29 December 2026.">政府、国企和民营业主的项目，按立圣能供的产品归类。核对至 2026 年 12 月 29 日。</p>
         </div>
         <div class="research-actions">
@@ -10,6 +11,8 @@
           <button type="button" id="china-export"><svg class="ic" aria-hidden="true"><use href="#download"/></svg><span data-en="Export list">导出名单</span></button>
         </div>
       </div>
+    </div></header>
+    <div class="wrap">
       <div class="cn-overview">
         <div class="matrix-frame">
           <table id="china-matrix" class="cn-matrix">
@@ -37,18 +40,32 @@
       <div id="china-list"></div>
       <button type="button" id="china-more" class="cn-more" hidden></button>
       <noscript><p><a href="@REPO@/tree/main/research/china-projects-20261229" target="_blank" rel="noopener noreferrer" data-en="Open the project list and sources in the repository">在研究仓库查看项目名单与出处</a></p></noscript>
-      <details class="research-detail" id="china-market">
-        <summary><span data-en="The market behind these projects">这些项目背后的市场</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
-        <div>@CHINA_MARKET@</div>
-      </details>
-      <details class="research-detail" id="china-rules">
-        <summary><span data-en="Bidding, qualification and payment rules">投标、资质与收款规则</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
-        <div>@CHINA_RULES@</div>
-      </details>
-      <details class="research-detail" id="china-method">
-        <summary><span data-en="How the list was compiled">名单怎么来的</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
-        <div>@CHINA_METHOD@</div>
-      </details>
     </div>
   </section>
+</div>
+<div class="view" id="view-china-context" data-group="cn" data-sub>
+  <section class="chapter cn-context" id="china-context" aria-labelledby="china-context-title">
+    <div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="china-context-title" data-en="The market and the rules at home">国内市场的底数，投标收款的规矩</h2>
+          <p data-en="Official figures through November 2026, and the rules that decide who may bid and when the money comes.">官方数据截至 2026 年 11 月。谁能投、要交什么保证、多久能收到钱，逐条附出处。</p>
+        </div>
+        <a class="go" href="#china"><span data-en="Back to the projects">回到工程项目</span><svg class="ic" aria-hidden="true"><use href="#arr"/></svg></a>
+      </div>
+      <section class="cn-block" id="china-market" aria-labelledby="china-market-title">
+        <h3 id="china-market-title" data-en="The market behind these projects">这些项目背后的市场</h3>
+        <div>@CHINA_MARKET@</div>
+      </section>
+      <section class="cn-block" id="china-rules" aria-labelledby="china-rules-title">
+        <h3 id="china-rules-title" data-en="Bidding, qualification and payment rules">投标、资质与收款规则</h3>
+        <div>@CHINA_RULES@</div>
+      </section>
+      <section class="cn-block" id="china-method" aria-labelledby="china-method-title">
+        <h3 id="china-method-title" data-en="How the list was compiled">名单怎么来的</h3>
+        <div>@CHINA_METHOD@</div>
+      </section>
+    </div>
+  </section>
+</div>
   <script type="application/json" id="china-data">@CHINA_DATA@</script>

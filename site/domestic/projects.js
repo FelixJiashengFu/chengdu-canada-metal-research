@@ -287,7 +287,7 @@
       if (target) {
         target.open = true;
         target.querySelector('summary').focus({ preventScroll: true });
-        target.scrollIntoView({ block: 'start' });
+        portalViews.to(target);
       }
     }
   }
@@ -345,7 +345,7 @@
       if (family && owner) td.dataset.heat = n ? Math.ceil(Math.sqrt(n / peak) * 5) : 0;
       const b = action(String(n), () => {
         choose({ family, owner });
-        $('china-status').scrollIntoView({ block: 'center' });
+        portalViews.to($('china-status'), 'center');
       });
       b.dataset.family = family;
       b.dataset.owner = owner;
@@ -491,14 +491,7 @@
     choose(values);
     marketKit.focus('china-title');
   };
-  // Links to a folded panel should also unfold it.
-  const unfold = hash => {
-    if (['#china-market', '#china-rules', '#china-method'].includes(hash)) $(hash.slice(1)).open = true;
-  };
-  for (const a of document.querySelectorAll('a[href^="#china-"]'))
-    a.addEventListener('click', () => unfold(a.hash));
-  unfold(location.hash);
-  // The full list is a separate file. Fetch it as the visitor approaches this section.
+  // The full list is a separate file. Fetch it once this view is open.
   if ('IntersectionObserver' in window && !chosen() && !wanted) {
     const watch = new IntersectionObserver(
       entries => {
@@ -508,6 +501,6 @@
       },
       { rootMargin: '300px' }
     );
-    watch.observe(list);
+    watch.observe(document.getElementById('china'));
   } else refresh();
 })();

@@ -19,6 +19,7 @@ def checkout_files(private):
         'assets/toronto.webp':'site/assets/toronto.webp',
         'assets/toronto-small.avif':'site/assets/toronto-small.avif',
         'assets/toronto-wide.avif':'site/assets/toronto-wide.avif',
+        'assets/america.webp':'site/assets/america.webp',
         'assets/welding.webp':'site/assets/welding.webp',
         'assets/brand.svg':'site/brand.svg',
         'assets/rail.webp':'site/company/assets/station/rail-joint.webp',

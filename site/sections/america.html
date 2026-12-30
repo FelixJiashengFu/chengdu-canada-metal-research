@@ -1,0 +1,159 @@
+<div class="view" id="view-us" data-group="us" data-sub>
+  <section class="chapter us" id="us" aria-labelledby="us-title">
+    <header class="banner us"><div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="us-title" data-en="United States: the largest market, and the hardest door">美国市场：盘子最大，门也关得最紧</h2>
+          <p data-en="Construction data through October 2026 from the Census Bureau. Import data through October 2026 from UN Comtrade.">建筑投资取自美国人口普查局，进口额取自联合国贸易数据库，均截至 2026 年 10 月。</p>
+        </div>
+        <div class="research-actions">
+          <button type="button" id="us-share"><svg class="ic" aria-hidden="true"><use href="#link-icon"/></svg><span data-en="Copy link">复制链接</span></button>
+          <button type="button" id="us-export"><svg class="ic" aria-hidden="true"><use href="#download"/></svg><span data-en="Export data">导出数据</span></button>
+        </div>
+      </div>
+    </div></header>
+    <div class="wrap">
+      <p id="us-message" class="research-message" role="status"></p>
+      <dl class="us-kpis">
+        <div><dt data-en="Construction spending, Jan to Oct">建筑业投资，1 至 10 月</dt><dd><b><i data-en="@TOTAL_EN_NUMBER@">@TOTAL_NUMBER@</i> <small data-en="@TOTAL_EN_UNIT@">@TOTAL_UNIT@</small></b><span data-en="@TOTAL_CHANGE@ year over year">同比 @TOTAL_CHANGE@</span></dd></div>
+        <div><dt data-en="Non-residential">其中非住宅</dt><dd><b><i data-en="@NONRES_EN_NUMBER@">@NONRES_NUMBER@</i> <small data-en="@NONRES_EN_UNIT@">@NONRES_UNIT@</small></b><span data-en="@NONRES_CHANGE@ year over year">同比 @NONRES_CHANGE@</span></dd></div>
+        <div><dt data-en="China’s share of aluminium window imports">铝门窗进口里的中国占比</dt><dd><b>@US_SHARE@</b><span data-en="down from @US_SHARE_2024@ in 2024">2024 年为 @US_SHARE_2024@</span></dd></div>
+        <div><dt data-en="Statutory duty on a finished window">成品铝窗的法定关税</dt><dd><b>@WINDOW@</b><span data-en="before freight and state tax">未含运费与州税</span></dd></div>
+      </dl>
+      <div class="us-pair">
+        <section aria-labelledby="us-types-title">
+          <div class="us-top">
+            <h3 id="us-types-title" data-en="Where the money goes">钱花在哪类建筑上</h3>
+            <div class="us-switch" role="group" aria-label="排列方式" data-label="Order by" id="us-types-order">
+              <button type="button" data-order="amount" aria-pressed="true" data-en="By amount">按金额</button>
+              <button type="button" data-order="change" aria-pressed="false" data-en="By change">按增减</button>
+            </div>
+          </div>
+          <div class="us-types" id="us-types">@TYPES@</div>
+          <p class="note" data-en="Non-residential work by type, January to October, unadjusted, US$ billion. The pale bar is 2025.">非住宅各类 1 至 10 月未季调金额，单位亿美元。浅色条是 2025 年同期。</p>
+        </section>
+        <section aria-labelledby="us-share-title">
+          <div class="us-top"><h3 id="us-share-title" data-en="Chinese windows are losing ground">中国铝门窗在往外退</h3></div>
+          <div class="us-years">@YEARS@</div>
+          <h4 data-en="Month by month, 2026">2026 年逐月</h4>
+          <div class="us-months">@MONTHS@</div>
+          <p class="note" data-en="China-origin value as a share of all US imports under HS 761010. Total imports for ten months of 2026: @IMPORTS_EN@.">HS 761010 下中国原产额占美国进口总额的比例。2026 年前十个月进口总额 @IMPORTS@。</p>
+        </section>
+      </div>
+      <section class="us-goods" aria-labelledby="us-goods-title">
+        <div class="us-top">
+          <div>
+            <h3 id="us-goods-title" data-en="Who supplies the 14 products">14 类货品，美国从谁手里买</h3>
+            <p data-en="China still leads in hardware and tempered glass. In extrusions it has all but left, and Canada and Mexico hold the ground.">五金和钢化玻璃里，中国货还占四成上下。型材几乎退出，加拿大和墨西哥接了位置。</p>
+          </div>
+          <div class="us-switch" role="group" aria-label="按来源排序" data-label="Sort by origin" id="us-goods-order">
+            <button type="button" data-origin="china" aria-pressed="true" data-en="China">中国</button>
+            <button type="button" data-origin="canada" aria-pressed="false" data-en="Canada">加拿大</button>
+            <button type="button" data-origin="mexico" aria-pressed="false" data-en="Mexico">墨西哥</button>
+          </div>
+        </div>
+        <p class="us-legend" aria-hidden="true"><span class="china" data-en="China">中国</span><span class="canada" data-en="Canada">加拿大</span><span class="mexico" data-en="Mexico">墨西哥</span><span class="other" data-en="All others">其他来源</span></p>
+        <div class="us-stacks" id="us-stacks">@GOODS@</div>
+        <p class="note" data-en="US general imports in 2024 at CIF value, the latest full year checked for all three origins. Six-digit codes include uses beyond façades.">2024 年美国一般进口，到岸价口径，是三个来源都核过的最近完整年度。六位编码里也包含幕墙以外的用途。</p>
+      </section>
+      <section class="us-notes" aria-labelledby="us-notes-title">
+        <h3 id="us-notes-title" data-en="Reading the numbers">数字背后</h3>
+        <div>@MARKET@</div>
+      </section>
+      <details class="research-detail" id="us-values">
+        <summary><span data-en="Exact values">查看原值</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div class="us-tables">@TABLES@</div>
+      </details>
+      <details class="research-detail" id="us-method">
+        <summary><span data-en="Sources and limits">数据来源与限制</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div>@METHOD@</div>
+      </details>
+    </div>
+  </section>
+</div>
+<div class="view" id="view-us-duty" data-group="us" data-sub>
+  <section class="chapter us" id="us-duty" aria-labelledby="us-duty-title">
+    <div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="us-duty-title" data-en="What a shipment from Chengdu pays at the US border">成都发货，到美国口岸要交多少税</h2>
+          <p data-en="Chinese origin, entry on 29 December 2026, tariff schedule 2026 Revision 24. Choose a product and enter its customs value.">中国原产，2026 年 12 月 29 日入境，税则 2026 年第 24 版。选一种产品，填完税价格。</p>
+        </div>
+      </div>
+      <div class="duty">
+        <div>
+          <div class="duty-list" id="duty-list" role="group" aria-label="选择产品" data-label="Choose a product">@DUTIES@</div>
+          <p class="us-legend duty-legend" aria-hidden="true"><span class="mfn" data-en="Base rate">基本税率</span><span class="s232" data-en="Section 232">232 钢铝</span><span class="s301" data-en="Section 301">301 对华</span><span class="labour" data-en="Forced-labour 301">301 强迫劳动</span></p>
+        </div>
+        <section class="duty-panel" aria-labelledby="duty-name">
+          <h3 id="duty-name" data-en="Aluminium doors and windows">铝合金门窗</h3>
+          <p id="duty-code">HTS 7610.10.00</p>
+          <div class="duty-total"><strong id="duty-total">@WINDOW@</strong><span id="duty-kind" data-en="of customs value in duty">完税价格的法定关税</span></div>
+          <div id="duty-bar" class="duty-bar" aria-hidden="true"></div>
+          <div class="duty-input">
+            <label for="duty-value" data-en="Customs value, US$">完税价格，美元</label>
+            <input type="text" inputmode="numeric" id="duty-value" value="100,000" maxlength="13" autocomplete="off">
+          </div>
+          <label class="duty-check"><input type="checkbox" id="duty-remedy"><span id="duty-remedy-label" data-en="Add the trade remedy rate found">计入已查到的双反税率</span></label>
+          <div id="duty-lines" role="status"></div>
+          <p id="duty-note"></p>
+          <p id="duty-links" class="duty-links"></p>
+          <noscript><p data-en="Turn on JavaScript to work out amounts. The list shows every rate.">启用 JavaScript 可以计算金额，左侧列出了全部税率。</p></noscript>
+        </section>
+      </div>
+      <section class="us-orders" aria-labelledby="us-orders-title">
+        <h3 id="us-orders-title" data-en="Four trade remedies sit on top">四道双反令，在关税之外另算</h3>
+        <div>@REMEDIES@</div>
+      </section>
+      <section class="us-dates" aria-labelledby="us-dates-title">
+        <h3 id="us-dates-title" data-en="Dates to watch">要盯的日子</h3>
+        <ol>@DATES@</ol>
+      </section>
+      <p class="note duty-foot" data-en="A planning estimate, not a customs ruling. Classification, origin and scope are decided by US Customs and the Department of Commerce. Ask a licensed broker before quoting.">这是报价前的估算，不是海关裁定。归类、原产地和双反范围由美国海关与商务部认定，报价前请持牌报关行复核。</p>
+    </div>
+  </section>
+</div>
+<div class="view" id="view-us-rules" data-group="us" data-sub>
+  <section class="chapter us" id="us-rules" aria-labelledby="us-rules-title">
+    <div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="us-rules-title" data-en="The rules that decide whether you can bid at all">先看这些规则，再决定要不要报价</h2>
+          <p data-en="Each entry gives the rule, its source and what it means for Lisheng.">每条写明规定、出处，以及对立圣意味着什么。</p>
+        </div>
+      </div>
+      <div class="tabs" id="us-rule-tabs" role="group" aria-label="规则分类" data-label="Rule groups">@RULE_TABS@</div>
+      <div class="us-rules" id="us-rule-list">@RULES@</div>
+    </div>
+  </section>
+</div>
+<div class="view" id="view-us-states" data-group="us" data-sub>
+  <section class="chapter us" id="us-states" aria-labelledby="us-states-title">
+    <div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="us-states-title" data-en="Which states first, and whom to call">先去哪几个州，先找哪类公司</h2>
+          <p data-en="Construction jobs from November 2025 to November 2026. Employment rose in 38 states.">建筑业岗位数，2025 年 11 月至 2026 年 11 月的变化。38 个州增加。</p>
+        </div>
+      </div>
+      <div class="us-map">
+        <div class="us-jobs">@STATES@
+          <p class="note"><span data-en="Seven of the largest gains and five of the largest losses, as reported by the contractors’ association.">承包商协会列出的七个主要增长州和五个主要下降州。</span> <a class="ref-link" href="https://designandbuildwithmetal.com/industry-news/2026/12/21/construction-employment-up-in-38-states-for-november-year-over-year" target="_blank" rel="noopener noreferrer" data-en="AGC analysis, 21 Dec 2026 ↗">AGC 就业分析 2026.12.21 ↗</a></p>
+        </div>
+        <ol class="us-picks">
+          <li><h3 data-en="Texas">得克萨斯</h3><p data-en="27,500 more construction jobs in a year, the largest gain. There is no state licence for general contractors, and cities handle registration. A good place to test small railing and door packages.">一年增加 27,500 个建筑岗位，全美最多。没有州级总承包执照，由城市登记管理。适合先拿护栏和门的小包试手。</p></li>
+          <li><h3 data-en="Ohio, Indiana, Illinois">俄亥俄、印第安纳、伊利诺伊</h3><p data-en="44,800 more jobs across three neighbouring states, the densest cluster of growth. One local installer can cover all three.">三个相邻的州合计增加 44,800 个岗位，增量最集中。找到一家本地安装方，就能照顾到这一片。</p></li>
+          <li><h3 data-en="New York, New Jersey, California">纽约、新泽西、加利福尼亚</h3><p data-en="Jobs are shrinking in all three, and California adds a C-17 licence for glazing. Keep them for later.">三个州的岗位都在减少，加州做玻璃安装还要 C-17 执照。放到后面。</p></li>
+        </ol>
+      </div>
+      <section class="us-sample" aria-labelledby="us-sample-title">
+        <div class="us-top"><div>
+          <h3 id="us-sample-title" data-en="A sample of @FIRMS@ companies">@FIRMS@ 家样本，按能谈什么来分</h3>
+          <p data-en="Each firm’s products were checked on its own site. The full list is in the offline package.">逐家打开官网核对过主营产品，名单收在完整资料包里。</p>
+        </div></div>
+        <div class="us-kinds">@KINDS@</div>
+@DIRECTORY@      </section>
+    </div>
+  </section>
+</div>
+<script type="application/json" id="us-data">@DATA@</script>

@@ -41,6 +41,11 @@ async function visit(browser,url,width=1440){
   await page.goto(url);await page.evaluate(()=>document.fonts.ready);
   return page;
 }
+// Each part of the study is a view of its own. This opens one the way its tab does.
+const show=async(page,id)=>{
+  await page.waitForFunction(()=>typeof portalViews!=='undefined');
+  await page.evaluate(key=>portalViews.open(key),id);
+};
 async function fit(page,label){
   const spill=await page.evaluate(()=>{
     const doc=document.documentElement;
@@ -67,61 +72,33 @@ async function navigation(page){
     await page.keyboard.press('Escape');
     assert.equal(await mobile.getAttribute('aria-expanded'),'false');
     assert(await mobile.evaluate(el=>el===document.activeElement));
-  }
-}
-async function researchNavigation(p){
-  await navigation(p);
-  const menu=p.locator('#menu'),head=p.locator('.sitehead');
-  const opacity=()=>head.evaluate(el=>getComputedStyle(el,'::before').opacity);
-  const compact=await p.evaluate(()=>matchMedia('(max-width: 58.75em)').matches);
-  assert.equal(await menu.isVisible(),compact);
-  assert.equal(await opacity(),'0');
-  if(compact){
-    await menu.click();
-    assert.equal(await opacity(),'1');
-    await p.locator('#primary a').last().focus();
-    await p.keyboard.press('Tab');
-    assert.equal(await menu.getAttribute('aria-expanded'),'false');
-    assert(await p.locator('main :focus').count());
-    await menu.click();
-  }
-  // Jump past the lazy project list. Its first render must not displace the target.
-  await p.locator('#primary a[href="#market"]').click();
-  await p.locator('#china-list .cn-row').first().waitFor({state:'attached'});
-  const aligned=()=>p.waitForFunction(()=>Math.abs(document.querySelector('#market').getBoundingClientRect().top-
-    document.querySelector('.sitehead').getBoundingClientRect().bottom)<1);
-  await aligned();
-  await p.locator('.sitehead.solid #primary a[href="#market"][aria-current="location"]').waitFor({state:'attached'});
-  assert.equal(await menu.getAttribute('aria-expanded'),'false');
-  assert(await p.locator('#market').evaluate(el=>el===document.activeElement));
-  assert.equal(await opacity(),'1');
-  if(await p.locator('#lang').count()){
-    for(const label of [/^\d+ projects?$/, /^全部项目 \d+ 个$/]){
-      // Avoid scrolling a sticky control into the viewport before pressing it.
-      const box=await p.locator('#lang').boundingBox();
-      await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
-      await p.locator('#china-status').filter({hasText:label}).waitFor();
-      await aligned();
-      assert.equal(new URL(p.url()).hash,'#market');
+    if(await page.locator('#views').count()){
+      // Tabbing past the last tab closes the menu and goes on into the page.
+      await mobile.click();
+      await page.locator('#primary a').last().focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await mobile.getAttribute('aria-expanded'),'false');
+      assert(await page.locator('main :focus').count());
+      await page.evaluate(()=>{document.activeElement.blur();scrollTo(0,0);});
     }
   }
-  await head.locator('.brand').click();
-  await p.locator('.sitehead:not(.solid) #primary a[href="#home"][aria-current="location"]').waitFor({state:'attached'});
-  assert.equal(await opacity(),'0');
 }
 // Every interactive section has to answer: no empty panels, no dead buttons, in both languages.
 async function explore(p,width){
   const text=s=>p.locator(s).innerText();
+  await show(p,'home');
   for(const key of ['provinces','records','checks','sources']){
     await p.locator('[data-fact='+key+']').click();
     assert(await p.locator('#fact .fact-row').count()>=2);await fit(p,'fact '+key+' '+width);
     await p.keyboard.press('Escape');
   }
-  await p.locator('[data-fact=checks]').click();
+  await show(p,'home');await p.locator('[data-fact=checks]').click();
   const sums=(await p.locator('#fact .fact-row b').allTextContents()).map(Number);
   assert.equal(sums.reduce((a,b)=>a+b),208);
   await p.locator('#fact .fact-row').nth(2).click();
   assert.equal(await p.locator('.column').nth(7).getAttribute('aria-pressed'),'true');
+  assert(await p.locator('#journey').isVisible(),'a fact row opens the view it points at');
+  await show(p,'provinces');
   for(const code of ['ON','QC','NS','NB','NL','PE']){
     await p.locator('.region-link[data-prov='+code+']').click();
     assert.equal(await p.locator('#province-detail .cover-row').count(),10);
@@ -129,7 +106,7 @@ async function explore(p,width){
     await fit(p,'province '+code+' '+width);
   }
   await p.locator('#close-mix').click();
-  const titles=new Set();
+  const titles=new Set();await show(p,'facade');
   for(let i=0;i<7;i++){
     await p.locator('#part-buttons button').nth(i).click();
     titles.add(await text('#part-panel h3'));
@@ -137,34 +114,38 @@ async function explore(p,width){
   }
   assert.equal(titles.size,7);
   for(const v of ['0','100']){await p.locator('#facade-slider').fill(v);await fit(p,'facade '+v+' '+width);}
-  const chapters=new Set();
+  const chapters=new Set();await show(p,'journey');
   for(let i=0;i<17;i++){await p.locator('.column').nth(i).click();chapters.add(await text('#chapter-panel h3'));}
   assert.equal(chapters.size,17);
-  const terms=await p.locator('.term').count();assert.equal(terms,21);
+  await show(p,'terms');
+  const terms=await p.locator('.term').count();assert.equal(terms,28);
   for(let i=0;i<terms;i++){await p.locator('.term').nth(i).click();assert((await text('#term-panel')).length>20);}
   await p.locator('#term-search').fill('zzzz');assert.equal(await p.locator('.term').count(),0);
   await p.locator('#term-search').fill('');
-  for(const v of ['0','480','1425']){await p.locator('#clock-slider').fill(v);assert.equal(await p.locator('.clock-row').count(),4);}
-  for(let i=0;i<6;i++){
+  await show(p,'calls');
+  for(const v of ['0','480','1425']){await p.locator('#clock-slider').fill(v);assert.equal(await p.locator('.clock-row').count(),6);}
+  await show(p,'quiz');
+  for(let i=0;i<8;i++){
     await p.locator('.option').first().click();
     assert.equal(await p.locator('.option.right').count(),1);
     await p.locator('#quiz-card .btn').click();
   }
-  assert.match(await text('.score'),/^\d \/ 6$/);await p.locator('#quiz-card .btn').click();
+  assert.match(await text('.score'),/^\d \/ 8$/);await p.locator('#quiz-card .btn').click();
   await fit(p,'explore '+width);
 }
 async function overview(browser,base){
   for(const width of viewports){
     const p=await visit(browser,base,width);
-    await researchNavigation(p);
+    await navigation(p);
     assert.equal(await p.locator('h1').count(),1);
-    for(let i=0;i<4;i++){
+    for(let i=0;i<5;i++){
       assert.equal(await p.locator('.page:visible').count(),1);
       await fit(p,'overview '+width+' '+i);
       await p.locator('#next').click();
     }
     assert.equal(await p.locator('#position').textContent(),'01');
     await explore(p,width);
+    await show(p,'provinces');
     const stats=[['',400],['G',178],['P',116],['W',89],['T',17]];
     for(const [value,n] of stats){
       await p.locator('#business').selectOption(value);
@@ -185,7 +166,8 @@ async function overview(browser,base){
     assert.match(await p.locator('.corporate').getAttribute('href'),/lang=en/);
     await p.locator('#close-mix').click();
     await explore(p,width);
-    for(let i=0;i<4;i++){
+    await show(p,'home');
+    for(let i=0;i<5;i++){
       await p.locator('#previous').click();
       await fit(p,'overview EN '+width+' '+i);
     }
@@ -195,10 +177,10 @@ async function overview(browser,base){
     assert.equal(await p.locator('#repo-link').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research');
     assert.equal(await p.locator('#members .btn').getAttribute('href'),'https://github.com/FelixJiashengFu/chengdu-canada-metal-research/archive/refs/heads/main.zip');
     assert.equal(await p.locator('#member-files details a').count(),7);
-    if(width===1440)console.log('Overview header tree:',(await p.locator('header').ariaSnapshot()).slice(0,470));
+    if(width===1440)console.log('Overview header tree:',(await p.locator('.sitehead').ariaSnapshot()).slice(0,470));
     await p.close();
   }
-  console.log('OK public overview, aggregates, 4 topics and keyboard at',viewports);
+  console.log('OK public overview, aggregates, 5 topics and keyboard at',viewports);
 }
 async function details(p,width){
   const title=()=>p.locator('#sheet-title').innerText(),names=new Set();
@@ -354,20 +336,24 @@ async function company(browser,url){
 async function members(browser,base){
   for(const width of viewports){
     const p=await visit(browser,base+'index.html',width);
-    await researchNavigation(p);
     await fit(p,'members '+width);
+    await show(p,'provinces');
     for(let i=0;i<6;i++){await p.locator('#province-tabs button').nth(i).click();assert.equal(await p.locator('#province-detail .cover-row').count(),10);}
-    assert.equal(await p.locator('#peek-tabs button').count(),17);
-    for(let i=0;i<17;i++){await p.locator('#peek-tabs button').nth(i).click();assert(await p.locator('#peek-table th').count()>1);}
+    await show(p,'library');
+    assert.equal(await p.locator('#peek-tabs button').count(),23);
+    for(let i=0;i<23;i++){await p.locator('#peek-tabs button').nth(i).click();assert(await p.locator('#peek-table th').count()>1);}
+    await show(p,'procurement');
     for(let i=0;i<3;i++)await p.locator('.evidence summary').nth(i).click();
     await fit(p,'members open '+width);
     await p.keyboard.press('/');await p.locator('#lucky').click();assert(await p.locator('#results .hit').count()>0);await p.keyboard.press('Escape');
+    await show(p,'facade');
     await p.locator('#part-buttons button').nth(3).click();await p.locator('#part-panel .cover-row').first().click();
     await p.locator('#companyRows tbody tr').first().waitFor();
     assert.match(await p.locator('#resultCount').textContent(),/^36 条/);
     await p.locator('#lucky-firm').click();await p.locator('[data-turn="1"]').click();
     assert.match(await p.locator('.dossier-nav span').innerText(),/\/ 36 份/);await fit(p,'dossier '+width);
     await p.keyboard.press('Escape');await p.locator('.portal-home').click();
+    await show(p,'provinces');
     await p.locator('#business').selectOption('G');
     await p.locator('.region-link[data-prov="ON"]').click();
     await p.locator('#companyRows tbody tr').first().waitFor();
@@ -397,18 +383,20 @@ async function members(browser,base){
     assert.match(await p.locator('#modalTitle').textContent(),/Alumicor/);
     await p.keyboard.press('Escape');
     await p.locator('.portal-home').click();
+    await show(p,'procurement');
     await p.locator('.materials td a').nth(1).click();
     await p.locator('#companyRows tbody tr').first().waitFor();
     assert.equal(await p.locator('#product').inputValue(),'M2');
     assert.equal(await p.locator('#level').inputValue(),'2');
     await p.locator('.portal-home').click();
+    await show(p,'references');
     await p.locator('#references button').click();
     await p.locator('#query').fill('S0001');await p.keyboard.press('Enter');
     await p.locator('#sourceRows tbody tr').first().waitFor();
     assert.equal(await p.locator('#srcq').inputValue(),'S0001');
     assert.equal(await p.locator('#sourceRows tbody tr').count(),1);
     await p.locator('.portal-home').click();
-    await p.locator('.totals a').nth(3).click();
+    await p.locator('.totals a[href$="#tasks"]').click();
     await p.locator('#tasks:visible').waitFor();
     await fit(p,'tasks '+width);
     assert.equal(await p.locator('article.task').count(),208);

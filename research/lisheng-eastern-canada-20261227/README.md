@@ -1,4 +1,4 @@
-[中加金属研究](../../README.md)　/　[市场跟踪](../eastern-markets-20261229/README.md)　/　企业调查
+[中美加金属研究](../../README.md)　/　[市场跟踪](../eastern-markets-20261229/README.md)　/　企业调查
 
 # 成都立圣与加拿大东部六省的业务对照
 

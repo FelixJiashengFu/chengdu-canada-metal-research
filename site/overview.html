@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="按产品查国内政府、国企与民营工程项目，对比加拿大东部六省的建筑投资、中国原产与全球进口额及行业经营地点数。按十类产品筛选 400 份企业档案，查阅幕墙材料、工程准入手册和数据来源。">
-  <meta name="theme-color" content="#102a46">
+  <meta name="description" content="中国、美国、加拿大三地的金属与幕墙市场研究。按产品查国内工程项目，测算中国货到美国口岸的关税，对比加拿大东部六省的建筑投资与进口，筛选 400 份企业档案，查阅工程准入手册和数据来源。">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="中加金属研究 | 国内工程项目与加拿大东部六省市场">
-  <meta property="og:description" content="加拿大统计局 46 个月数据，18 类商品的进口对照，六省企业样本与工程准入研究。">
+  <meta property="og:title" content="中美加金属研究 | 国内工程项目、美国关税与加拿大东部六省市场">
+  <meta property="og:description" content="国内 273 个工程项目，美国 12 类产品的关税测算，加拿大六省的投资、进口与企业样本。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
-  <title>中加金属研究 · 国内工程项目与加拿大东部六省市场</title>
+  <title>中美加金属研究 · 国内工程项目、美国关税与加拿大东部六省市场</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="preload" href="assets/toronto-small.avif" as="image" type="image/avif" fetchpriority="high" media="(max-width:720px)">
   <link rel="preload" href="assets/toronto-wide.avif" as="image" type="image/avif" fetchpriority="high" media="(min-width:720.01px)">
@@ -21,16 +21,16 @@
 @ICONS@
 <header class="sitehead">
   <div class="wrap bar">
-    <a class="brand" href="#home"><img src="assets/brand.svg" width="43" height="43" alt=""><span><b data-en="Metal Research">中加金属研究</b><small lang="en" data-en="CHINA · CANADA">CN–CA METAL RESEARCH</small></span></a>
+    <a class="brand" href="#home"><img src="assets/brand.svg" width="43" height="43" alt=""><span><b data-en="Metal Research">中美加金属研究</b><small lang="en" data-en="CHINA · US · CANADA">CHINA · US · CANADA</small></span></a>
     <nav id="primary" aria-label="主要导航" data-label="Main navigation">
-      <a href="#home" aria-current="location" data-en="Overview">概览</a>
-      <a href="#china" data-en="China">国内项目</a>
-      <a href="#market" data-en="Market data">市场数据</a>
-      <a href="#match" data-en="Products">产品对照</a>
-      <a href="#provinces" data-en="Provinces">六省分布</a>
-      <a href="#facade" data-en="Façade">幕墙拆解</a>
-      <a href="#journey" data-en="Guide">工程手册</a>
-      <a href="#members" data-en="Resources">研究资料</a>
+      <a href="#home" data-group="home" data-en="Overview">概览</a>
+      <a href="#china" data-group="cn" data-en="China">中国</a>
+      <a href="#us" data-group="us" data-en="US">美国</a>
+      <a href="#market" data-group="ca" data-en="Canada">加拿大</a>
+      <a href="#compare" data-group="tri" data-en="Compare">中美加对比</a>
+      <a href="#facade" data-group="eng" data-en="Engineering">工程</a>
+      <a href="#members" data-group="files" data-en="Files">资料</a>
+      <i class="ink" aria-hidden="true"></i>
     </nav>
     <div class="tools">
       <!-- RESEARCH_LOCALE -->
@@ -40,19 +40,39 @@
       <button type="button" class="menu" id="menu" aria-expanded="false" aria-label="主菜单" data-label="Menu" aria-controls="primary">@ICON_MENU@</button>
     </div>
   </div>
+  <nav id="secondary" aria-label="本栏目页面" data-label="Pages in this part">
+    <div class="wrap" data-group="cn"><a href="#china" data-en="Projects">工程项目</a><a href="#china-context" data-en="Market and rules">市场与规则</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="us"><a href="#us" data-en="Market">市场</a><a href="#us-duty" data-en="Duty">关税测算</a><a href="#us-rules" data-en="Rules">准入规则</a><a href="#us-states" data-en="States and firms">各州与企业</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="ca"><a href="#market" data-en="Market data">市场数据</a><a href="#match" data-en="Products">产品对照</a><a href="#provinces" data-en="Provinces">六省分布</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="tri"><a href="#compare" data-en="Market and rules">市场与规则</a><a href="#calls" data-en="Time to call">通话时间</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="eng"><a href="#facade" data-en="Façade">幕墙拆解</a><a href="#journey" data-en="Guide">工程手册</a><a href="#terms" data-en="Terms">术语与小题</a><i class="ink" aria-hidden="true"></i></div>
+  </nav>
 </header>
 <main id="main">
+<div id="views">
+<div class="view" id="view-home" data-group="home">
   <section id="feature" aria-label="研究专题" data-label="Featured topics" aria-roledescription="轮播">
-    <h1 class="visually-hidden" data-en="Metalwork projects in China and the Eastern Canadian market">国内金属与幕墙工程项目，加拿大东部六省市场研究</h1>
+    <h1 class="visually-hidden" data-en="Metalwork markets in China, the United States and Eastern Canada">中国、美国与加拿大东部六省的金属与幕墙市场研究</h1>
     <div class="slides">
       <article class="page toronto" aria-labelledby="slide1">
         <div class="wrap cover">
-          <p class="tagline"><span data-en="Market research">市场研究</span><i></i><time datetime="2026-12-29">2026.12.29</time></p>
-          <h2 id="slide1"><span data-en="Metals and façades">加拿大东部六省</span><br><span data-en="in Eastern Canada">金属与幕墙市场研究</span></h2>
-          <p class="deck" data-en="Compare building investment and imports across six provinces. Explore 400 profiles by product, from glass to finished windows.">从建筑投资和中加贸易看六省市场，<br class="wide">按幕墙、门窗和金属材料对照 400 份企业档案。</p>
+          <p class="tagline"><span data-en="Three markets">三国总览</span><i></i><time datetime="2026-12-30">2026.12.30</time></p>
+          <h2 id="slide1"><span data-en="Metals and façades">中美加三地</span><br><span data-en="in three markets">金属与幕墙市场研究</span></h2>
+          <p class="deck" data-en="Hold the ground at home, put the main effort into Canada, and test the US in small steps. Every figure carries its source.">国内守住，加拿大主攻，美国小步试。<br class="wide">市场、关税、准入和付款放在一起比，每个数字都有出处。</p>
           <div class="buttons">
-            <a class="btn strong" href="#market"><span data-en="Market data">对比六省市场</span>@ICON_ARR@</a>
-            <a class="btn glass" href="#match"><span data-en="Match products">查产品覆盖</span>@ICON_ARR@</a>
+            <a class="btn strong" href="#compare"><span data-en="Compare the three">看三国对比</span>@ICON_ARR@</a>
+            <a class="btn glass" href="#market"><span data-en="Six provinces">对比加拿大六省</span>@ICON_ARR@</a>
+          </div>
+        </div>
+      </article>
+      <article class="page america" aria-labelledby="slide5" hidden>
+        <div class="wrap cover">
+          <p class="tagline"><span data-en="United States">美国市场</span><i></i><time datetime="2026-12-30">2026.12.30</time></p>
+          <h2 id="slide5"><span data-en="United States:">美国市场</span><br><span data-en="duty first, price second">先算税，再谈价</span></h2>
+          <p class="deck" data-en="A finished aluminium window from Chengdu carries @WINDOW@ in statutory duty. See the market, the rates for @DUTY_COUNT@ products and the rules that decide a bid.">成都的成品铝窗到美国口岸，法定关税合计 @WINDOW@。<br class="wide">市场数据、@DUTY_COUNT@ 类产品税率和准入规则，逐条附出处。</p>
+          <div class="buttons">
+            <a class="btn strong" href="#us-duty"><span data-en="Work out the duty">算一票货的关税</span>@ICON_ARR@</a>
+            <a class="btn glass" href="#us"><span data-en="US market">看美国市场</span>@ICON_ARR@</a>
           </div>
         </div>
       </article>
@@ -93,7 +113,7 @@
     <div class="wrap switchbar">
 @TOPICS@
       <div class="switch" role="group" aria-label="切换专题" data-label="Change featured topic">
-        <span class="paging"><b id="position">01</b><i></i>04</span>
+        <span class="paging"><b id="position">01</b><i></i>05</span>
         <button type="button" id="previous" aria-label="上一个专题" data-label="Previous topic">@ICON_PREV@</button>
         <button type="button" id="next" aria-label="下一个专题" data-label="Next topic">@ICON_NEXT@</button>
       </div>
@@ -103,15 +123,19 @@
   <nav class="metrics" aria-label="研究规模" data-label="Survey coverage">
     <div class="wrap totals">
       <a href="#china"><span><b>@CHINA_COUNT@</b><span data-en="Projects in China">国内项目</span></span></a>
+      <a href="#us-duty"><span><b>@DUTY_COUNT@</b><span data-en="US duty items">美国关税品类</span></span></a>
       <button type="button" data-fact="provinces" aria-haspopup="dialog"><span><b>6</b><span data-en="Provinces">覆盖省份</span></span></button>
       <button type="button" data-fact="records" aria-haspopup="dialog"><span><b>@RECORDS@</b><span data-en="Regional profiles">分省企业档案</span></span></button>
       <button type="button" data-fact="checks" aria-haspopup="dialog"><span><b>@CHECKS@</b><span data-en="Project checks">工程检查项</span></span></button>
       <button type="button" data-fact="sources" aria-haspopup="dialog"><span><b>@REFERENCES@</b><span data-en="Source entries">来源索引条目</span></span></button>
     </div>
   </nav>
+@THREE@</div>
 @CHINA@
+@AMERICA@
 @MARKET@
 @MATCH@
+<div class="view" id="view-provinces" data-group="ca" data-sub>
   <section id="provinces" class="chapter territory"><div class="wrap">
     <div class="heading">
       <h2 data-en="Profiles by province">六省企业分布</h2>
@@ -144,13 +168,17 @@
       <div id="province-detail"></div>
     </div>
   </div></section>
+</div>
+@COMPARE@
+<div class="view" id="view-calls" data-group="tri" data-sub>
   <section id="calls" class="chapter" aria-labelledby="calls-h"><div class="wrap">
     <div class="heading">
       <h2 id="calls-h" data-en="When to call">几点打电话合适</h2>
       <button type="button" class="step-link" id="clock-now" data-en="Back to now">回到现在</button>
     </div>
 @CLOCKS@  </div></section>
-  <div id="topics">
+</div>
+<div class="view" id="view-facade" data-group="eng" data-sub>
   <section id="facade" class="chapter" aria-labelledby="facade-h"><div class="wrap">
     <div class="heading">
       <h2 id="facade-h" data-en="Take a façade apart">拆开一面幕墙</h2>
@@ -159,6 +187,8 @@
     <p class="lead" data-en="A Chengdu tender listed seven materials. Here is where each one sits. Quantities are what the tender asked for, not what was delivered.">成都西江河项目的采购清单列了七类材料，这里看它们各在什么位置。数量是公告需求量，不代表实际交付。</p>
 @FACADE@    <p class="note" data-en="Schematic drawing. Similar products are matched from public product information and do not establish a business relationship.">构造为示意图。同类记录按公开产品资料对照，未据此认定合作关系。</p>
   </div></section>
+</div>
+<div class="view" id="view-journey" data-group="eng" data-sub>
   <section id="journey" class="chapter" aria-labelledby="journey-h"><div class="wrap">
     <div class="heading"><h2 id="journey-h" data-en="A project in 17 chapters">一个项目的 17 章</h2></div>
     <p class="lead" data-en="The guide follows a project from the first decision to the last payment. Column height is the number of checks. Local review is still needed before you act.">手册按工程推进顺序写，从决定接不接，到最后一笔款收回来。柱子越高，检查项越多。实际办理前仍需按项目所在地复核。</p>
@@ -167,7 +197,8 @@
       <div id="chapter-panel" aria-live="polite"></div>
     </div>
   </div></section>
-  </div>
+</div>
+<div class="view" id="view-terms" data-group="eng" data-sub>
   <section id="terms" class="chapter" aria-labelledby="terms-h"><div class="wrap">
     <div class="heading">
       <h2 id="terms-h" data-en="Terms you will meet">绕不开的术语</h2>
@@ -175,27 +206,47 @@
     </div>
 @TERMS@  </div></section>
   <section id="quiz" class="chapter" aria-labelledby="quiz-h"><div class="wrap quiz">
-    <div><h2 id="quiz-h" data-en="Six quick questions">六道小题</h2><p class="lead" data-en="Most answers are already on this page. Nothing is recorded.">多数答案这一页上就有。答对答错都不记录。</p></div>
+    <div><h2 id="quiz-h" data-en="Eight quick questions">八道小题</h2><p class="lead" data-en="Most answers are already on this site. Nothing is recorded.">多数答案站内都能找到。答对答错都不记录。</p></div>
     <div id="quiz-card"></div>
   </div></section>
-  <section class="access" id="members"><div class="wrap">
-    <h2><span data-en="Research files">研究资料</span></h2>
-    <p data-en="For individual profiles, extract the full ZIP and open index.html in Chrome or Edge. Look for Product coverage to reproduce your selection. The full survey and guide are in Chinese.">查看企业名称和逐项依据，请解压完整资料包，用 Chrome 或 Edge 打开根目录的 index.html，在“产品对照”重选条件。原报告和工程手册为中文。</p>
-    <div class="resource-links">
-      <a id="repo-link" href="@REPO@" target="_blank" rel="noreferrer noopener"><span data-en="View repository">查看研究仓库</span>@ICON_NE@</a>
-      <a class="brief-pdf" href="@REPO@/tree/main/research/eastern-markets-20261229/pdf" target="_blank" rel="noopener noreferrer"><span data-en="Briefs in PDF">双语简报 PDF</span>@ICON_NE@</a>
-      <a class="btn" href="@REPO@/archive/refs/heads/main.zip" rel="noreferrer noopener"><span data-en="Full ZIP">下载完整资料包</span>@ICON_DOWNLOAD@</a>
+</div>
+<div class="view" id="view-files" data-group="files">
+  <section class="chapter files-page" id="members" aria-labelledby="members-title"><div class="wrap">
+    <div class="research-heading"><div>
+      <h2 id="members-title" data-en="Research files">研究资料</h2>
+      <p data-en="Every chart on this site can be traced to a table and a source. The tables, sources and methods are public.">网页上的每张图都能追到一张表和一个出处。数据表、来源和计算方法全部公开。</p>
+    </div></div>
+    <div class="files-grid">
+      <a href="@REPO@/tree/main/research/china-projects-20261229" target="_blank" rel="noopener noreferrer"><time datetime="2026-12-29">2026.12.29</time><h3 data-en="Projects in China">国内工程项目</h3><p data-en="@CHINA_COUNT@ projects with owner, stage, amount, products and notices.">@CHINA_COUNT@ 个项目的业主、进度、金额、对应产品和公告出处。</p><span class="go"><span data-en="Tables and sources">数据表与出处</span>@ICON_NE@</span></a>
+      <a href="@REPO@/tree/main/research/us-market-20261230" target="_blank" rel="noopener noreferrer"><time datetime="2026-12-30">2026.12.30</time><h3 data-en="United States">美国市场</h3><p data-en="Construction, imports, duty, trade remedies, rules and @FIRMS@ companies.">建筑投资、进口来源、关税、双反、准入规则和 @FIRMS@ 家企业样本。</p><span class="go"><span data-en="Tables and sources">数据表与出处</span>@ICON_NE@</span></a>
+      <a href="@REPO@/tree/main/research/eastern-markets-20261229" target="_blank" rel="noopener noreferrer"><time datetime="2026-12-29">2026.12.29</time><h3 data-en="Six Canadian provinces">加拿大六省市场</h3><p data-en="46 months of investment and imports from Statistics Canada, with bilingual briefs.">加拿大统计局 46 个月的投资与进口，附中英文简报。</p><span class="go"><span data-en="Tables and sources">数据表与出处</span>@ICON_NE@</span></a>
+      <a href="@REPO@/tree/main/canada-construction-entry" target="_blank" rel="noopener noreferrer"><time datetime="@DATE@">@DISPLAY_DATE@</time><h3 data-en="Contracting and welding guide">工程承包与焊工手册</h3><p data-en="17 chapters, @CHECKS@ checks, cash-flow scenarios and blank templates. In Chinese.">17 章、@CHECKS@ 项检查、资金测算和空白台账。</p><span class="go"><span data-en="Open the guide">查看手册</span>@ICON_NE@</span></a>
     </div>
-    <div id="member-files"></div>
+    <div class="access">
+      <h3 data-en="Company names are in the offline package">企业名称在完整资料包里</h3>
+      <p data-en="Extract the full ZIP and open index.html in Chrome or Edge. It holds the 400 Canadian profiles and the US sample, with the evidence for each. The full survey and guide are in Chinese.">解压完整资料包，用 Chrome 或 Edge 打开根目录的 index.html，可以查到 400 份加拿大企业档案、美国企业样本和逐项依据。</p>
+      <div class="resource-links">
+        <a class="btn" href="@REPO@/archive/refs/heads/main.zip" rel="noreferrer noopener"><span data-en="Full ZIP">下载完整资料包</span>@ICON_DOWNLOAD@</a>
+        <a id="repo-link" href="@REPO@" target="_blank" rel="noreferrer noopener"><span data-en="View repository">查看研究仓库</span>@ICON_NE@</a>
+        <a class="brief-pdf" href="@REPO@/tree/main/research/eastern-markets-20261229/pdf" target="_blank" rel="noopener noreferrer"><span data-en="Briefs in PDF">双语简报 PDF</span>@ICON_NE@</a>
+      </div>
+      <div id="member-files"></div>
+    </div>
   </div></section>
+</div>
+</div>
+<nav id="pager" class="pager" aria-label="翻到相邻页面" data-label="Turn the page">
+  <a data-turn="prev" href="#home">@ICON_PREV@<span><small></small><b></b></span></a>
+  <a data-turn="next" href="#china"><span><small></small><b></b></span>@ICON_NEXT@</a>
+</nav>
 </main>
 <footer>
   <div class="wrap base">
-    <p><b data-en="China–Canada Metal Research">中加金属研究</b><span data-en="Chengdu · Eastern Canada">成都 · 加拿大东部六省</span></p>
+    <p><b data-en="China, US and Canada Metal Research">中美加金属研究</b><span data-en="Chengdu · United States · Eastern Canada">成都 · 美国 · 加拿大东部六省</span></p>
     <a href="company/" data-company><span data-en="Lisheng Metal">立圣金属</span> @ICON_NE@</a>
     <a href="#home"><span data-en="Back to top">回到顶部</span> @ICON_UP@</a>
   </div>
-  <div class="wrap disclaimer" data-en="Projects in China were checked through 29 Dec 2026. Listing a project does not mean Lisheng has a role in it. Market data compiled 29 Dec 2026. The 27 Dec survey and guide have separate source indexes. Their combined count excludes the new statistical series. The cover for projects in China is a Lisheng site photo. Other covers are AI-generated.">国内项目核对至 2026 年 12 月 29 日，收录不代表立圣参与其中。市场数据整理于同日。企业调查与工程手册基准日为 12 月 27 日，来源数仅合计这两套索引，另列的统计表不计入。国内项目封面是立圣拍摄的车站现场，其余封面为 AI 示意图。</div>
+  <div class="wrap disclaimer" data-en="Projects in China were checked through 29 Dec 2026. Listing a project does not mean Lisheng has a role in it. US figures and duty rates were checked on 30 Dec 2026 and are planning estimates, not customs rulings. Canadian market data was compiled on 29 Dec 2026. The 27 Dec survey and guide have separate source indexes, and the source count covers those two only. The station cover is a Lisheng site photo. The US cover was drawn by program. Other covers are AI-generated.">国内项目核对至 2026 年 12 月 29 日，收录不代表立圣参与其中。美国数据与税率核对于 12 月 30 日，用于报价前估算，不是海关裁定。加拿大市场数据整理于 12 月 29 日。企业调查与工程手册基准日为 12 月 27 日，来源数只合计这两套索引。车站封面是立圣拍摄的现场，美国封面由程序绘制，其余封面为 AI 示意图。</div>
 </footer>
 <dialog id="finder" aria-labelledby="find-title">
   <div class="find-top">

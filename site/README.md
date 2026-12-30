@@ -1,4 +1,4 @@
-[中加金属研究](../README.md)　/　网站
+[中美加金属研究](../README.md)　/　网站
 
 # 立圣金属官网与研究站
 
@@ -88,7 +88,7 @@ python3 -B site/build.py --edition checkout --out ../repo-preview
 | --- | --- |
 | production | 正式域名站，从根路径访问。保留域名、验证和索引文件。 |
 | public | 研究首页与 `company/`，供旧路径预览、兼容测试和本机模拟收单。 |
-| private | 含完整索引和 20 个资料文件的离线包。解压后打开 `index.html`。名称沿用历史用语，不提供访问控制。 |
+| private | 含完整索引和 26 个资料文件的离线包。解压后打开 `index.html`。名称沿用历史用语，不提供访问控制。 |
 | company | 样式、脚本、照片和双语名片内嵌于 `index.html`，可单独打开。访问外部公告及二维码目标需联网。 |
 | checkout | 生成 9 个使用相对路径的文件。复核后更新仓库根目录 `index.html` 和[生成目录](generated/)。依赖完整仓库的原始资料与图片。 |
 
@@ -108,6 +108,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 | 横向浏览 | [company/pages.js](company/pages.js) 管理网址、返回位置和同页切换，[company/chapters.js](company/chapters.js) 管理年份、分类、手势与操作。[tools/chapters.py](tools/chapters.py) 提供独立入口、页面标题和禁用脚本时的链接。 |
 | 清单、暂存与联网 | [inquiry.js](company/inquiry.js) 处理清单与导出，[drafts.js](company/drafts.js) 校验与暂存，[submit.js](company/submit.js) 仅用于联网收单。 |
 | 公开研究页 | [overview.html](overview.html) 和 [public.js](public.js) 提供中英文研究概览及企业分布地图。 |
+| 研究页左右切换 | [views.js](views.js) 把每个栏目做成独立页面，管理顶栏、二级栏目、滑动方向、网址、后退位置、手指拖动和方向键，样式在 [views.css](views.css)。禁用脚本时按网址锚点显示对应栏目。 |
+| 美国部分与三国对比 | [tools/america.py](tools/america.py) 读取[美国数据表](../research/us-market-20261230/README.md)并校验，模板是 [sections/america.html](sections/america.html)、[sections/compare.html](sections/compare.html) 和 [sections/markets3.html](sections/markets3.html)，交互和样式在 [america/](america/)。 |
 | 首页共用交互 | [sections/](sections/) 提供片段。[explore.js](explore.js)、[explore-data.js](explore-data.js) 与 [explore.css](explore.css) 管理省份、幕墙、章节图、通话时间、术语及小题。数量来自构建汇总。 |
 | 离线入口与索引 | [根目录首页](../index.html) 由 [portal.html](portal.html)、[portal.js](portal.js)、[search.js](search.js) 和研究资料生成。检索目标包括省份、产品、企业、章节、检查项和出处。 |
 | 阅读器 | [generated/](generated/) 为生成结果。名单、翻页、术语、进度与现金曲线工具见 [study-extension-list.js](study-extension-list.js) 和 [guide-extension-tools.js](guide-extension-tools.js)。 |
@@ -147,6 +149,25 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 
 </details>
 
+## 2026 年 12 月 30 日研究更新
+
+研究页改为中国、美国、加拿大三国口径。顶栏以白色为主，点击栏目时整页左右滑动，不再沿一条长页面往下滚。
+
+| 顶栏 | 二级栏目 | 锚点 |
+| --- | --- | --- |
+| 概览 | | `#home` |
+| 中国 | 工程项目、市场与规则 | `#china`、`#china-context` |
+| 美国 | 市场、关税测算、准入规则、各州与企业 | `#us`、`#us-duty`、`#us-rules`、`#us-states` |
+| 加拿大 | 市场数据、产品对照、六省分布，离线版另有采购证据 | `#market`、`#match`、`#provinces`、`#procurement` |
+| 中美加对比 | 市场与规则、通话时间 | `#compare`、`#calls` |
+| 工程 | 幕墙拆解、工程手册、术语与小题 | `#facade`、`#journey`（离线版 `#handbook`）、`#terms` |
+| 资料 | | `#members`（离线版 `#library`） |
+
+- 旧链接照常可用。锚点落在某个栏目里面时，先打开该栏目，再停在对应位置。浏览器后退会回到离开时的滚动位置。
+- 触屏在页面中部横向拖动可翻到相邻栏目，屏幕两侧各留 26 像素给系统的返回手势。图表、滑块和可横滚的表格不响应翻页。系统启用减少动态效果时即时切换。
+- 关税测算可直接链接到一类货品，例如 `research.html?duty=window#us-duty`。填写的完税价格只留在当前页面。
+- 公开网页只显示美国企业样本的分类数量，名单收在离线版。正文引用的数字由 `america.py` 从表格代入，模板里不手写。
+
 ## 2026 年 12 月 29 日研究更新
 
 官网的研究入口为 [中文](https://www.cdlishengmetal.com/research.html) 与 [English](https://www.cdlishengmetal.com/en/research.html)，各有一份可打印的六页简报。旧版 `?lang=en` 继续可用。公司站和收单接口单独维护。本轮统计版本、可复现脚本与企业补充查询见[研究说明](../research/eastern-markets-20261229/README.md)。
@@ -180,8 +201,8 @@ node site/tests/browser.cjs ../pages-preview ../member-portal
 node site/tests/browser.cjs - .
 ```
 
-- **数据与链接**　核验章节、原始数据、PDF 摘要、检索目标、引用和产品统计，确认公开研究页不含加方企业名称。国内项目另按名单重算每格数字，并拒绝电话和邮箱。
-- **官网与离线包**　浏览器覆盖 37 种产品、17 项工程、7 类材料、17 章和 21 个术语。`browser.cjs` 可传 `msedge` 作为第三个参数。
+- **数据与链接**　核验章节、原始数据、PDF 摘要、检索目标、引用和产品统计，确认公开研究页不含加方和美方企业名称。国内项目另按名单重算每格数字，并拒绝电话和邮箱。
+- **官网与离线包**　浏览器覆盖 37 种产品、17 项工程、7 类材料、17 章和 28 个术语。`browser.cjs` 可传 `msedge` 作为第三个参数。
 - **询价与后台**　使用 `node site/tests/quote-routes.cjs ../pages-preview chrome` 检查两种询价方式。该测试使用本地公开构建并阻止订单请求。部署到 GitHub Pages 后可将目录参数改成 `--live`，只读取公司站的静态文件。临时测试链接、私人审阅包和收单服务目录均不在发布清单内。
 - **发布清单**　发布校验检查正式目录、产品分组、域名、双语和规范链接、站点地图、结构化数据、内部跳转与收单来源。浏览器套件拦截所有请求，使用本地文件和模拟验证组件。要复测更多内核，可运行 `site/tests/node_modules/.bin/playwright install webkit firefox`，再把 `production.cjs` 最后的浏览器参数分别改为 `webkit`、`firefox`。Chrome 额外运行 axe。发布前还应使用读屏软件抽查动态状态、焦点返回和图片替代说明。
 
@@ -193,6 +214,7 @@ node site/tests/browser.cjs - .
 发布前从仓库根目录运行以下检查。测试模拟本机站点与剪贴板，不访问业务接口。
 
 ```sh
+node site/tests/views.cjs ../company-release ../member-portal chrome
 node site/tests/domestic.cjs ../company-release ../member-portal chrome
 node site/tests/market-model.cjs ../company-release
 node site/tests/research.cjs ../company-release ../member-portal chrome
@@ -201,6 +223,8 @@ node site/tests/mobile.cjs ../company-release --research
 ```
 
 市场专项回归可追加 `chrome`、`webkit` 或 `firefox` 作为第三个参数。2026-12-29 版覆盖 320、390、768、1024 与 1440 像素，测试统计切换、日期校验、内容搜索、双语跳转、链接、导出、拆分与离线明细。模型测试独立核对 528 种统计视图、342 个自选月份区间、20,460 组产品筛选及 420 个拆分案例。
+
+`views.cjs` 检查左右滑动和美国部分：滑动方向、前进后退与停留位置、连续点击、方向键、手指横拖、减少动态效果、停用脚本、带编号的直达链接和手机菜单，按公布税率逐项重算 12 种产品在三种货值下的关税，核对图表排序、规则筛选和导出行数，并用 axe 检查两种语言的全部 16 个页面。
 
 </details>
 

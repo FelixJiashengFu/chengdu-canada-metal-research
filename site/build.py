@@ -7,7 +7,7 @@ from tools.library import build_library
 from tools.markets import assets
 from tools.brief import brief
 from tools.readers import guide_reader, study_reader
-from tools import domestic
+from tools import america, domestic
 
 
 REPO='https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
@@ -19,9 +19,9 @@ def shared():
         'assets/brand.svg': (SITE/'brand.svg').read_bytes(),
         'assets/portal.css': read(SITE/'portal.css')+'\n'+read(SITE/'responsive.css'),
         **{'assets/'+name+'.webp': (SITE/'assets'/f'{name}.webp').read_bytes()
-           for name in ['toronto','profiles','welding','station']},
-        **{f'assets/toronto-{size}.avif': (SITE/'assets'/f'toronto-{size}.avif').read_bytes()
-           for size in ('small','wide')},
+           for name in ['toronto','profiles','welding','station','america','china']},
+        **{f'assets/{name}.avif': (SITE/'assets'/f'{name}.avif').read_bytes()
+           for name in ['toronto-small','toronto-wide','america-small','america-wide','china','station-card','toronto-card','america-card']},
     }
 
 
@@ -33,9 +33,9 @@ def private_site():
     out.update(lists)
     out['index.html'],out['assets/search-index.js']=pages(study,downloads,more,china)
     out['market-brief.html']=brief(edition='private')
-    out['assets/portal.js']='\n'.join(read(SITE/key) for key in ['feature.js','portal.js','search.js','explore-data.js','explore.js'])
-    out['assets/portal.css']+='\n'+read(SITE/'explore.css')+assets('css')+domestic.assets('css')
-    out['assets/portal.js']+=assets('js')+domestic.assets('js')
+    out['assets/portal.js']='\n'.join(read(SITE/key) for key in ['views.js','feature.js','portal.js','search.js','explore-data.js','explore.js'])
+    out['assets/portal.css']+='\n'+read(SITE/'explore.css')+assets('css')+domestic.assets('css')+america.assets('css')+'\n'+read(SITE/'views.css')
+    out['assets/portal.js']+=assets('js')+domestic.assets('js')+america.assets('js')
     out['assets/rail.webp']=(COMPANY/'assets/station/rail-joint.webp').read_bytes()
     out['research/index.html']=study_reader(study)
     out['guide/index.html']=guide_reader(read(GUIDE/'index.html'))

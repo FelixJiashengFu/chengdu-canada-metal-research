@@ -11,6 +11,8 @@ const online = 'https://www.cdlishengmetal.com';
 const local = 'https://directory.test';
 const checkout = fs.existsSync(path.resolve(bundle, 'site/generated/guide.html'));
 const errors = [];
+// Each part of the study is a view of its own. This opens one the way its tab does.
+const show = (page, id) => page.evaluate(key => portalViews.open(key), id);
 
 async function fixture(browser, intercept) {
   const page = await browser.newPage({
@@ -63,7 +65,7 @@ async function market(browser) {
     });
   });
   const l = s => p.locator(s);
-  await p.goto(online + '/research.html');
+  await p.goto(online + '/research.html#market');
   await l('#market-share').click();
   await l('#series-select').selectOption('health');
   const retry = l('#market-message button');
@@ -74,11 +76,13 @@ async function market(browser) {
   await retry.click();
   await l('#market-results').waitFor();
   assert(await l('#market-export').isEnabled());
+  await show(p, 'match');
   await l('#match-share').click();
   await l('#pack summary').click();
   await l('#pack-results h4').waitFor();
   await p.evaluate(() => window.copyDenied());
   assert.equal(await l('#match-message input').count(), 0, 'no fallback for an obsolete link');
+  await show(p, 'market');
   await l('#market-share').click();
   await p.evaluate(() => window.copyDenied());
   assert.match(await l('#market-message input').inputValue(), /item=health/);
@@ -97,6 +101,7 @@ async function market(browser) {
       ) <= 1
   );
   assert.match(await l('#plot-readout').innerText(), /2026-08/);
+  await show(p, 'facade');
   await l('#part-panel .round').first().focus();
   for (let i = 0; i < 2; i++) {
     await p.keyboard.press('Enter');
@@ -106,6 +111,7 @@ async function market(browser) {
         .evaluate(n => document.activeElement === n)
     );
   }
+  await show(p, 'terms');
   await l('#term-search').fill('not-a-term-31937');
   assert.equal(await l('#term-panel h3').count(), 0);
   await l('#term-search').fill('LMIA');
@@ -117,6 +123,7 @@ async function market(browser) {
     const title = document.querySelector('#term-panel h3').getBoundingClientRect();
     return title.top >= 0 && title.bottom < innerHeight;
   });
+  await show(p, 'journey');
   const chapters = await l('#chapter-columns .column').evaluateAll(items =>
     items.map(n => n.getBoundingClientRect().width)
   );
@@ -181,7 +188,7 @@ async function monthlyTimeout(browser) {
     return true;
   });
   await p.clock.install();
-  await p.goto(online + '/research.html');
+  await p.goto(online + '/research.html#market');
   await Promise.all([
     p.waitForRequest(r => new URL(r.url()).pathname.endsWith('/market-monthly.js')),
     p.locator('#series-select').selectOption('health')
