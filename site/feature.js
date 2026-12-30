@@ -31,28 +31,39 @@
   });
   // Lazy project rows can move the destination during a native anchor scroll.
   // Follow that shift only until the reader takes control again.
-  let destination=sections.find(([link])=>link.hash===location.hash)?.[1];
-  let destinationTop=destination?.offsetTop;
+  let destination;
+  function follow(target,behavior='auto'){
+    destination={target,top:target.offsetTop,behavior};
+  }
+  const linkedSection=()=>sections.find(([link])=>link.hash===location.hash)?.[1];
+  const initial=linkedSection();
+  if(initial)follow(initial);
   for(const type of ['wheel','touchstart','pointerdown','keydown']){
     window.addEventListener(type,()=>{destination=null;},{passive:true});
   }
   if('ResizeObserver' in window){
     new ResizeObserver(()=>{
-      if(destination?.matches(':target')&&destination.offsetTop!==destinationTop){
-        destinationTop=destination.offsetTop;
-        destination.scrollIntoView({block:'start'});
+      if(destination&&destination.target.matches(':target')&&destination.target.offsetTop!==destination.top){
+        const {target,behavior}=destination;
+        destination.top=target.offsetTop;
+        target.scrollIntoView({block:'start',behavior});
       }
       schedule();
     }).observe($('main'));
   }
+  // Measure before translation. Do not pull a reader partway down a section back to its start.
+  $('lang')?.addEventListener('click',()=>{
+    const target=linkedSection();
+    const edge=Math.max(0,header.getBoundingClientRect().bottom);
+    if(target && Math.abs(target.getBoundingClientRect().top-edge)<2)follow(target,'instant');
+  },{capture:true});
   for(const [link,target] of sections){
     link.addEventListener('click',event=>{
       if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       menuOpen(false);
       target.tabIndex=-1;
       target.focus({preventScroll:true});
-      destination=target;
-      destinationTop=target.offsetTop;
+      follow(target);
     });
   }
   let active=nav.querySelector('[aria-current]');

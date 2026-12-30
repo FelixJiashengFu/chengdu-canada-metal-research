@@ -88,12 +88,23 @@ async function researchNavigation(p){
   // Jump past the lazy project list. Its first render must not displace the target.
   await p.locator('#primary a[href="#market"]').click();
   await p.locator('#china-list .cn-row').first().waitFor({state:'attached'});
-  await p.waitForFunction(()=>Math.abs(document.querySelector('#market').getBoundingClientRect().top-
+  const aligned=()=>p.waitForFunction(()=>Math.abs(document.querySelector('#market').getBoundingClientRect().top-
     document.querySelector('.sitehead').getBoundingClientRect().bottom)<1);
+  await aligned();
   await p.locator('.sitehead.solid #primary a[href="#market"][aria-current="location"]').waitFor({state:'attached'});
   assert.equal(await menu.getAttribute('aria-expanded'),'false');
   assert(await p.locator('#market').evaluate(el=>el===document.activeElement));
   assert.equal(await opacity(),'1');
+  if(await p.locator('#lang').count()){
+    for(const label of [/^\d+ projects?$/, /^全部项目 \d+ 个$/]){
+      // Avoid scrolling a sticky control into the viewport before pressing it.
+      const box=await p.locator('#lang').boundingBox();
+      await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
+      await p.locator('#china-status').filter({hasText:label}).waitFor();
+      await aligned();
+      assert.equal(new URL(p.url()).hash,'#market');
+    }
+  }
   await head.locator('.brand').click();
   await p.locator('.sitehead:not(.solid) #primary a[href="#home"][aria-current="location"]').waitFor({state:'attached'});
   assert.equal(await opacity(),'0');
