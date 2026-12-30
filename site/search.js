@@ -9,8 +9,9 @@
     return el;
   };
   const dialog=$('lookup'),query=$('query'),out=$('results'),status=$('search-status');
-  const categories=['全部','企业','研究','手册','检查项','来源'];
+  const categories=['全部','国内项目','企业','研究','手册','检查项','来源'];
   const shortcuts=[
+    ['国内项目','国内项目名单','按产品、业主、进度和地区筛选','index.html#china'],
     ['研究','六省市场简报','按建筑用途、进口商品与行业核查原值','market-brief.html'],
     ['研究','组合筛选与采购拆分','按十项产品查看资料覆盖范围','index.html#match'],
     ['企业','六省企业名录','按省份、业务和证据状态筛选','research/index.html#directory'],

@@ -117,7 +117,7 @@ async function overview(browser,base){
     const p=await visit(browser,base,width);
     await navigation(p);
     assert.equal(await p.locator('h1').count(),1);
-    for(let i=0;i<3;i++){
+    for(let i=0;i<4;i++){
       assert.equal(await p.locator('.page:visible').count(),1);
       await fit(p,'overview '+width+' '+i);
       await p.locator('#next').click();
@@ -144,7 +144,7 @@ async function overview(browser,base){
     assert.match(await p.locator('.corporate').getAttribute('href'),/lang=en/);
     await p.locator('#close-mix').click();
     await explore(p,width);
-    for(let i=0;i<3;i++){
+    for(let i=0;i<4;i++){
       await p.locator('#previous').click();
       await fit(p,'overview EN '+width+' '+i);
     }
@@ -157,7 +157,7 @@ async function overview(browser,base){
     if(width===1440)console.log('Overview header tree:',(await p.locator('header').ariaSnapshot()).slice(0,470));
     await p.close();
   }
-  console.log('OK public overview, aggregates, 3 topics and keyboard at',viewports);
+  console.log('OK public overview, aggregates, 4 topics and keyboard at',viewports);
 }
 async function details(p,width){
   const title=()=>p.locator('#sheet-title').innerText(),names=new Set();
@@ -315,8 +315,8 @@ async function members(browser,base){
     const p=await visit(browser,base+'index.html',width);
     await fit(p,'members '+width);
     for(let i=0;i<6;i++){await p.locator('#province-tabs button').nth(i).click();assert.equal(await p.locator('#province-detail .cover-row').count(),10);}
-    assert.equal(await p.locator('#peek-tabs button').count(),15);
-    for(let i=0;i<15;i++){await p.locator('#peek-tabs button').nth(i).click();assert(await p.locator('#peek-table th').count()>1);}
+    assert.equal(await p.locator('#peek-tabs button').count(),17);
+    for(let i=0;i<17;i++){await p.locator('#peek-tabs button').nth(i).click();assert(await p.locator('#peek-table th').count()>1);}
     for(let i=0;i<3;i++)await p.locator('.evidence summary').nth(i).click();
     await fit(p,'members open '+width);
     await p.keyboard.press('/');await p.locator('#lucky').click();assert(await p.locator('#results .hit').count()>0);await p.keyboard.press('Escape');
@@ -366,7 +366,7 @@ async function members(browser,base){
     assert.equal(await p.locator('#srcq').inputValue(),'S0001');
     assert.equal(await p.locator('#sourceRows tbody tr').count(),1);
     await p.locator('.portal-home').click();
-    await p.locator('.totals a').nth(2).click();
+    await p.locator('.totals a').nth(3).click();
     await p.locator('#tasks:visible').waitFor();
     await fit(p,'tasks '+width);
     assert.equal(await p.locator('article.task').count(),208);

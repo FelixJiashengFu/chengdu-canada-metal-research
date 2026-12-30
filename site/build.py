@@ -7,6 +7,10 @@ from tools.library import build_library
 from tools.markets import assets
 from tools.brief import brief
 from tools.readers import guide_reader, study_reader
+from tools import domestic
+
+
+REPO='https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
 
 
 def shared():
@@ -15,7 +19,7 @@ def shared():
         'assets/brand.svg': (SITE/'brand.svg').read_bytes(),
         'assets/portal.css': read(SITE/'portal.css')+'\n'+read(SITE/'responsive.css'),
         **{'assets/'+name+'.webp': (SITE/'assets'/f'{name}.webp').read_bytes()
-           for name in ['toronto','profiles','welding']},
+           for name in ['toronto','profiles','welding','station']},
         **{f'assets/toronto-{size}.avif': (SITE/'assets'/f'toronto-{size}.avif').read_bytes()
            for size in ('small','wide')},
     }
@@ -25,11 +29,13 @@ def private_site():
     out=shared()
     study=read(REPORT/'index.html')
     downloads,more=build_library(out)
-    out['index.html'],out['assets/search-index.js']=pages(study,downloads,more)
+    china,lists=domestic.sections(REPO)
+    out.update(lists)
+    out['index.html'],out['assets/search-index.js']=pages(study,downloads,more,china)
     out['market-brief.html']=brief(edition='private')
     out['assets/portal.js']='\n'.join(read(SITE/key) for key in ['feature.js','portal.js','search.js','explore-data.js','explore.js'])
-    out['assets/portal.css']+='\n'+read(SITE/'explore.css')+assets('css')
-    out['assets/portal.js']+=assets('js')
+    out['assets/portal.css']+='\n'+read(SITE/'explore.css')+assets('css')+domestic.assets('css')
+    out['assets/portal.js']+=assets('js')+domestic.assets('js')
     out['assets/rail.webp']=(COMPANY/'assets/station/rail-joint.webp').read_bytes()
     out['research/index.html']=study_reader(study)
     out['guide/index.html']=guide_reader(read(GUIDE/'index.html'))

@@ -12,6 +12,7 @@ from build import private_site,shared
 from tools.catalog import GUIDE,REPORT,SITE,csv_rows,read
 from tools.overview import public_site,validate_public
 from tools.company import CITED,PHOTOS
+from tools import domestic
 
 class Document(HTMLParser):
     def __init__(self,text):
@@ -40,6 +41,39 @@ class Document(HTMLParser):
             else: self.links.append(url)
 
 
+def context_hosts():
+    return {urlsplit(part.split('|')[0]).hostname for row in domestic.rows('context.csv')
+            for part in row['sources'].split(' ;; ')}
+
+
+def check_domestic(package):
+    lists={lang:json.loads(package[name].split('=',1)[1].rstrip(';\n')) for lang,name in domestic.FILES.items()}
+    projects=lists['zh']
+    plain=set(domestic.PAIRS.values())
+    for zh,en in zip(lists['zh'],lists['en'],strict=True):
+        assert set(zh)==set(en) and all(zh[k]==en[k] for k in set(zh)-plain),zh['id']
+        for key in plain & set(zh):
+            assert zh[key] and en[key] and not re.search('[\u4e00-\u9fff]',en[key]),(zh['id'],key)
+    info=json.loads(re.search(r'id="china-data">([^<]+)',package['index.html'])[1])
+    assert info['size']==len(projects)==domestic.total()
+    names=[re.sub(r'\W','',p['n']) for p in projects]
+    assert len(set(names))==len(names),Counter(names).most_common(3)
+    # Recount from the shipped list, independently of the compiler's own totals.
+    for family in (*info['families'],'all'):
+        chosen=[p for p in projects if family=='all' or family in p['f']]
+        assert info['counts'][family]=={**{o:sum(p['o']==o for p in chosen) for o in info['owners']},'all':len(chosen)}
+    assert {p['a'] for p in projects}==set(info['areas'])
+    assert {code for p in projects for code in p['p']}<=set(info['products'])
+    for p in projects:
+        assert all(url.startswith(('http://','https://')) and title and publisher and access in ('page','snippet')
+                   for url,title,publisher,_,access in p['u']),p['id']
+        assert p['s']!='open' or p['d']>=domestic.AS_OF,p['id']
+        assert set(p.get('l',[]))<=set(p['p']),p['id']
+    soon=[p['d'] for p in info['soon']]
+    assert soon==sorted(soon)
+    return projects
+
+
 def check_links(package,is_private):
     docs={key:Document(value) for key,value in package.items() if key.endswith('.html')}
     for path,doc in docs.items():
@@ -61,10 +95,10 @@ def check_links(package,is_private):
         for ref in re.findall(r'url\(([^)]+)\)',css):
             assert (Path(path).parent / ref.strip('"\'')).as_posix() in package,(path,ref)
     if is_private:
-        assert len(docs['index.html'].downloads)==18
+        assert len(docs['index.html'].downloads)==20
         objects=json.loads(package['assets/search-index.js'].split('=',1)[1].rstrip(';\n'))
         kinds=Counter(obj[0] for obj in objects if obj[-1]!='tasks')
-        assert kinds['企业']==400 and kinds['检查项']==208 and kinds['来源']==1636,kinds
+        assert kinds['国内项目']==domestic.total() and kinds['企业']==400 and kinds['检查项']==208 and kinds['来源']==1636,kinds
         companies={r['id'] for r in json.loads(read(REPORT/'data/research.json'))['rows']}
         for kind,_,_,link,*_ in objects:
             dest=urlsplit(link)
@@ -74,7 +108,7 @@ def check_links(package,is_private):
     else:
         assert set(docs)=={'index.html','market-brief.html','market-brief-en.html','company/index.html'}
         assert docs['index.html'].external=={'github.com','www.naturalearthdata.com','www.statcan.gc.ca',
-                                             'www150.statcan.gc.ca','www23.statcan.gc.ca','open.canada.ca'}
+                                             'www150.statcan.gc.ca','www23.statcan.gc.ca','open.canada.ca'} | context_hosts()
         assert docs['company/index.html'].external=={'www.gsxt.gov.cn','www.crccep.cn','zbcg.sdhsg.com','www.cr8gc.com','beijing.tianditu.gov.cn','wa.me','u.wechat.com'}
     print('Verified',len(docs),'pages and',sum(len(d.links) for d in docs.values()),'internal references')
 
@@ -124,6 +158,7 @@ def main():
     check_links(members,True)
     check_aggregates(public)
     check_reference_copy(public)
+    assert check_domestic(public)==check_domestic(members)
     check_aggregates(members)
     assert 'company/submit.js' in public and 'company/submit.css' in public
     assert 'id="consent" required type="checkbox"' in public['company/index.html']
@@ -145,6 +180,7 @@ def main():
                         ('company/submit.js','TURNSTILE_SECRET'),('orders/schema.sql','test'),
                         ('company/draft.json','test'),('company/index.html','<a href="private.xlsx">File</a>'),
                         ('assets/portal.js','const raw = "profiles.csv"'),
+                        (domestic.FILES['zh'],'13900000000'),(domestic.FILES['en'],'name@example.com'),
                         ('index.html','ON-001'),('index.html','123456789012345678')]:
         check={**public,key:payload}
         try:validate_public(check)

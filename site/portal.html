@@ -6,9 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#102942">
-  <meta name="description" content="以成都立圣的材料采购为线索，查阅加拿大东部六省企业档案、工程承包与焊工准入手册、检查单和资金测算工具。">
+  <meta name="description" content="以成都立圣的产品和材料采购为线索，查国内工程项目，查阅加拿大东部六省企业档案、工程承包与焊工准入手册、检查单和资金测算工具。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>中加金属研究 · 六省企业名录与工程准入手册</title>
+  <title>中加金属研究 · 国内项目、六省企业名录与工程准入手册</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="preload" href="assets/toronto-small.avif" as="image" type="image/avif" fetchpriority="high" media="(max-width:720px)">
   <link rel="preload" href="assets/toronto-wide.avif" as="image" type="image/avif" fetchpriority="high" media="(min-width:720.01px)">
@@ -23,6 +23,7 @@
     <a class="brand" href="#home"><img width="46" height="46" src="assets/brand.svg" alt=""><span>中加金属研究<small lang="en">CN–CA METAL RESEARCH</small></span></a>
     <nav id="primary" aria-label="主要导航">
       <a href="#home" aria-current="location">概览</a>
+      <a href="#china">国内项目</a>
       <a href="#market">市场数据</a>
       <a href="#match">产品对照</a>
       <a href="#provinces">六省企业</a>
@@ -53,6 +54,17 @@
           </div>
         </div>
       </article>
+      <article class="page station" aria-labelledby="slide4" hidden>
+        <div class="wrap cover">
+          <p class="tagline"><span>国内项目</span><i></i><time datetime="2026-12-29">2026.12.29</time></p>
+          <h2 id="slide4">国内在招与在建<br>工程项目</h2>
+          <p class="deck">车站、医院、工厂、写字楼和住宅，政府与民营业主都有，<br class="wide">按立圣的产品查在招标、已定标和在建的项目。</p>
+          <div class="buttons">
+            <a class="btn strong" href="#china">查国内项目 @ICON_ARR@</a>
+            <a class="btn glass" href="#china-rules">看投标与收款规则 @ICON_ARR@</a>
+          </div>
+        </div>
+      </article>
       <article class="page profiles" aria-labelledby="slide2" hidden>
         <div class="wrap cover">
           <p class="tagline"><span>材料采购</span><i></i><time datetime="@DATE@">@DISPLAY_DATE@</time></p>
@@ -79,7 +91,7 @@
     <div class="wrap switchbar">
 @TOPICS@
       <div class="switch" role="group" aria-label="切换专题">
-        <span class="paging"><b id="position">01</b><i></i>03</span>
+        <span class="paging"><b id="position">01</b><i></i>04</span>
         <button type="button" id="previous" aria-label="上一个专题">@ICON_PREV@</button>
         <button type="button" id="next" aria-label="下一个专题">@ICON_NEXT@</button>
       </div>
@@ -88,12 +100,14 @@
   </section>
   <nav class="metrics" aria-label="研究数据与工具快捷入口">
     <div class="wrap totals">
+      <a href="#china"><span><b>@CHINA_COUNT@</b>国内项目</span></a>
       <a href="#provinces"><span><b>@PROVINCES@</b>覆盖省份</span></a>
       <a href="research/index.html#directory"><span><b>@RECORDS@</b>分省企业档案</span></a>
       <a href="guide/index.html#tasks"><span><b>@CHECKS@</b>工程检查项</span></a>
       <a href="#references"><span><b>@REFERENCES@</b>来源索引条目</span></a>
     </div>
   </nav>
+@CHINA@
 @MARKET@
 @MATCH@
   <section id="provinces" class="wrap chapter territory" aria-labelledby="regions-heading">
@@ -229,7 +243,7 @@
     <a href="company/index.html" target="_blank" rel="noopener">立圣金属 @ICON_NE@</a>
     <a href="#home">回到顶部 @ICON_UP@</a>
   </div>
-  <div class="wrap disclaimer">本页整理公开信息及企业提供资料。加拿大企业为业务对照样本，未据此确认合作关系。工程算例均为假设，应用前请复核当地规定和合同条款。专题封面为 AI 示意图。</div>
+  <div class="wrap disclaimer">本页整理公开信息及企业提供资料。加拿大企业为业务对照样本，未据此确认合作关系。工程算例均为假设，应用前请复核当地规定和合同条款。国内项目核对至 2026 年 12 月 29 日，收录不代表立圣参与其中。国内项目封面是立圣拍摄的车站现场，其余封面为 AI 示意图。</div>
 </footer>
 <dialog id="lookup" aria-labelledby="search-title">
   <div class="query-head">

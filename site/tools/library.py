@@ -2,8 +2,12 @@
 from hashlib import sha256
 from pathlib import Path
 from .catalog import REPORT, GUIDE, icon, read
+from .domestic import FOLDER as CHINA
+
+PREFIX = {REPORT: 'study-', GUIDE: 'guide-', CHINA: 'china-'}
 
 MAIN = [
+    (CHINA, 'data/projects.csv', '国内项目名单', '业主、进度、金额与对应产品'),
     (REPORT, 'pdf/report.pdf', '立圣与六省研究报告', '43 页 · 正文与证据索引'),
     (REPORT, 'pdf/complete-checklist.pdf', '完整企业核查册', '592 页 · 含可勾选的公司档案'),
     (REPORT, 'research.xlsx', '企业研究工作簿', '按档案编号切换企业'),
@@ -12,6 +16,7 @@ MAIN = [
     (GUIDE, 'data/checklist.csv', '工程执行检查表', '责任方、材料与放行凭证'),
 ]
 EXTRA = [
+    (CHINA, 'data/sources.csv', '国内项目来源表', '公告、媒体与查阅方式'),
     (REPORT, 'data/chengdu.csv', '成都采购核对表', '企业身份与三项采购'),
     (REPORT, 'data/checklist.csv', '企业逐题核查表', '每份档案 25 个问题'),
     (REPORT, 'data/sources.csv', '企业调查来源表', '企业、公告与数据入口'),
@@ -32,7 +37,7 @@ def build_library(out):
     def file_link(package,rel,title,description):
         path=package/rel
         ext=path.suffix[1:]
-        name=('study-' if package==REPORT else 'guide-') + path.name
+        name=PREFIX[package] + path.name
         data=path.read_bytes()
         if ext=='pdf' and sha256(data).hexdigest()!=checksums[path.name]:
             raise ValueError('PDF checksum failed for '+path.name)
