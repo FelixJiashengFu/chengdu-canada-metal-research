@@ -486,34 +486,6 @@
     border-left: 1px solid var(--line);
   }
 }
-/* Eight links share the header with the company button. */
-@media screen and (min-width: 920.01px) {
-  #primary {
-    gap: clamp(9px, 1.55vw, 32px);
-  }
-  .bar {
-    column-gap: clamp(14px, 2.4vw, 60px);
-  }
-}
-@media screen and (min-width: 920.01px) and (max-width: 1080px) {
-  .sitehead .bar {
-    width: calc(100% - 40px);
-    column-gap: 12px;
-  }
-  .sitehead .tools {
-    gap: 4px;
-  }
-  .sitehead .corporate {
-    --gutter: 20px;
-    padding: 0 20px 0 12px;
-  }
-  #primary {
-    gap: 9px;
-  }
-  #primary a {
-    font-size: 14px;
-  }
-}
 @media screen and (max-width: 330px) {
   .topic-list,
   html:lang(en) .topic-list {

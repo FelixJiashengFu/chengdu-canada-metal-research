@@ -66,7 +66,37 @@ async function navigation(page){
     assert.equal(await page.locator('header nav a').first().evaluate(el=>el===document.activeElement),true);
     await page.keyboard.press('Escape');
     assert.equal(await mobile.getAttribute('aria-expanded'),'false');
+    assert(await mobile.evaluate(el=>el===document.activeElement));
   }
+}
+async function researchNavigation(p){
+  await navigation(p);
+  const menu=p.locator('#menu'),head=p.locator('.sitehead');
+  const opacity=()=>head.evaluate(el=>getComputedStyle(el,'::before').opacity);
+  const compact=await p.evaluate(()=>matchMedia('(max-width: 58.75em)').matches);
+  assert.equal(await menu.isVisible(),compact);
+  assert.equal(await opacity(),'0');
+  if(compact){
+    await menu.click();
+    assert.equal(await opacity(),'1');
+    await p.locator('#primary a').last().focus();
+    await p.keyboard.press('Tab');
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    assert(await p.locator('main :focus').count());
+    await menu.click();
+  }
+  // Jump past the lazy project list. Its first render must not displace the target.
+  await p.locator('#primary a[href="#market"]').click();
+  await p.locator('#china-list .cn-row').first().waitFor({state:'attached'});
+  await p.waitForFunction(()=>Math.abs(document.querySelector('#market').getBoundingClientRect().top-
+    document.querySelector('.sitehead').getBoundingClientRect().bottom)<1);
+  await p.locator('.sitehead.solid #primary a[href="#market"][aria-current="location"]').waitFor({state:'attached'});
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  assert(await p.locator('#market').evaluate(el=>el===document.activeElement));
+  assert.equal(await opacity(),'1');
+  await head.locator('.brand').click();
+  await p.locator('.sitehead:not(.solid) #primary a[href="#home"][aria-current="location"]').waitFor({state:'attached'});
+  assert.equal(await opacity(),'0');
 }
 // Every interactive section has to answer: no empty panels, no dead buttons, in both languages.
 async function explore(p,width){
@@ -115,7 +145,7 @@ async function explore(p,width){
 async function overview(browser,base){
   for(const width of viewports){
     const p=await visit(browser,base,width);
-    await navigation(p);
+    await researchNavigation(p);
     assert.equal(await p.locator('h1').count(),1);
     for(let i=0;i<4;i++){
       assert.equal(await p.locator('.page:visible').count(),1);
@@ -313,6 +343,7 @@ async function company(browser,url){
 async function members(browser,base){
   for(const width of viewports){
     const p=await visit(browser,base+'index.html',width);
+    await researchNavigation(p);
     await fit(p,'members '+width);
     for(let i=0;i<6;i++){await p.locator('#province-tabs button').nth(i).click();assert.equal(await p.locator('#province-detail .cover-row').count(),10);}
     assert.equal(await p.locator('#peek-tabs button').count(),17);

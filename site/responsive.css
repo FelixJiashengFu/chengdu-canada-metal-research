@@ -23,8 +23,6 @@ body:has(dialog[open]){overflow:hidden}
 #results>button{display:block;text-align:center;font-weight:500;margin:10px auto;height:44px;font-size:15px;text-decoration:underline;text-underline-offset:5px}
 #results .empty{padding:24px 28px;color:var(--soft)}
 @media(max-width:1190px){
-  .bar{grid-template-columns:1fr auto auto;column-gap:clamp(18px,2.4vw,32px)}
-  #primary{gap:clamp(16px,2vw,24px)}.tools{gap:var(--s2)}
   .distribution,.manual,.procurement{gap:36px}
   .distribution{grid-template-columns:1fr 1fr}
   .region-link{gap:10px;grid-template-columns:26px minmax(112px,1fr) .7fr 36px 16px;min-height:54px;font-size:15px}
@@ -34,21 +32,77 @@ body:has(dialog[open]){overflow:hidden}
   .chart-top{flex-wrap:wrap}
   .files{gap:0 36px}
 }
-@media(max-width:920px){
-  :root{--height:64px;--s5:40px;--photo:clamp(200px,44vw,400px)}
-  .bar{grid-template-columns:1fr auto;column-gap:var(--s2)}
-  .tools{grid-column:2}
-  .corporate{padding-inline:18px;margin-right:0}
-  .search-launch{width:44px;justify-content:center}
+/* Keep the research tools and all eight (nine offline) links on one row. */
+@media(max-width:83em){
+  .bar{gap:12px}
+  #primary{gap:clamp(9px,4vw - 30px,22px)}
+  .tools{gap:6px}
   .search-launch kbd,.search-launch span{display:none}
-  .menu{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px}
-  #primary{display:none;position:absolute;inset:100% 0 auto;height:auto;background:var(--paper);padding:8px var(--gutter) 24px;border-top:1px solid var(--line);box-shadow:0 24px 32px #102a461f}
-  #primary.open{display:block;max-height:calc(100vh - var(--height));max-height:calc(100dvh - var(--height));overflow-y:auto;overscroll-behavior:contain}
-  #primary a{padding:0;margin:0;justify-content:space-between;height:56px;font-size:var(--t-head);border-bottom:1px solid var(--line)}
-  #primary a:after{position:static;width:9px;height:9px;background:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:4px}
-  #primary a[aria-current]{color:var(--red);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px}
-  #primary a[aria-current]:after{transform:rotate(45deg)}
-  .sitehead{overflow:visible}
+}
+@media(max-width:75em){
+  .bar{width:94%}
+  #primary a{font-size:14px}
+  .brand{gap:8px}
+  .brand span{font-size:19px}
+  .brand img{width:36px;height:36px}
+}
+@media(58.75em < width <= 75em),(max-width:42.5em){
+  .language .ic,.corporate .ic{display:none}
+}
+@media(58.75em < width <= 64em){
+  .brand span{font-size:16px}
+  .brand small{display:none}
+  .tools button{min-width:36px}
+  .corporate{padding-inline:10px}
+}
+@media(max-width:58.75em){
+  :root{--height:68px}
+  .bar{width:90%;gap:10px}
+  .tools{gap:10px}
+  .menu{display:grid;place-items:center;width:44px;height:44px;margin-right:-8px}
+  #primary{display:none;position:absolute;inset:100% 0 auto;height:auto;max-height:calc(100vh - var(--height));max-height:calc(100dvh - var(--height));overflow-y:auto;overscroll-behavior:contain;background:#0a3d7c;padding:4px 5% 16px;box-shadow:0 20px 24px #0a284a4d}
+  #primary.open{display:block}
+  #primary a{height:auto;padding:13px 0;font-size:15px;border-bottom:1px solid #ffffff33}
+  #primary a:after{display:none}
+  #primary a[aria-current]{font-weight:700}
+}
+@media(max-width:42.5em){
+  :root{--height:64px}
+  .bar{gap:6px}
+  .tools{gap:4px}
+  .brand{gap:7px}
+  .brand span{font-size:17px}
+  .brand small{font-size:8px;margin-top:4px}
+  .brand img{width:32px;height:32px}
+  .corporate{padding-inline:11px;font-size:13px}
+}
+@media(max-width:27.5em){
+  .brand small{display:none}
+  .brand span{font-size:16px;letter-spacing:.02em}
+  .brand img{width:30px;height:30px}
+  .tools{gap:3px}
+  .tools button{min-width:36px;width:36px}
+  .corporate{padding-inline:8px}
+}
+@media(max-width:24em){
+  .bar{width:calc(100% - 24px);gap:4px}
+  .brand{gap:4px;min-width:0}
+  .brand img{width:24px;height:24px;flex:none}
+  .brand span{white-space:normal;font-size:14px;letter-spacing:0;text-wrap:balance;overflow-wrap:anywhere}
+  .tools{gap:2px}
+  .tools button{min-width:32px;width:32px}
+  .corporate{padding-inline:6px}
+  .menu{margin-right:0}
+}
+@media(max-height:480px){
+  .sitehead{position:relative}
+  html{scroll-padding-top:0}
+}
+@media(scripting:none),(forced-colors:active){
+  .sitehead:before{opacity:1}
+}
+@media(max-width:920px){
+  :root{--s5:40px;--photo:clamp(200px,44vw,400px)}
   .procurement,.manual{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
   .workshop>img{height:auto;aspect-ratio:2}
   .materials th,.materials td{padding-block:12px}
@@ -80,14 +134,6 @@ body:has(dialog[open]){overflow:hidden}
   .base p{width:100%}
 }
 @media(max-width:620px){
-  .bar{column-gap:8px}
-  .tools{gap:10px}
-  .menu{width:40px}.search-launch{width:40px}
-  .brand{gap:8px}.brand img{width:34px;height:34px}
-  .brand span{font-size:1.0625rem;letter-spacing:.02em}
-  .brand small{display:none}
-  .corporate{padding:0 14px;font-size:var(--t-note)}
-  .corporate .ic{display:none}
   .heading{flex-wrap:wrap;gap:4px 14px}
   .deck{min-height:5.25em}
   .glass .ic:first-child{display:none}
@@ -111,24 +157,10 @@ body:has(dialog[open]){overflow:hidden}
   .hit{padding:12px 20px;gap:10px}
   #search-status{padding:12px 20px}
 }
-/* In em, so the compact header also applies when the reader enlarges text. */
 @media(max-width:23.125em){
-  .brand img{width:28px}.brand span{font-size:.9375rem;letter-spacing:0}
-  .tools{gap:6px}.corporate{padding:0 9px}.search-launch{width:36px}
   .btn{padding-inline:12px;gap:8px}
   .tagline i,.tagline time{display:none}.switch button{width:48px}
   .region-link{gap:6px}
-}
-/* At cover-display widths the wordmark can take two lines. Leave room
-   for search, language, the company link and the full menu target. */
-@media(max-width:19.5em){
-  .sitehead .bar{width:calc(100% - 20px);grid-template-columns:minmax(0,1fr) auto;column-gap:4px}
-  .sitehead .brand{min-width:0;gap:4px}
-  .sitehead .brand img{flex:none;width:24px}
-  .sitehead .brand span{white-space:normal;font-size:13px;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
-  .sitehead .tools{gap:2px}
-  .sitehead .corporate{padding-inline:6px}
-  .sitehead .menu{margin-right:0}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}*,*:before,*:after,#lookup[open]{transition:none!important;animation:none!important}

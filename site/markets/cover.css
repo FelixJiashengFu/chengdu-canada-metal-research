@@ -6,38 +6,8 @@
     --s6: clamp(48px, 5vw, 84px);
     --strip: 66px;
   }
-  .bar {
-    grid-template-columns: 1fr auto auto;
-    column-gap: clamp(30px, 5vw, 76px);
-  }
-  .tools {
-    gap: clamp(12px, 1.5vw, 24px);
-  }
-  .brand b {
-    font-weight: inherit;
-  }
-  html:lang(en) .brand span {
-    letter-spacing: -0.02em;
-  }
-  #primary {
-    gap: clamp(15px, 2.15vw, 38px);
-  }
-  .find-launch,
-  .language {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    min-width: 36px;
-  }
-  .find-launch:hover {
-    color: var(--red);
-  }
-  .find-launch .ic {
-    width: 21px;
-    height: 21px;
-  }
   .page {
+    padding-top: var(--height);
     background: #102a46;
     position: relative;
     isolation: isolate;
@@ -252,10 +222,6 @@
   .totals > :is(button, a):hover > span:after {
     color: var(--red);
   }
-  #primary.open {
-    max-height: calc(100dvh - var(--height));
-    overflow-y: auto;
-  }
   body:has(dialog[open]) {
     overflow: hidden;
   }
@@ -375,15 +341,6 @@
   background: var(--pale);
 }
 @media screen and (max-width: 1260px) {
-  .bar {
-    column-gap: 22px;
-  }
-  #primary {
-    gap: 17px;
-  }
-  .tools {
-    gap: 12px;
-  }
   .totals > :is(button, a) > span:after {
     display: none;
   }
@@ -393,46 +350,8 @@
   .totals > :first-child {
     padding-left: 0;
   }
-  .brand span {
-    font-size: 1.125rem;
-  }
-  .brand img {
-    width: 36px;
-    height: 36px;
-  }
-  .brand small {
-    font-size: 11px;
-  }
 }
 @media screen and (min-width: 921px) and (max-width: 1080px) {
-  #primary {
-    gap: 14px;
-  }
-  #primary a {
-    font-size: 14px;
-  }
-  .brand {
-    gap: 8px;
-  }
-  .brand small,
-  .language .ic,
-  .corporate .ic,
-  .search-launch kbd,
-  .search-launch span {
-    display: none;
-  }
-  .tools {
-    gap: 7px;
-  }
-  .corporate {
-    padding-left: 12px;
-  }
-  .search-launch {
-    min-width: 32px;
-  }
-  .bar {
-    column-gap: 14px;
-  }
   .page h2,
   html:lang(en) .page h2 {
     font-size: 4.25vw;
@@ -447,10 +366,6 @@
   }
 }
 @media screen and (max-width: 920px) {
-  .bar {
-    grid-template-columns: 1fr auto;
-    column-gap: 10px;
-  }
   .cover {
     min-height: 480px;
     padding-top: 46px;
@@ -576,34 +491,6 @@
   }
 }
 @media screen and (max-width: 620px) {
-  .tools {
-    gap: 5px;
-  }
-  .corporate {
-    padding-inline: 10px;
-    margin-left: 3px;
-  }
-  .brand {
-    gap: 6px;
-  }
-  .brand span {
-    font-size: 16px;
-  }
-  .brand img {
-    width: 30px;
-    height: 30px;
-  }
-  .language .ic {
-    display: none;
-  }
-  .menu,
-  .find-launch {
-    width: 34px;
-    min-width: 32px;
-  }
-  .menu {
-    margin-right: -6px;
-  }
   .totals > :is(button, a) > span {
     display: block;
   }
@@ -663,25 +550,6 @@
   }
 }
 @media screen and (max-width: 389px) {
-  .bar {
-    gap: 3px;
-  }
-  .tools {
-    gap: 3px;
-  }
-  .brand img {
-    width: 26px;
-  }
-  .brand span {
-    font-size: 15px;
-  }
-  .language {
-    min-width: 30px;
-  }
-  .corporate {
-    padding-inline: 6px;
-    font-size: 13px;
-  }
   .topic-list {
     gap: 14px;
   }
@@ -696,22 +564,6 @@
   }
 }
 @media screen and (max-width: 355px) {
-  .public .brand img {
-    width: 23px;
-    height: 23px;
-  }
-  .public .brand {
-    gap: 4px;
-  }
-  .public .brand span {
-    font-size: 14px;
-  }
-  .public .tools {
-    gap: 1px;
-  }
-  .public .bar {
-    width: calc(100% - 26px);
-  }
   .topic-list {
     gap: 10px;
   }
