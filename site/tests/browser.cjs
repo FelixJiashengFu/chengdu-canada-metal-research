@@ -71,6 +71,16 @@ async function navigation(page){
     assert.equal(await page.locator('header nav a').first().evaluate(el=>el===document.activeElement),true);
     await page.keyboard.press('Escape');
     assert.equal(await mobile.getAttribute('aria-expanded'),'false');
+    assert(await mobile.evaluate(el=>el===document.activeElement));
+    if(await page.locator('#views').count()){
+      // Tabbing past the last tab closes the menu and goes on into the page.
+      await mobile.click();
+      await page.locator('#primary a').last().focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await mobile.getAttribute('aria-expanded'),'false');
+      assert(await page.locator('main :focus').count());
+      await page.evaluate(()=>{document.activeElement.blur();scrollTo(0,0);});
+    }
   }
 }
 // Every interactive section has to answer: no empty panels, no dead buttons, in both languages.

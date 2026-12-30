@@ -10,19 +10,21 @@
     menu.querySelector('use').setAttribute('href',open?'#close':'#menu-icon');
   }
   menu.onclick=()=>menuOpen(!nav.classList.contains('open'));
-  menu.onkeydown=e=>{
-    if(nav.classList.contains('open') && e.key==='Tab' && !e.shiftKey){
-      e.preventDefault();nav.querySelector('a').focus();
-    }
-  };
   document.addEventListener('click',e=>{if(!menu.contains(e.target))menuOpen(false);});
   document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))menuOpen(false);});
   document.addEventListener('keydown',e=>{
     if(!nav.classList.contains('open'))return;
-    if(e.key==='Tab'&&e.shiftKey&&e.target===nav.querySelector('a')){
-      e.preventDefault();menu.focus();
-    }
     if(e.key==='Escape'){menuOpen(false);menu.focus();}
+    if(e.key!=='Tab')return;
+    const links=all('a',nav);
+    if(e.target===menu&&!e.shiftKey){
+      e.preventDefault();links[0].focus();
+    }else if(e.target===links[0]&&e.shiftKey){
+      e.preventDefault();menu.focus();
+    }else if(e.target===links.at(-1)&&!e.shiftKey){
+      // The tools follow the nav in the DOM. Resume tabbing after the toggle.
+      menuOpen(false);menu.focus();
+    }
   });
   // Choosing a section closes the menu, the views do the rest.
   nav.addEventListener('click',e=>{if(e.target.closest('a'))menuOpen(false);});

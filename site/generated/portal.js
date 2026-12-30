@@ -311,9 +311,27 @@ const portalViews = (() => {
   });
 
   // ---- start
+  // The other language takes more or less room. The heading being read stays where it is.
+  let pin;
+  document.getElementById('lang')?.addEventListener(
+    'click',
+    () => {
+      const top = node => node.getBoundingClientRect().top,
+        node = scrollY > 0 && [...current.querySelectorAll('h2, h3')].find(el => el.offsetParent && top(el) >= depth() - 2);
+      pin = node && { node, top: top(node) };
+      // One correction is enough. Browsers that anchor scrolling would add their own.
+      if (pin) document.documentElement.style.overflowAnchor = 'none';
+    },
+    { capture: true }
+  );
   window.addEventListener('site-language', () => {
     base = document.title;
     mark();
+    requestAnimationFrame(() => {
+      if (pin && pin.node.offsetParent) instant(scrollY + pin.node.getBoundingClientRect().top - pin.top);
+      pin = null;
+      requestAnimationFrame(() => document.documentElement.style.removeProperty('overflow-anchor'));
+    });
   });
   const again = () => {
     ink(primary, tabOf(current));
@@ -377,19 +395,21 @@ const portalViews = (() => {
     menu.querySelector('use').setAttribute('href',open?'#close':'#menu-icon');
   }
   menu.onclick=()=>menuOpen(!nav.classList.contains('open'));
-  menu.onkeydown=e=>{
-    if(nav.classList.contains('open') && e.key==='Tab' && !e.shiftKey){
-      e.preventDefault();nav.querySelector('a').focus();
-    }
-  };
   document.addEventListener('click',e=>{if(!menu.contains(e.target))menuOpen(false);});
   document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))menuOpen(false);});
   document.addEventListener('keydown',e=>{
     if(!nav.classList.contains('open'))return;
-    if(e.key==='Tab'&&e.shiftKey&&e.target===nav.querySelector('a')){
-      e.preventDefault();menu.focus();
-    }
     if(e.key==='Escape'){menuOpen(false);menu.focus();}
+    if(e.key!=='Tab')return;
+    const links=all('a',nav);
+    if(e.target===menu&&!e.shiftKey){
+      e.preventDefault();links[0].focus();
+    }else if(e.target===links[0]&&e.shiftKey){
+      e.preventDefault();menu.focus();
+    }else if(e.target===links.at(-1)&&!e.shiftKey){
+      // The tools follow the nav in the DOM. Resume tabbing after the toggle.
+      menuOpen(false);menu.focus();
+    }
   });
   // Choosing a section closes the menu, the views do the rest.
   nav.addEventListener('click',e=>{if(e.target.closest('a'))menuOpen(false);});

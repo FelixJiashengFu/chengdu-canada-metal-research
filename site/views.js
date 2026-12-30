@@ -311,9 +311,27 @@ const portalViews = (() => {
   });
 
   // ---- start
+  // The other language takes more or less room. The heading being read stays where it is.
+  let pin;
+  document.getElementById('lang')?.addEventListener(
+    'click',
+    () => {
+      const top = node => node.getBoundingClientRect().top,
+        node = scrollY > 0 && [...current.querySelectorAll('h2, h3')].find(el => el.offsetParent && top(el) >= depth() - 2);
+      pin = node && { node, top: top(node) };
+      // One correction is enough. Browsers that anchor scrolling would add their own.
+      if (pin) document.documentElement.style.overflowAnchor = 'none';
+    },
+    { capture: true }
+  );
   window.addEventListener('site-language', () => {
     base = document.title;
     mark();
+    requestAnimationFrame(() => {
+      if (pin && pin.node.offsetParent) instant(scrollY + pin.node.getBoundingClientRect().top - pin.top);
+      pin = null;
+      requestAnimationFrame(() => document.documentElement.style.removeProperty('overflow-anchor'));
+    });
   });
   const again = () => {
     ink(primary, tabOf(current));

@@ -158,6 +158,36 @@ async function addresses(browser) {
   await plain.context().close();
 }
 
+// The heading being read stays in place while the language changes around it.
+async function languages(browser) {
+  for (const [width, id, heading] of [
+    [1440, 'us-rules', '#us-rule-list article:nth-of-type(6) h3'],
+    [390, 'china-context', '#china-rules h3'],
+    [390, 'us', '#us-goods-order']
+  ]) {
+    const p = await open(browser, origin + '/research.html#' + id, { width });
+    await at(p, 'view-' + id);
+    await p.locator(heading).first().evaluate(node => scrollBy({ top: node.getBoundingClientRect().top - 260, behavior: 'instant' }));
+    const spot = () =>
+      p.evaluate(() => {
+        const edge = document.querySelector('#secondary').getBoundingClientRect().bottom;
+        const titles = [...document.querySelectorAll('.view.on :is(h2, h3)')].filter(n => n.offsetParent);
+        window.readingTitle ||= titles.find(n => n.getBoundingClientRect().top >= edge - 2);
+        return window.readingTitle.getBoundingClientRect().top;
+      });
+    const before = await spot();
+    // A plain mouse press. The locator would first scroll the sticky control into view.
+    const button = await p.locator('#lang').boundingBox();
+    for (const lang of ['en', 'zh-Hans']) {
+      await p.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+      await p.waitForFunction(code => document.documentElement.lang === code, lang);
+      await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      assert(Math.abs((await spot()) - before) < 2, [id, lang, before, await spot()].join(' '));
+    }
+    await p.context().close();
+  }
+}
+
 async function touch(browser) {
   if (!['chrome', 'chromium'].includes(engine)) return;
   const p = await open(browser, origin + '/research.html#us-duty', {
@@ -310,6 +340,7 @@ async function layout(browser, width) {
     await Promise.all([
       sliding(browser).then(() => console.log('PASS sliding, history, keys')),
       addresses(browser).then(() => console.log('PASS addresses, no script')),
+      languages(browser).then(() => console.log('PASS place kept across languages')),
       touch(browser).then(() => console.log('PASS touch and phone menu')),
       america(browser, origin + '/research.html', false).then(() => console.log('PASS United States, public'))
     ]);
