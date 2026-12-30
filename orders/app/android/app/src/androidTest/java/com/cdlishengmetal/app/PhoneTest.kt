@@ -56,6 +56,16 @@ class PhoneTest {
         see(wanted)
         repeat(5) { Thread.sleep(1000); phone.findObject(wanted)?.click() ?: return }
     }
+    /**
+     * From 9 to 21 o'clock in China the follow-up reminder arrives together with the enquiry one, and Android closes both into one group.
+     * A tap on the closed group only opens the app, so it is unfolded first.
+     */
+    private fun unfoldNotices() {
+        if (!phone.hasObject(By.textContains("今天要跟进"))) return
+        val button = By.res("android:id/expand_button")
+        generateSequence(seePart("有新的询价")) { it.parent }.firstNotNullOfOrNull { it.findObject(button) }?.click()
+        Thread.sleep(1000)
+    }
     private fun shot(name: String) { phone.waitForIdle(); phone.executeShellCommand("screencap -p /sdcard/shots/$name.png") }
 
     /** Asks tests/server.mjs to move the phone, touch the sensor, cut the network or end all sessions. */
@@ -134,7 +144,7 @@ class PhoneTest {
         tap("询价与跟进")
         seePart("通知权限使用说明"); shot("18-notice-permission"); allow("permission_allow_button")
         phone.openNotification()
-        seePart("有新的询价", 60); shot("19-notification"); seePart("有新的询价").click()
+        seePart("有新的询价", 60); shot("19-notification"); unfoldNotices(); shot("19-notification-open"); seePart("有新的询价").click()
         seePart("询价收件箱", 40)
     }
 
