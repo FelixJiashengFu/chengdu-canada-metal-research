@@ -39,6 +39,9 @@ async function fixture(browser, width = 390, delay) {
   return p;
 }
 
+// Each part of the study is a view of its own. This opens one the way its tab does.
+const show = (page, id) => page.evaluate(key => portalViews.open(key), id);
+
 async function markets(browser) {
   let count = 0,
     finish,
@@ -58,6 +61,7 @@ async function markets(browser) {
   await p.goto(release('/research.html'));
   assert.equal(count, 0);
   assert.equal(await loc('#market-table table').count(), 0);
+  await show(p, 'market');
   const first = await loc('#headline-value').innerText();
   await loc('[data-mode=trade]').click();
   assert.equal(count, 0);
@@ -112,16 +116,19 @@ async function clocks(browser) {
   await p.keyboard.press('/');
   await p.locator('#finder[open]').waitFor();
   await p.locator('#find-close').click();
+  await show(p, 'calls');
   const slider = p.locator('#clock-slider');
   const row = p.locator('.clock-row time');
   assert.equal(await slider.inputValue(), '1425');
   assert.match(await row.first().innerText(), /Sun.*23:45/);
   const strip = await p.locator('.clock-row .strip').first().elementHandle();
   await slider.fill('885');
-  assert.match(await row.nth(1).innerText(), /01:45/);
+  // Toronto and New York move to summer time overnight. Los Angeles has not yet, St. John’s already has.
+  assert.match(await row.nth(3).innerText(), /01:45/);
   await slider.fill('915');
-  assert.match(await row.nth(1).innerText(), /03:15/);
-  assert.match(await row.nth(3).innerText(), /04:45/);
+  assert.match(await row.nth(1).innerText(), /23:15/);
+  assert.match(await row.nth(3).innerText(), /03:15/);
+  assert.match(await row.nth(5).innerText(), /04:45/);
   assert(await strip.evaluate(n => n.isConnected));
   await time('2026-03-08T16:01:00Z');
   await p.locator('#clock-now').click();
@@ -129,9 +136,10 @@ async function clocks(browser) {
   await time('2026-11-01T14:00:00Z');
   await p.locator('#clock-now').click();
   await slider.fill('825');
-  assert.match(await row.nth(1).innerText(), /01:45/);
+  assert.match(await row.nth(3).innerText(), /01:45/);
   await slider.fill('855');
-  assert.match(await row.nth(1).innerText(), /01:15/);
+  assert.match(await row.nth(3).innerText(), /01:15/);
+  await show(p, 'facade');
   const part = await p.locator('.part.M4 polygon').first().elementHandle();
   await p.locator('#facade-slider').fill('0');
   const before = await p.locator('.part.M4').getAttribute('transform');
@@ -357,6 +365,7 @@ async function readers(browser) {
   await p.keyboard.press('Escape');
   await p.locator('#portal-home,.portal-home').first().click();
   await p.locator('#query').waitFor({ state: 'attached' });
+  await show(p, 'market');
   await p.locator('[data-mode=trade]').click();
   await p.locator('#series-select').selectOption('700800');
   assert(await p.locator('#market-results').isVisible());

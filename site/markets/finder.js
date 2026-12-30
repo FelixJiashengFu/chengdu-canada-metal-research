@@ -20,25 +20,50 @@
     ['china-market', '国内市场数据', 'Market in China', '固定资产投资 房地产 城市轨道 investment metro'],
     ['china-rules', '投标、资质与收款规则', 'Bidding and payment rules', '资质 保证金 付款期限 标准 qualification retention'],
     [
+      'us',
+      '美国市场',
+      'US market',
+      '建筑投资 进口来源 人口普查局 construction spending imports Census United States'
+    ],
+    [
+      'us-duty',
+      '美国关税测算',
+      'US duty calculator',
+      '关税 双反 反倾销 反补贴 232 301 税率 HTS tariff anti-dumping countervailing'
+    ],
+    [
+      'us-rules',
+      '美国准入规则',
+      'US rules',
+      '本土采购 付款 担保 签证 执照 税收协定 强迫劳动 BABA Buy America bond visa licence treaty'
+    ],
+    [
+      'us-states',
+      '美国各州与企业',
+      'US states and companies',
+      '加州 得州 纽约 佛州 州税 California Texas New York Florida states firms'
+    ],
+    [
       'market',
-      '六省市场对比',
-      'Market data',
+      '加拿大六省市场',
+      'Canadian market data',
       '投资 进口 企业 行业 investment imports NAICS Statistics Canada'
     ],
     ['match', '产品配套对照', 'Product coverage', '档案 材料 组合 矩阵 manufacturers products'],
     ['provinces', '六省企业分布', 'Profile map', '地图 区域 provinces'],
     ['facade', '幕墙拆解', 'Façade explorer', '玻璃 立面 curtain wall'],
-    ['calls', '中加通话时间', 'Time to call', '时差 电话 成都 多伦多 上海 time zones Toronto Chengdu'],
+    ['compare', '中美加对比', 'China, US and Canada compared', '三国 三地 付款 关税 留款 compare payment duty'],
+    ['calls', '中美加通话时间', 'Time to call', '时差 电话 成都 多伦多 纽约 洛杉矶 芝加哥 time zones Toronto New York Los Angeles Chengdu'],
     ['journey', '工程手册', 'Project guide', '工程 承包 焊工 建筑 welding construction'],
     ['terms', '术语表', 'Glossary', '缩写 terms'],
     ['market-method', '数据来源与计算方法', 'Data sources and methods', '统计局 官方 引用 statcan sources'],
     ['members', '研究资料', 'Research files', '下载 目录 资料包 download GitHub'],
-    ['quiz', '六道小题', 'Quiz', '测试 test']
+    ['quiz', '八道小题', 'Quiz', '测试 test']
   ];
   function entries() {
     const list = [];
-    function add(group, title, words, open) {
-      list.push({ group, title, index: plain([title, ...words].join(' ')), open });
+    function add(group, title, words, open, code) {
+      list.push({ group, title, index: plain([title, ...words].join(' ')), open, code });
     }
     for (const [id, zh, eng, aliases] of sections)
       add(t('栏目', 'Section'), t(zh, eng), [zh, eng, aliases], () => {
@@ -58,6 +83,14 @@
     for (const [key, values] of Object.entries({ family: china.families, area: china.areas, owner: china.owners }))
       for (const [k, pair] of Object.entries(values))
         add(t('国内项目', 'China projects'), word(pair), pair, () => window.openChina({ [key]: k }));
+    const america = JSON.parse($('us-data').textContent);
+    for (const item of america.duties)
+      add(
+        t('美国关税', 'US duty'),
+        word(item.name) + ' · ' + item.hts,
+        [...item.name, item.hts, 'HTS HS 美国 关税 双反 tariff duty'],
+        () => window.portalDuty(item.key)
+      );
     for (const p of data.provinces)
       add(t('省份', 'Province'), name(p) + ' · ' + p, [p, ...survey.names[p]], () => {
         window.portalProvince(p);
@@ -79,7 +112,8 @@
                 ? 'NAICS' + item + ' 地点'
                 : '建筑投资 investment'
           ],
-          () => window.openMarket({ mode, item, area: 'E' })
+          () => window.openMarket({ mode, item, area: 'E' }),
+          item
         );
       }
     }
@@ -111,14 +145,11 @@
   let index = [];
   function show() {
     const words = input.value.trim().split(/\s+/).map(plain).filter(Boolean);
+    const phrase = words.join('');
+    // A code typed in full comes first, then a match in the title.
+    const rank = row => (row.code === phrase ? 2 : Number(plain(row.title).includes(phrase)));
     const found = words.length
-      ? index
-          .filter(row => words.every(w => row.index.includes(w)))
-          .sort(
-            (a, b) =>
-              Number(plain(b.title).includes(words.join(''))) -
-              Number(plain(a.title).includes(words.join('')))
-          )
+      ? index.filter(row => words.every(w => row.index.includes(w))).sort((a, b) => rank(b) - rank(a))
       : index.slice(0, sections.length + 1);
     $('find-summary').textContent = words.length
       ? t(found.length + ' 条结果 · 按回车打开首项', found.length + ' results · Enter opens the first')

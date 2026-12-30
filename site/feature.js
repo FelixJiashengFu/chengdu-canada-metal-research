@@ -3,7 +3,6 @@
   const $ = id => document.getElementById(id);
   const all = (s,r=document) => [...r.querySelectorAll(s)];
   const nav=$('primary'), menu=$('menu');
-  const navLinks=all('a',nav).map(link=>[link,$(link.hash.slice(1))]).filter(item=>item[1]);
   function menuOpen(open){
     if(nav.classList.contains('open')===open)return;
     nav.classList.toggle('open',open);
@@ -20,31 +19,14 @@
   document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!nav.contains(e.target))menuOpen(false);});
   document.addEventListener('keydown',e=>{
     if(!nav.classList.contains('open'))return;
-    if(e.key==='Tab'&&e.shiftKey&&e.target===navLinks[0][0]){
+    if(e.key==='Tab'&&e.shiftKey&&e.target===nav.querySelector('a')){
       e.preventDefault();menu.focus();
     }
     if(e.key==='Escape'){menuOpen(false);menu.focus();}
   });
-  let active;
-  function currentSection(){
-    const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
-    const visible=bottom?navLinks.at(-1):navLinks.findLast(([,el])=>el.getBoundingClientRect().top<=115);
-    if(visible===active)return;
-    active=visible;
-    for(const item of navLinks){
-      if(item===visible)item[0].setAttribute('aria-current','location');
-      else item[0].removeAttribute('aria-current');
-    }
-  }
-  let scheduled=false;
-  function schedule(){
-    if(!scheduled)requestAnimationFrame(()=>{scheduled=false;currentSection();});
-    scheduled=true;
-  }
-  window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('resize',()=>{if(innerWidth>920)menuOpen(false);schedule();});
-  window.addEventListener('site-language',schedule);
-  schedule();
+  // Choosing a section closes the menu, the views do the rest.
+  nav.addEventListener('click',e=>{if(e.target.closest('a'))menuOpen(false);});
+  window.addEventListener('resize',()=>{if(innerWidth>920)menuOpen(false);});
 
   const slides=all('.page');
   let index=0,touch;

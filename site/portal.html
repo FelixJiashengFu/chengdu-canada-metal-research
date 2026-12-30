@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#102942">
-  <meta name="description" content="以成都立圣的产品和材料采购为线索，查国内工程项目，查阅加拿大东部六省企业档案、工程承包与焊工准入手册、检查单和资金测算工具。">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="以成都立圣的产品和材料采购为线索，查国内工程项目，测算中国货到美国的关税，查阅加拿大东部六省企业档案、工程承包与焊工准入手册、检查单和资金测算工具。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>中加金属研究 · 国内项目、六省企业名录与工程准入手册</title>
+  <title>中美加金属研究 · 国内项目、美国关税、六省企业名录与工程准入手册</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="preload" href="assets/toronto-small.avif" as="image" type="image/avif" fetchpriority="high" media="(max-width:720px)">
   <link rel="preload" href="assets/toronto-wide.avif" as="image" type="image/avif" fetchpriority="high" media="(min-width:720.01px)">
@@ -20,17 +20,16 @@
 @ICONS@
 <header class="sitehead">
   <div class="wrap bar">
-    <a class="brand" href="#home"><img width="46" height="46" src="assets/brand.svg" alt=""><span>中加金属研究<small lang="en">CN–CA METAL RESEARCH</small></span></a>
+    <a class="brand" href="#home"><img width="46" height="46" src="assets/brand.svg" alt=""><span>中美加金属研究<small lang="en">CHINA · US · CANADA</small></span></a>
     <nav id="primary" aria-label="主要导航">
-      <a href="#home" aria-current="location">概览</a>
-      <a href="#china">国内项目</a>
-      <a href="#market">市场数据</a>
-      <a href="#match">产品对照</a>
-      <a href="#provinces">六省企业</a>
-      <a href="#procurement">采购证据</a>
-      <a href="#facade">幕墙拆解</a>
-      <a href="#handbook">工程手册</a>
-      <a href="#library">资料下载</a>
+      <a href="#home" data-group="home">概览</a>
+      <a href="#china" data-group="cn">中国</a>
+      <a href="#us" data-group="us">美国</a>
+      <a href="#market" data-group="ca">加拿大</a>
+      <a href="#compare" data-group="tri">中美加对比</a>
+      <a href="#facade" data-group="eng">工程</a>
+      <a href="#library" data-group="files">资料</a>
+      <i class="ink" aria-hidden="true"></i>
     </nav>
     <div class="tools">
       <button type="button" class="search-launch" aria-label="全站搜索" data-search aria-haspopup="dialog">@ICON_SEARCH@<span>搜索</span><kbd>/</kbd></button>
@@ -38,19 +37,39 @@
       <button type="button" class="menu" id="menu" aria-label="主菜单" aria-expanded="false" aria-controls="primary">@ICON_MENU@</button>
     </div>
   </div>
+  <nav id="secondary" aria-label="本栏目页面">
+    <div class="wrap" data-group="cn"><a href="#china">工程项目</a><a href="#china-context">市场与规则</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="us"><a href="#us">市场</a><a href="#us-duty">关税测算</a><a href="#us-rules">准入规则</a><a href="#us-states">各州与企业</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="ca"><a href="#market">市场数据</a><a href="#match">产品对照</a><a href="#provinces">六省企业</a><a href="#procurement">采购证据</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="tri"><a href="#compare">市场与规则</a><a href="#calls">通话时间</a><i class="ink" aria-hidden="true"></i></div>
+    <div class="wrap" data-group="eng"><a href="#facade">幕墙拆解</a><a href="#handbook">工程手册</a><a href="#terms">术语</a><i class="ink" aria-hidden="true"></i></div>
+  </nav>
 </header>
 <main id="main">
+<div id="views">
+<div class="view" id="view-home" data-group="home">
   <section id="feature" aria-label="专题研究" aria-roledescription="轮播">
-    <h1 class="visually-hidden">中加金属与工程研究</h1>
+    <h1 class="visually-hidden">中国、美国与加拿大的金属与幕墙市场研究</h1>
     <div class="slides">
       <article class="page active toronto" aria-labelledby="slide1">
         <div class="wrap cover">
-          <p class="tagline"><span>市场研究</span><i></i><time datetime="2026-12-29">2026.12.29</time></p>
-          <h2 id="slide1">加拿大东部六省<br>金属与幕墙市场研究</h2>
-          <p class="deck">从建筑投资和中加贸易看六省市场，<br class="wide">按产品组合筛选企业，逐项核对供应范围和依据。</p>
+          <p class="tagline"><span>三国总览</span><i></i><time datetime="2026-12-30">2026.12.30</time></p>
+          <h2 id="slide1">中美加三地<br>金属与幕墙市场研究</h2>
+          <p class="deck">国内守住，加拿大主攻，美国小步试。<br class="wide">市场、关税、准入和付款放在一起比，每个数字都有出处。</p>
           <div class="buttons">
-            <a class="btn strong" href="research/index.html#directory">查阅企业名录 @ICON_ARR@</a>
-            <a class="btn glass" href="#market">对比六省市场 @ICON_ARR@</a>
+            <a class="btn strong" href="#compare">看三国对比@ICON_ARR@</a>
+            <a class="btn glass" href="research/index.html#directory">查阅企业名录@ICON_ARR@</a>
+          </div>
+        </div>
+      </article>
+      <article class="page america" aria-labelledby="slide5" hidden>
+        <div class="wrap cover">
+          <p class="tagline"><span>美国市场</span><i></i><time datetime="2026-12-30">2026.12.30</time></p>
+          <h2 id="slide5">美国市场<br>先算税，再谈价</h2>
+          <p class="deck">成都的成品铝窗到美国口岸，法定关税合计 @WINDOW@。<br class="wide">市场数据、@DUTY_COUNT@ 类产品税率和准入规则，逐条附出处。</p>
+          <div class="buttons">
+            <a class="btn strong" href="#us-duty">算一票货的关税@ICON_ARR@</a>
+            <a class="btn glass" href="#us">看美国市场@ICON_ARR@</a>
           </div>
         </div>
       </article>
@@ -91,7 +110,7 @@
     <div class="wrap switchbar">
 @TOPICS@
       <div class="switch" role="group" aria-label="切换专题">
-        <span class="paging"><b id="position">01</b><i></i>04</span>
+        <span class="paging"><b id="position">01</b><i></i>05</span>
         <button type="button" id="previous" aria-label="上一个专题">@ICON_PREV@</button>
         <button type="button" id="next" aria-label="下一个专题">@ICON_NEXT@</button>
       </div>
@@ -101,15 +120,19 @@
   <nav class="metrics" aria-label="研究数据与工具快捷入口">
     <div class="wrap totals">
       <a href="#china"><span><b>@CHINA_COUNT@</b>国内项目</span></a>
+      <a href="#us-duty"><span><b>@DUTY_COUNT@</b>美国关税品类</span></a>
       <a href="#provinces"><span><b>@PROVINCES@</b>覆盖省份</span></a>
       <a href="research/index.html#directory"><span><b>@RECORDS@</b>分省企业档案</span></a>
       <a href="guide/index.html#tasks"><span><b>@CHECKS@</b>工程检查项</span></a>
       <a href="#references"><span><b>@REFERENCES@</b>来源索引条目</span></a>
     </div>
   </nav>
+@THREE@</div>
 @CHINA@
+@AMERICA@
 @MARKET@
 @MATCH@
+<div class="view" id="view-provinces" data-group="ca" data-sub>
   <section id="provinces" class="wrap chapter territory" aria-labelledby="regions-heading">
     <div class="heading">
       <h2 id="regions-heading">六省企业分布</h2>
@@ -137,6 +160,8 @@
       <div id="province-detail"></div>
     </div>
   </section>
+</div>
+<div class="view" id="view-procurement" data-group="ca" data-sub>
   <section id="procurement" class="panel" aria-labelledby="product-heading">
     <div class="wrap chapter">
       <div class="heading">
@@ -176,12 +201,23 @@
       </div>
     </div>
   </section>
+</div>
+@COMPARE@
+<div class="view" id="view-calls" data-group="tri" data-sub>
+  <section id="calls" class="chapter" aria-labelledby="calls-h"><div class="wrap">
+    <div class="heading"><h2 id="calls-h">几点打电话合适</h2><button type="button" class="step-link" id="clock-now">回到现在</button></div>
+@CLOCKS@
+  </div></section>
+</div>
+<div class="view" id="view-facade" data-group="eng" data-sub>
   <section id="facade" class="chapter" aria-labelledby="facade-h"><div class="wrap">
     <div class="heading"><h2 id="facade-h">拆开一面幕墙</h2><a class="go" href="research/index.html#mapping-3">七类材料对照 @ICON_ARR@</a></div>
     <p class="lead">七类材料各在什么位置，六省各有多少份同类档案。点省名直接进入筛好的名单。</p>
 @FACADE@
     <p class="note">构造为示意图。“同类”表示有相近产品资料，规格和交付能力需另核。</p>
   </div></section>
+</div>
+<div class="view" id="view-handbook" data-group="eng" data-sub>
   <section id="handbook" class="wrap chapter">
     <div class="heading">
       <h2>工程承包与焊工准入</h2>
@@ -198,6 +234,8 @@
       <div class="chapters">@CHAPTERS@</div>
     </div>
   </section>
+</div>
+<div class="view" id="view-terms" data-group="eng" data-sub>
   <section id="terms" class="chapter" aria-labelledby="terms-h"><div class="wrap">
     <div class="heading">
       <h2 id="terms-h">绕不开的术语</h2>
@@ -205,10 +243,8 @@
     </div>
 @TERMS@
   </div></section>
-  <section id="calls" class="chapter" aria-labelledby="calls-h"><div class="wrap">
-    <div class="heading"><h2 id="calls-h">几点打电话合适</h2><button type="button" class="step-link" id="clock-now">回到现在</button></div>
-@CLOCKS@
-  </div></section>
+</div>
+<div class="view" id="view-library" data-group="files">
   <section class="panel" id="library" aria-labelledby="library-title">
     <div class="wrap chapter">
       <div class="heading">
@@ -235,15 +271,21 @@
       <p class="fine">来源按两个索引分别计数，可能包含同一机构的不同入口。魁省登记摘编遵循 CC BY-NC-SA 4.0，限非商业使用。<a href="research/index.html#methods-7">查看完整署名与使用条件</a></p>
     </div>
   </section>
+</div>
+</div>
+<nav id="pager" class="pager" aria-label="翻到相邻页面">
+  <a data-turn="prev" href="#home">@ICON_PREV@<span><small></small><b></b></span></a>
+  <a data-turn="next" href="#china"><span><small></small><b></b></span>@ICON_NEXT@</a>
+</nav>
 </main>
 <footer>
   <div class="wrap base">
-    <p><b>中加金属研究</b><span>成都 · 加拿大东部六省</span></p>
+    <p><b>中美加金属研究</b><span>成都 · 美国 · 加拿大东部六省</span></p>
     <a href="research/index.html#methods">研究方法与局限</a>
     <a href="company/index.html" target="_blank" rel="noopener">立圣金属 @ICON_NE@</a>
     <a href="#home">回到顶部 @ICON_UP@</a>
   </div>
-  <div class="wrap disclaimer">本页整理公开信息及企业提供资料。加拿大企业为业务对照样本，未据此确认合作关系。工程算例均为假设，应用前请复核当地规定和合同条款。国内项目核对至 2026 年 12 月 29 日，收录不代表立圣参与其中。国内项目封面是立圣拍摄的车站现场，其余封面为 AI 示意图。</div>
+  <div class="wrap disclaimer">本页整理公开信息及企业提供资料。加拿大与美国企业为业务对照样本，未据此确认合作关系。工程算例均为假设，应用前请复核当地规定和合同条款。国内项目核对至 2026 年 12 月 29 日，收录不代表立圣参与其中。美国数据与税率核对于 12 月 30 日，用于报价前估算，不是海关裁定。车站封面是立圣拍摄的现场，美国封面由程序绘制，其余封面为 AI 示意图。</div>
 </footer>
 <dialog id="lookup" aria-labelledby="search-title">
   <div class="query-head">

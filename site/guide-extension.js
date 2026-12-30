@@ -11,7 +11,7 @@ document.addEventListener('keydown',e=>{
 const rememberedTitle=document.title;
 function titleBySection(){
   const title=document.querySelector('#topnav a[aria-current]');
-  document.title=title&&title.hash!=='#report'?title.textContent+' · 中加金属研究':rememberedTitle;
+  document.title=title&&title.hash!=='#report'?title.textContent+' · 中美加金属研究':rememberedTitle;
 }
 addEventListener('hashchange',titleBySection);
 titleBySection();

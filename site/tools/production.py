@@ -236,10 +236,10 @@ def split_series(template, out):
 def research_page(template,out,en):
     """Pre-render translated text and preserve in-place switching and legacy query links."""
     path=RESEARCH_PATHS[en]
-    title=('中加金属研究 · 国内工程项目与加拿大东部六省市场',
-           'China–Canada Metal Research · Projects in China and Eastern Canada')[en]
-    description=('按产品查国内政府、国企与民营工程项目。对比加拿大东部六省的建筑投资、18 类商品进口及行业分布，筛选 400 份企业档案。',
-                 'Browse public and private projects in China by product. Compare building investment, 18 import categories and 400 business profiles in six Canadian provinces.')[en]
+    title=('中美加金属研究 · 国内工程项目、美国关税与加拿大东部六省市场',
+           'China, US and Canada Metal Research · Projects, Duty and Eastern Canada')[en]
+    description=('中国、美国、加拿大三地的金属与幕墙市场研究。按产品查国内工程项目，测算 12 类产品到美国口岸的关税，对比加拿大东部六省的建筑投资与进口，筛选 400 份企业档案。',
+                 'Metals and façades in China, the United States and Canada. Browse projects in China, work out US duty on 12 products, and compare investment, imports and 400 business profiles in six Canadian provinces.')[en]
     html=re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n','',template)
     metadata=f'''<title>{title}</title>
   <meta name="description" content="{description}">

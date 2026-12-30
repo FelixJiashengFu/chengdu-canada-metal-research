@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 from .markets import DATA, market_sections
-from . import domestic
+from . import america, domestic
 
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parent
@@ -148,6 +148,8 @@ def index_records(data, study, chapters, checks, guide_sources):
     yield ['研究','加拿大东部六省金属与幕墙市场简报','2026 年 12 月 · 6 页','market-brief.html','市场调研 趋势 复核 清关 SIMA','brief']
     for title, detail, url, words, code in domestic.index():
         yield ['国内项目',title,detail,url,words,code]
+    for title, detail, url, words, code in america.index():
+        yield ['美国',title,detail,url,words,code]
     yield ['研究','多项产品对照与拆分采购','10 项产品与交集筛选','index.html#match','组合 采购清单 拆包 证据 产品矩阵','match']
     for mode, category, text in [('trade','products','进口额 HS6 中国原产 全球 清关'),
                                  ('invest','structures','建筑投资 现价 不变价'),
@@ -207,7 +209,7 @@ def pages(study,downloads,more,china):
         'SECTORS':''.join(f'<option value="{k}">{escape(v)}</option>' for k,v in data['areas'].items()),
         'BARS':bars(data,stats), 'REGIONS':encoded(stats), 'PRODUCTS':product_rows(data),
         'INSIGHTS':encoded(facts), 'PEEK':encoded(table_previews()), **sections(), **market_sections(data),
-        'CHINA':china, 'CHINA_COUNT':domestic.total(),
+        'CHINA':china, 'CHINA_COUNT':domestic.total(), **america.sections(private=True),
         'CHAPTERS':chapter_rows(chapters, facts['checks']), 'DOWNLOADS':downloads, 'MORE':more,
     }
     def expand(match):

@@ -19,6 +19,9 @@ const types = {
   '.avif': 'image/avif'
 };
 const issues = [];
+// Each part of the study is a view of its own. This opens one the way its tab does.
+const show = (page, id) => page.evaluate(key => portalViews.open(key), id);
+const shown = page => page.evaluate(() => portalViews.current.id);
 let scans = 0;
 async function open(browser, width, local = false, deny = false) {
   const context = await browser.newContext({
@@ -110,9 +113,12 @@ async function checkViews(browser, width) {
   assert.equal(await text('#headline-value strong'), '456.69');
   assert.equal(await count(), '69');
   assert.equal(await loc('.region').count(), 6);
+  await show(p, 'provinces');
   const mapTree = await loc('.atlas').ariaSnapshot();
   assert.match(mapTree, /安大略/);
   assert.match(mapTree, /189/);
+  await show(p, 'market');
+  await fit(p, 'market ' + width, audit);
   await click('#market .brief-link');
   assert.equal(new URL(p.url()).pathname, '/market-brief.html');
   await fit(p, 'brief ' + width, audit);
@@ -183,6 +189,7 @@ async function checkViews(browser, width) {
   await click('[data-mode="invest"]');
   await loc('#basis-select').selectOption('real');
   assert.match(await text('#headline-value'), /-1.89%/);
+  await show(p, 'match');
   await loc('#match-kit').selectOption('tender');
   assert.equal(await count(), '0');
   await click('#pack summary');
@@ -224,18 +231,22 @@ async function checkViews(browser, width) {
   assert.equal(await loc('#find-results button').count(), 0);
   await loc('#find-input').fill('700800');
   await p.keyboard.press('Enter');
+  assert.equal(await shown(p), 'view-market');
   assert.equal(await loc('#series-select').inputValue(), '700800');
   assert.match(await text('#scope-desk summary'), /UWM/);
   await p.keyboard.press('Control+k');
   await loc('#find-input').fill('LMIA');
   await p.keyboard.press('Enter');
+  assert.equal(await shown(p), 'view-terms');
   assert.match(await text('#term-panel h3'), /LMIA/);
   await click('#open-finder');
   await loc('#find-input').fill('Quebec');
   await p.keyboard.press('Enter');
+  assert.equal(await shown(p), 'view-provinces');
   assert.match(await text('#mix-name'), /魁北克/);
   await fit(p, 'province ' + width, audit);
   await click('#province-detail .province-market button >> nth=1');
+  assert.equal(await shown(p), 'view-market');
   assert.equal(await loc('#area-select').inputValue(), 'QC');
   assert.equal(await loc('#series-select').inputValue(), '761010');
   await click('#lang');
@@ -254,7 +265,7 @@ async function checkViews(browser, width) {
 async function reader(browser) {
   const p = await open(browser, 390, true);
   const base = pathToFileURL(path.resolve(offlineDir, 'index.html')).href;
-  await p.goto(base);
+  await p.goto(base + '#match');
   await p.locator('#match-next .match-cta').click();
   await p.locator('#companyRows tbody tr').first().waitFor();
   assert.match(await p.locator('#resultCount').innerText(), /69 条分省记录.*65 个经营组合/);

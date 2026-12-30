@@ -264,3 +264,4 @@ select,input,button{font-family:var(--sans)}
 #bundle-filter p{font-size:13px;line-height:1.75;margin:10px 0}
 @media(max-width:530px){#bundle-products{grid-template-columns:1fr 1fr}#bundle-products label{font-size:13px}.bundle-options label{width:100%}}
 @media print{#bundle-filter{display:none!important}}
+@media(max-width:319px){.head-inner>.portal-home{font-size:13px}.head-inner>.portal-home small{font-size:11px}}

@@ -1,0 +1,16 @@
+﻿key,level,label,label_en,ytd_2025,ytd_2026
+total,total,全部建筑业,All construction,1895487,1841894
+residential,total,住宅,Residential,793880,754069
+nonresidential,total,非住宅,Non-residential,1101607,1087825
+private,owner,私人非住宅,Private non-residential,657795,638497
+public,owner,公共非住宅,Public non-residential,443812,449329
+power,type,电力,Power,143265,152877
+manufacturing,type,制造业厂房,Manufacturing,183391,144937
+office,type,办公（含数据中心）,"Office, incl. data centres",101411,118700
+education,type,教育,Educational,119629,116704
+commercial,type,商业与仓储,Commercial,108942,103285
+health,type,医疗,Health care,64229,63102
+transport,type,交通场站,Transportation,59505,60604
+amusement,type,文体娱乐,Amusement and recreation,39856,41151
+lodging,type,酒店,Lodging,22582,20673
+safety,type,公共安全,Public safety,19042,17926

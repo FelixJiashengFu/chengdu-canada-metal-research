@@ -137,9 +137,10 @@
     return draw;
   });
 
-  // Phone times: one shared instant, read in four time zones.
+  // Phone times: one shared instant, read in six time zones from west to east.
   on('clock-rows',rows=>{
-    const zones=[['Asia/Shanghai',['成都','Chengdu']],['America/Toronto',['多伦多、蒙特利尔','Toronto, Montréal']],['America/Halifax',['哈利法克斯、蒙克顿、夏洛特敦','Halifax, Moncton, Charlottetown']],['America/St_Johns',['圣约翰斯','St. John’s']]];
+    const zones=[['Asia/Shanghai',['成都','Chengdu']],['America/Los_Angeles',['洛杉矶、西雅图','Los Angeles, Seattle']],['America/Chicago',['芝加哥、达拉斯、休斯敦','Chicago, Dallas, Houston']],['America/Toronto',['多伦多、蒙特利尔、纽约','Toronto, Montréal, New York']],['America/Halifax',['哈利法克斯、蒙克顿、夏洛特敦','Halifax, Moncton, Charlottetown']],['America/St_Johns',['圣约翰斯','St. John’s']]];
+    const east=zones.findIndex(([zone])=>zone==='America/Toronto');
     const slider=$('clock-slider');
     let midnight,good,followNow=true;
     const minuteOf=(at,shift)=>((at+shift)%1440+1440)%1440;
@@ -168,7 +169,7 @@
       });
       good=[];
       for(let i=0;i<48;i++){
-        if(slots[0][i]==='sleep'||slots[1][i]==='sleep')continue;
+        if(slots[0][i]==='sleep'||slots[east][i]==='sleep')continue;
         if(good.length&&good.at(-1)[1]===i*30)good.at(-1)[1]+=30;
         else good.push([i*30,i*30+30]);
       }
@@ -190,9 +191,9 @@
         return status!=='sleep';
       });
       slider.setAttribute('aria-valuetext',descriptions.join(t('，',', ')));
-      const inBoth=awake[0]&&awake[1],allUp=awake.every(Boolean);
-      $('clock-advice').textContent=(allUp?t('这个点四地都醒着，可以打。','Everyone is awake. Go ahead and call.'):inBoth?t('成都和多伦多都醒着，再往东的朋友可能睡了。','Chengdu and Toronto are awake. Friends further east may not be.'):t('这个点总有一边在睡觉，先发消息吧。','Someone is asleep at this hour. Send a message instead.'))+t('',' ')+
-        t('今天成都和多伦多都在 8 点到 22 点之间的时段：','Today both Chengdu and Toronto are between 08:00 and 22:00 during ')+good.map(([a,b])=>clock(a)+'–'+clock(b)).join(t('，',' and '))+t('（成都时间）。',' (Chengdu time).');
+      const inBoth=awake[0]&&awake[east],allUp=awake.every(Boolean);
+      $('clock-advice').textContent=(allUp?t('这个点六地都醒着，可以打。','Everyone is awake. Go ahead and call.'):inBoth?t('成都和多伦多都醒着，其他地方有人在睡，看清楚再拨。','Chengdu and Toronto are awake. Someone elsewhere is not, so check the row first.'):t('这个点总有一边在睡觉，先发消息吧。','Someone is asleep at this hour. Send a message instead.'))+t('',' ')+
+        t('今天成都和多伦多、纽约都在 8 点到 22 点之间的时段：','Today Chengdu, Toronto and New York are all between 08:00 and 22:00 during ')+good.map(([a,b])=>clock(a)+'–'+clock(b)).join(t('，',' and '))+t('（成都时间）。',' (Chengdu time).');
     }
     slider.oninput=()=>{followNow=false;draw();};
     $('clock-now').onclick=()=>{followNow=true;draw();slider.focus({preventScroll:true});};
@@ -293,7 +294,7 @@
       });
       if(direction)$('part-panel').querySelector(direction<0?'.round:first-of-type':'.round:last-of-type')?.focus({preventScroll:true});
     }
-    window.portalPart=(id,scroll)=>{if(!parts.some(p=>p.id===id))return;choose(id);if(scroll)$('facade').scrollIntoView();};
+    window.portalPart=(id,scroll)=>{if(!parts.some(p=>p.id===id))return;choose(id);if(scroll)portalViews.open('facade');};
     let play=0;
     slider.oninput=()=>{cancelAnimationFrame(play);paint();label();};
     $('facade-toggle').onclick=()=>{
@@ -328,7 +329,7 @@
       const go={ArrowLeft:-1,ArrowRight:1}[e.key];if(!go)return;
       e.preventDefault();show((index+go+17)%17,true);
     });
-    window.portalChapter=i=>{show(i);$('journey').scrollIntoView();};
+    window.portalChapter=i=>{show(i);portalViews.open('journey');};
     return ()=>{
       columns.replaceChildren(...exploreText.stages.map(([a,b,pair])=>{
         const g=make('div',undefined,'stage');g.style.setProperty('--n',b-a+1);
@@ -355,7 +356,7 @@
       if(url){const p=make('p',undefined,'refs');p.append(outside(label,url));nodes.push(p);}
       if(members){const p=make('p',undefined,'refs');p.append(button(t('在全站搜索','Search this site'),'step-link',()=>window.portalSearch?.(abbr==='Lien'?'留置':abbr==='Bond'?'保函':abbr==='Constructor'?'constructor':abbr.split(' / ')[0])));nodes.push(p);}
       $('term-panel').replaceChildren(...nodes);
-      if(reveal&&matchMedia('(max-width:920px)').matches)$('term-panel').scrollIntoView({block:'nearest'});
+      if(reveal&&matchMedia('(max-width:920px)').matches)portalViews.to($('term-panel'),'nearest');
     }
     function fill(){
       const key=plain(word),inName=x=>plain(x.slice(0,3).join(' ')).includes(key);
@@ -372,7 +373,7 @@
     window.portalTerm=code=>{
       if(!exploreText.terms.some(x=>x[0]===code))return;
       group='';word='';input.value='';current=code;fill();
-      $('terms').scrollIntoView();
+      portalViews.open('terms');
     };
     return ()=>{
       input.placeholder=t('搜索缩写、中文或英文','Search in Chinese or English');
@@ -388,7 +389,7 @@
       const total=exploreText.quiz.length;
       if(i>=total){
         const right=answers.filter((a,k)=>a===exploreText.quiz[k].ok).length;
-        const line=right===total?t('满分。可以戴上焊帽了。','Full marks. Put the welding helmet on.'):right>=4?t('底子不错，剩下的看一遍解释就记住了。','A good base. One look at the explanations will fix the rest.'):t('没关系，这些本来就容易混。翻翻上面的术语，再来一次。','No problem, these are easy to mix up. Look through the terms and try again.');
+        const line=right===total?t('满分。可以戴上焊帽了。','Full marks. Put the welding helmet on.'):right>=total*.6?t('底子不错，剩下的看一遍解释就记住了。','A good base. One look at the explanations will fix the rest.'):t('没关系，这些本来就容易混。翻翻上面的术语，再来一次。','No problem, these are easy to mix up. Look through the terms and try again.');
         const again=button(t('再来一次','Try again'),'btn strong',()=>{answers.length=0;i=0;draw();});
         const score=make('strong',right+' / '+total,'score');
         card.replaceChildren(score,make('p',line),again);

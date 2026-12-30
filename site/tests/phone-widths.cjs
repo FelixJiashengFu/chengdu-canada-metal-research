@@ -48,7 +48,20 @@ const count={paths:0,views:0};
         if(overlay&&overlay.getBoundingClientRect().right>innerWidth+1)clips.push(overlay);
         return {delta:win.scrollWidth-win.clientWidth,width:win.clientWidth,clipped:clips.map(n=>(n.id||n.className||n.textContent.trim()).slice(0,32))};
       });
+      // The study slides between views, so each of them has to fit on its own.
+      const wide=await p.evaluate(()=>{
+        if(typeof portalViews==='undefined')return [];
+        const start=portalViews.current.querySelector('section').id,win=document.documentElement,out=[];
+        for(const view of portalViews.views){
+          portalViews.open(view.querySelector('section').id,{push:false,instantly:true});
+          const clipped=[...view.querySelectorAll('h2,h3,#plot-index')].some(node=>node.getBoundingClientRect().right>innerWidth+2);
+          if(win.scrollWidth-win.clientWidth>1||clipped)out.push(view.id);
+        }
+        portalViews.open(start,{push:false,instantly:true});
+        return out;
+      });
       count.views++;
+      if (wide.length)problems.push([url,width,wide]);
       if (info.delta>1 || info.width>width+2 || info.clipped.length){
         problems.push([url,width,info]);
       }

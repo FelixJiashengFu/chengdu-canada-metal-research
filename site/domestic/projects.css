@@ -201,7 +201,7 @@
 }
 .cn-row summary {
   display: grid;
-  grid-template-columns: 154px minmax(0, 2.1fr) minmax(0, 1.3fr) 148px 18px;
+  grid-template-columns: 172px minmax(0, 2.1fr) minmax(0, 1.3fr) 148px 18px;
   gap: 8px 24px;
   align-items: start;
   padding: 17px 0;
@@ -512,15 +512,6 @@
   }
   #primary a {
     font-size: 14px;
-  }
-}
-@media screen and (max-width: 330px) {
-  .topic-list,
-  html:lang(en) .topic-list {
-    gap: 5px;
-  }
-  html:lang(en) .topic-list button {
-    min-width: 32px;
   }
 }
 @media (max-width: 340px) {

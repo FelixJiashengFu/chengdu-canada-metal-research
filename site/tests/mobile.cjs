@@ -12,8 +12,9 @@ const profile = process.argv[3] || '--home';
 const profiles = {
   '--home': ['/', 145000],
   '--en': ['/en/', 145000],
-  '--research': ['/research.html', 142000],
-  '--en-research': ['/en/research.html', 142000],
+  // Three country cards and the United States section are part of the page. Their photos are cropped to size.
+  '--research': ['/research.html', 256000],
+  '--en-research': ['/en/research.html', 256000],
   '--products': ['/products/', 225000],
   '--en-products': ['/en/products/', 225000],
   '--about': ['/about/', 270000],

@@ -9,7 +9,7 @@
   const names=Object.fromEntries(bars.map(b=>[b.dataset.prov,[b.querySelector('strong').textContent,b.dataset.english]]));
   const words=all('[data-en]').map(node=>[node,node.hasAttribute('data-zh-en')?[document.createTextNode(node.dataset.zhEn)]:Array.from(node.childNodes),node.dataset.en]);
   const labels=all('[data-label]').map(node=>[node,node.dataset.zhLabel||node.getAttribute('aria-label'),node.dataset.label]);
-  const zhTitle='中加金属研究 · 国内工程项目与加拿大东部六省市场';
+  const zhTitle='中美加金属研究 · 国内工程项目、美国关税与加拿大东部六省市场';
   const live=document.body.hasAttribute('data-live');
   const initialEn=document.documentElement.lang==='en';
   const requested=new URLSearchParams(location.search).get('lang');
@@ -88,8 +88,7 @@
       selected=selected===p?'':p;
       update();
       if(selected){
-        const box=$('mix').getBoundingClientRect();
-        if(box.bottom>innerHeight-14)$('mix').scrollIntoView({block:'nearest'});
+        portalViews.to($('mix'),'nearest');
       }
     };
     if(el.classList.contains('region'))el.onkeydown=e=>{
@@ -105,7 +104,7 @@
   };
   function language(){
     document.documentElement.lang=en?'en':'zh-Hans';
-    document.title=t(zhTitle,'China–Canada Metal Research · Projects in China and Eastern Canada');
+    document.title=t(zhTitle,'China, US and Canada Metal Research · Projects, Duty and Eastern Canada');
     if(live){
       const canonical=document.querySelector('link[rel="canonical"]');
       canonical.href=document.querySelector('link[hreflang="'+t('zh-Hans','en')+'"]').href;
@@ -139,8 +138,8 @@
     try{history.replaceState(null,'',next);}catch{ /* Local file viewers may block address updates. */ }
   };
   // Other sections can point at a province or a sector on the map.
-  window.portalProvince=p=>{selected=p;update();$('mix').scrollIntoView({block:'center'});};
-  window.portalSector=key=>{$('business').value=key;update();$('provinces').scrollIntoView();};
+  window.portalProvince=p=>{selected=p;update();portalViews.to($('mix'),'center');};
+  window.portalSector=key=>{$('business').value=key;update();portalViews.open('provinces');};
   language();
   addEventListener('pageshow',event=>{if(event.persisted)update();});
 })();

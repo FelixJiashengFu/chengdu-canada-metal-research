@@ -40,7 +40,7 @@ const marketKit = (() => {
     if (!node) return;
     node.tabIndex = -1;
     node.focus({ preventScroll: true });
-    node.scrollIntoView({ block: 'start' });
+    portalViews.to(node);
   };
   const share = async (id, fields) => {
     const box = $(id + '-message');
@@ -88,6 +88,11 @@ const marketKit = (() => {
       'CSV prepared. Unreported cells are blank.'
     );
   }
+  // A note about the last copy or export is in the language it was written in.
+  addEventListener('site-language', () => {
+    for (const note of document.querySelectorAll('[id$="-message"]'))
+      if (!note.childElementCount) note.textContent = '';
+  });
   const valid = (obj, key) => !!key && Object.hasOwn(obj, key);
   const query = new URLSearchParams(location.search);
   const all = (sel, root = document) => Array.from(root.querySelectorAll(sel));
