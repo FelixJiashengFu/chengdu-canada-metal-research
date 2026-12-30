@@ -25,6 +25,13 @@ let current = views[0],
 running = null,
 aim = null,
 base = document.title;
+const fetchType = () => {
+if (document.documentElement.lang === 'en' || navigator.connection?.saveData) return;
+for (const face of document.fonts || [])
+if (/^"?Lisheng Kai"?$/.test(face.family) && !/2E80-9FFF/i.test(face.unicodeRange)) face.load().catch(() => {});
+};
+for (const sign of ['pointerdown', 'keydown', 'scroll'])
+addEventListener(sign, fetchType, { once: true, passive: true });
 const stepOf = view => steps.find(a => viewOf(find(a.hash)) === view);
 const tabOf = view => tabs.find(a => a.dataset.group === view.dataset.group);
 function nameOf(view) {
