@@ -11,6 +11,7 @@ from .company import ROOT, PHOTOS, BANNER, SHEETS, SCRIPTS
 from .guides import GUIDES, products, link_guides, guide_path, guide_body, lead_image
 from .overview import PUBLIC_PATHS, public_site, validate_public
 from .brief import brief
+from . import domestic
 
 DOMAIN = SITE / 'domain'
 HOST = read(DOMAIN / 'CNAME').strip()
@@ -235,10 +236,10 @@ def split_series(template, out):
 def research_page(template,out,en):
     """Pre-render translated text and preserve in-place switching and legacy query links."""
     path=RESEARCH_PATHS[en]
-    title=('中加金属研究 · 加拿大东部六省金属与幕墙市场研究',
-           'China–Canada Metal Research · Eastern Canada')[en]
-    description=('对比加拿大东部六省的建筑投资、18 类商品进口及行业分布，筛选 400 份企业档案，查阅工程准入手册。',
-                 'Compare building investment, 18 import categories and business locations in six Canadian provinces. Explore 400 profiles, façade materials and a project guide.')[en]
+    title=('中加金属研究 · 国内工程项目与加拿大东部六省市场',
+           'China–Canada Metal Research · Projects in China and Eastern Canada')[en]
+    description=('按产品查国内政府、国企与民营工程项目。对比加拿大东部六省的建筑投资、18 类商品进口及行业分布，筛选 400 份企业档案。',
+                 'Browse public and private projects in China by product. Compare building investment, 18 import categories and 400 business profiles in six Canadian provinces.')[en]
     html=re.sub(r'  <meta (?:name="description"|property="og:[^"]+")[^>]+>\n','',template)
     metadata=f'''<title>{title}</title>
   <meta name="description" content="{description}">
@@ -287,7 +288,7 @@ def production_site(shared):
     for name in IMAGES - out.keys():
         out[name] = (SITE/name).read_bytes()
     join_assets(out)
-    overview = compact.atlas(split_series(out.pop('index.html'), out))
+    overview = domestic.hosted(compact.atlas(split_series(out.pop('index.html'), out)), out)
     del out['market-brief-en.html']
     for en in (False,True):
         out[RESEARCH_PATHS[en][1:]]=research_page(overview,out,en)

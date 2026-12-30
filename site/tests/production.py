@@ -45,7 +45,7 @@ class Page(HTMLParser):
             assert 'alt' in a, a
         if tag == 'script' and a.get('type') != 'application/ld+json':
             if self.research and a.get('type') == 'application/json':
-                assert a.get('id') in {'market-data','official-links','regional-data','insight-data'} and 'src' not in a
+                assert a.get('id') in {'market-data','official-links','regional-data','insight-data','china-data'} and 'src' not in a
             elif self.research:
                 assert re.fullmatch(r'/assets/portal\.js\?v=[0-9a-f]{12}',a.get('src','')), a
             else:
@@ -123,12 +123,18 @@ def verify_site(site):
                 assert schema['@type']=='Report' and schema['url']==ORIGIN+route
                 assert len(page.select('script'))==1
             else:
-                assert {'market','match','provinces','journey','members'} <= page.ids
+                assert {'china','market','match','provinces','journey','members'} <= page.ids
                 assert map_segments(html) == atlas
                 assert len(page.select('title'))==7  # document title plus six provinces in the SVG
                 assert page.select('link',rel='icon',href='/assets/brand.svg')
                 assert page.select('img',src='/assets/brand.svg')
-                assert len(page.select('script',type='application/json'))==4
+                assert len(page.select('script',type='application/json'))==5
+                listing=json.loads(re.search(r'id="china-data">([^<]+)',html)[1])
+                for lang,file in listing['files'].items():
+                    name='assets/china-projects'+('-en' if lang=='en' else '')+'.js'
+                    body=site[name].encode()
+                    assert file['url']=='/'+name+'?v='+sha256(body).hexdigest()[:12]
+                    assert file['integrity']=='sha256-'+b64encode(sha256(body).digest()).decode()
                 assert sum('src' in a for a in page.select('script'))==1
                 assert len(page.select('link',rel='preload',type='image/avif'))==2
                 assert len(page.select('style'))==1 and 'url(/assets/toronto.webp)' in html

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 from .markets import DATA, market_sections
+from . import domestic
 
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parent
@@ -108,7 +109,7 @@ def product_rows(data):
 
 def table_previews():
     """Header and first rows of the member tables."""
-    from .library import MAIN, EXTRA
+    from .library import MAIN, EXTRA, PREFIX
     result = []
     for package, rel, title, _ in MAIN + EXTRA:
         if not rel.endswith('.csv'):
@@ -116,7 +117,7 @@ def table_previews():
         with (package/rel).open(encoding='utf-8-sig', newline='') as handle:
             rows = list(csv.reader(handle))
         short = lambda s: s if len(s) <= 46 else s[:45] + '…'
-        name = ('study-' if package == REPORT else 'guide-') + Path(rel).name
+        name = PREFIX[package] + Path(rel).name
         blank = rel.startswith('templates/')
         result.append(dict(title=title, file='library/'+name, total=0 if blank else len(rows)-1, head=rows[0],
                            rows=[[short(c) for c in row] for row in ([] if blank else rows[1:6])]))
@@ -145,6 +146,8 @@ def index_records(data, study, chapters, checks, guide_sources):
     # All search results stay inside this bundle. External URLs are only shown on source pages.
     info=json.loads(read(DATA/'sources.json'))
     yield ['研究','加拿大东部六省金属与幕墙市场简报','2026 年 12 月 · 6 页','market-brief.html','市场调研 趋势 复核 清关 SIMA','brief']
+    for title, detail, url, words, code in domestic.index():
+        yield ['国内项目',title,detail,url,words,code]
     yield ['研究','多项产品对照与拆分采购','10 项产品与交集筛选','index.html#match','组合 采购清单 拆包 证据 产品矩阵','match']
     for mode, category, text in [('trade','products','进口额 HS6 中国原产 全球 清关'),
                                  ('invest','structures','建筑投资 现价 不变价'),
@@ -188,7 +191,7 @@ def index_records(data, study, chapters, checks, guide_sources):
                G+'ref-'+key,row['文件时间或查阅日'],key]
 
 
-def pages(study,downloads,more):
+def pages(study,downloads,more,china):
     data=json.loads(read(REPORT/'data/research.json'))
     checks=csv_rows(GUIDE/'data/checklist.csv')
     sources=csv_rows(GUIDE/'data/sources.csv')
@@ -204,6 +207,7 @@ def pages(study,downloads,more):
         'SECTORS':''.join(f'<option value="{k}">{escape(v)}</option>' for k,v in data['areas'].items()),
         'BARS':bars(data,stats), 'REGIONS':encoded(stats), 'PRODUCTS':product_rows(data),
         'INSIGHTS':encoded(facts), 'PEEK':encoded(table_previews()), **sections(), **market_sections(data),
+        'CHINA':china, 'CHINA_COUNT':domestic.total(),
         'CHAPTERS':chapter_rows(chapters, facts['checks']), 'DOWNLOADS':downloads, 'MORE':more,
     }
     def expand(match):

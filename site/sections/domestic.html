@@ -1,0 +1,54 @@
+  <section class="chapter domestic" id="china" aria-labelledby="china-title">
+    <div class="wrap">
+      <div class="research-heading">
+        <div>
+          <h2 id="china-title" data-en="Projects in China">国内项目</h2>
+          <p data-en="Government, state-owned and private work that needs what Lisheng supplies. Checked through 29 December 2026.">政府、国企和民营业主的项目，按立圣能供的产品归类。核对至 2026 年 12 月 29 日。</p>
+        </div>
+        <div class="research-actions">
+          <button type="button" id="china-share"><svg class="ic" aria-hidden="true"><use href="#link-icon"/></svg><span data-en="Copy filter link">复制筛选链接</span></button>
+          <button type="button" id="china-export"><svg class="ic" aria-hidden="true"><use href="#download"/></svg><span data-en="Export list">导出名单</span></button>
+        </div>
+      </div>
+      <div class="cn-overview">
+        <div class="matrix-frame">
+          <table id="china-matrix" class="cn-matrix">
+            <caption class="visually-hidden" data-en="Number of projects by product group and type of owner">各类产品按业主性质统计的项目数</caption>
+            <thead></thead><tbody></tbody><tfoot></tfoot>
+          </table>
+          <p class="note" data-en="Select a number to filter the list. A project that needs several product groups counts in each row and once in the last row.">点数字筛选下方名单。一个项目用到几类产品就在几行里各计一次，末行每个项目只计一次。</p>
+        </div>
+        <section class="match-result cn-soon" aria-labelledby="china-soon-title">
+          <div class="result-top"><h3 id="china-soon-title" data-en="Closing next">最近截止</h3></div>
+          <p class="note" data-en="Open tenders whose notice names a product Lisheng supplies.">公告写明用到立圣产品的在招项目。</p>
+          <div id="china-soon"></div>
+        </section>
+      </div>
+      <div class="cn-tools">
+        <label><span data-en="Product">产品</span><select id="china-family"></select></label>
+        <label><span data-en="Owner">业主</span><select id="china-owner"></select></label>
+        <label><span data-en="Stage">进度</span><select id="china-stage"></select></label>
+        <label><span data-en="Region">地区</span><select id="china-area"></select></label>
+        <label><span data-en="Product evidence">产品依据</span><select id="china-basis"></select></label>
+        <label class="cn-find"><span data-en="Keyword">关键词</span><input type="search" id="china-query" maxlength="40" autocomplete="off"></label>
+      </div>
+      <div class="cn-count"><p id="china-status" role="status"></p><button type="button" id="china-reset" data-en="Clear filters" hidden>清除筛选</button></div>
+      <p id="china-message" class="research-message" role="status"></p>
+      <div id="china-list"></div>
+      <button type="button" id="china-more" class="cn-more" hidden></button>
+      <noscript><p><a href="@REPO@/tree/main/research/china-projects-20261229" target="_blank" rel="noopener noreferrer" data-en="Open the project list and sources in the repository">在研究仓库查看项目名单与出处</a></p></noscript>
+      <details class="research-detail" id="china-market">
+        <summary><span data-en="The market behind these projects">这些项目背后的市场</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div>@CHINA_MARKET@</div>
+      </details>
+      <details class="research-detail" id="china-rules">
+        <summary><span data-en="Bidding, qualification and payment rules">投标、资质与收款规则</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div>@CHINA_RULES@</div>
+      </details>
+      <details class="research-detail" id="china-method">
+        <summary><span data-en="How the list was compiled">名单怎么来的</span><svg class="ic" aria-hidden="true"><use href="#plus"/></svg></summary>
+        <div>@CHINA_METHOD@</div>
+      </details>
+    </div>
+  </section>
+  <script type="application/json" id="china-data">@CHINA_DATA@</script>

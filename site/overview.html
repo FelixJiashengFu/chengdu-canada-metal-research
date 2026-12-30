@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="对比加拿大东部六省的建筑投资、中国原产与全球进口额及行业经营地点数。按十类产品筛选 400 份企业档案，查阅幕墙材料、工程准入手册和数据来源。">
+  <meta name="description" content="按产品查国内政府、国企与民营工程项目，对比加拿大东部六省的建筑投资、中国原产与全球进口额及行业经营地点数。按十类产品筛选 400 份企业档案，查阅幕墙材料、工程准入手册和数据来源。">
   <meta name="theme-color" content="#102a46">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="中加金属研究 | 加拿大东部六省金属与幕墙市场研究">
+  <meta property="og:title" content="中加金属研究 | 国内工程项目与加拿大东部六省市场">
   <meta property="og:description" content="加拿大统计局 46 个月数据，18 类商品的进口对照，六省企业样本与工程准入研究。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
-  <title>中加金属研究 · 加拿大东部六省金属与幕墙市场研究</title>
+  <title>中加金属研究 · 国内工程项目与加拿大东部六省市场</title>
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="preload" href="assets/toronto-small.avif" as="image" type="image/avif" fetchpriority="high" media="(max-width:720px)">
   <link rel="preload" href="assets/toronto-wide.avif" as="image" type="image/avif" fetchpriority="high" media="(min-width:720.01px)">
@@ -24,6 +24,7 @@
     <a class="brand" href="#home"><img src="assets/brand.svg" width="43" height="43" alt=""><span><b data-en="Metal Research">中加金属研究</b><small lang="en" data-en="CHINA · CANADA">CN–CA METAL RESEARCH</small></span></a>
     <nav id="primary" aria-label="主要导航" data-label="Main navigation">
       <a href="#home" aria-current="location" data-en="Overview">概览</a>
+      <a href="#china" data-en="China">国内项目</a>
       <a href="#market" data-en="Market data">市场数据</a>
       <a href="#match" data-en="Products">产品对照</a>
       <a href="#provinces" data-en="Provinces">六省分布</a>
@@ -42,7 +43,7 @@
 </header>
 <main id="main">
   <section id="feature" aria-label="研究专题" data-label="Featured topics" aria-roledescription="轮播">
-    <h1 class="visually-hidden" data-en="Metals and façades in Eastern Canada">加拿大东部六省金属与幕墙市场研究</h1>
+    <h1 class="visually-hidden" data-en="Metalwork projects in China and the Eastern Canadian market">国内金属与幕墙工程项目，加拿大东部六省市场研究</h1>
     <div class="slides">
       <article class="page toronto" aria-labelledby="slide1">
         <div class="wrap cover">
@@ -52,6 +53,17 @@
           <div class="buttons">
             <a class="btn strong" href="#market"><span data-en="Market data">对比六省市场</span>@ICON_ARR@</a>
             <a class="btn glass" href="#match"><span data-en="Match products">查产品覆盖</span>@ICON_ARR@</a>
+          </div>
+        </div>
+      </article>
+      <article class="page station" aria-labelledby="slide4" hidden>
+        <div class="wrap cover">
+          <p class="tagline"><span data-en="Projects in China">国内项目</span><i></i><time datetime="2026-12-29">2026.12.29</time></p>
+          <h2 id="slide4"><span data-en="Projects in China">国内在招与在建</span><br><span data-en="open and under way">工程项目</span></h2>
+          <p class="deck" data-en="Stations, hospitals, factories, offices and housing, from public and private owners, matched to the products Lisheng supplies.">车站、医院、工厂、写字楼和住宅，政府与民营业主都有，<br class="wide">按立圣的产品查在招标、已定标和在建的项目。</p>
+          <div class="buttons">
+            <a class="btn strong" href="#china"><span data-en="Browse projects">查国内项目</span>@ICON_ARR@</a>
+            <a class="btn glass" href="#china-rules"><span data-en="Bidding rules">看投标与收款规则</span>@ICON_ARR@</a>
           </div>
         </div>
       </article>
@@ -81,7 +93,7 @@
     <div class="wrap switchbar">
 @TOPICS@
       <div class="switch" role="group" aria-label="切换专题" data-label="Change featured topic">
-        <span class="paging"><b id="position">01</b><i></i>03</span>
+        <span class="paging"><b id="position">01</b><i></i>04</span>
         <button type="button" id="previous" aria-label="上一个专题" data-label="Previous topic">@ICON_PREV@</button>
         <button type="button" id="next" aria-label="下一个专题" data-label="Next topic">@ICON_NEXT@</button>
       </div>
@@ -90,12 +102,14 @@
   </section>
   <nav class="metrics" aria-label="研究规模" data-label="Survey coverage">
     <div class="wrap totals">
+      <a href="#china"><span><b>@CHINA_COUNT@</b><span data-en="Projects in China">国内项目</span></span></a>
       <button type="button" data-fact="provinces" aria-haspopup="dialog"><span><b>6</b><span data-en="Provinces">覆盖省份</span></span></button>
       <button type="button" data-fact="records" aria-haspopup="dialog"><span><b>@RECORDS@</b><span data-en="Regional profiles">分省企业档案</span></span></button>
       <button type="button" data-fact="checks" aria-haspopup="dialog"><span><b>@CHECKS@</b><span data-en="Project checks">工程检查项</span></span></button>
       <button type="button" data-fact="sources" aria-haspopup="dialog"><span><b>@REFERENCES@</b><span data-en="Source entries">来源索引条目</span></span></button>
     </div>
   </nav>
+@CHINA@
 @MARKET@
 @MATCH@
   <section id="provinces" class="chapter territory"><div class="wrap">
@@ -181,7 +195,7 @@
     <a href="company/" data-company><span data-en="Lisheng Metal">立圣金属</span> @ICON_NE@</a>
     <a href="#home"><span data-en="Back to top">回到顶部</span> @ICON_UP@</a>
   </div>
-  <div class="wrap disclaimer" data-en="Market data compiled 29 Dec 2026. The 27 Dec survey and guide have separate source indexes. Their combined count excludes the new statistical series. Cover illustrations are AI-generated.">市场数据整理于 2026 年 12 月 29 日。企业调查与工程手册基准日为 12 月 27 日，来源数仅合计这两套索引，另列的统计表不计入。封面为 AI 示意图。</div>
+  <div class="wrap disclaimer" data-en="Projects in China were checked through 29 Dec 2026. Listing a project does not mean Lisheng has a role in it. Market data compiled 29 Dec 2026. The 27 Dec survey and guide have separate source indexes. Their combined count excludes the new statistical series. The cover for projects in China is a Lisheng site photo. Other covers are AI-generated.">国内项目核对至 2026 年 12 月 29 日，收录不代表立圣参与其中。市场数据整理于同日。企业调查与工程手册基准日为 12 月 27 日，来源数仅合计这两套索引，另列的统计表不计入。国内项目封面是立圣拍摄的车站现场，其余封面为 AI 示意图。</div>
 </footer>
 <dialog id="finder" aria-labelledby="find-title">
   <div class="find-top">

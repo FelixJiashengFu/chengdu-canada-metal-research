@@ -12,8 +12,8 @@ const profile = process.argv[3] || '--home';
 const profiles = {
   '--home': ['/', 145000],
   '--en': ['/en/', 145000],
-  '--research': ['/research.html', 128000],
-  '--en-research': ['/en/research.html', 128000],
+  '--research': ['/research.html', 142000],
+  '--en-research': ['/en/research.html', 142000],
   '--products': ['/products/', 225000],
   '--en-products': ['/en/products/', 225000],
   '--about': ['/about/', 270000],
@@ -21,7 +21,7 @@ const profiles = {
   '--guide': ['/products/doors/', 40000],
   '--brief': ['/market-brief.html', 18000],
   '--en-brief': ['/en/market-brief.html', 18000],
-  '--member': ['/', 208000],
+  '--member': ['/', 216000],
   '--handbook': ['/guide/', 210000],
   '--reader': ['/research/', 408000],
   '--member-brief': ['/market-brief.html', 18000],
@@ -146,7 +146,7 @@ async function visit(browser, url) {
     );
     assert(summary.bytes < budget, profile + ' mobile transfer budget exceeded');
     assert(
-      runs.every(run => !run.resources.some(file => /\/(?:market-monthly|search-index)\.js$/.test(file))),
+      runs.every(run => !run.resources.some(file => /\/(?:market-monthly|search-index|china-projects(?:-en)?)\.js$/.test(file))),
       'Unexpected secondary data on first view'
     );
     assert(summary.cls < 0.1, 'Layout shift budget exceeded');

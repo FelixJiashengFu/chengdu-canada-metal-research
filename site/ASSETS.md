@@ -4,6 +4,8 @@
 
 研究页沿用既有的多伦多、材料和焊接示意图。首图原件是 `site/assets/toronto.webp`，保留原比例与 WebP 回退。官网、通用预览和解压版共用小屏与宽屏两种 AVIF，浏览器按视口选择。在仓库根目录安装现有的 `site/tests` 开发依赖后，运行 `node site/tools/research-assets.cjs` 可重建两种尺寸。普通 Python 构建不联网，也不重新编码。
 
+国内项目封面 `site/assets/station.webp` 由立圣的车站现场照片 `site/company/assets/station/detail-20.webp` 裁切压缩而成，1800 × 900 像素，不对应名单中的具体项目。
+
 ## 公司资料
 
 公司站收录 55 张现场图片。原有 50 张涵盖门窗、护栏、钣金件及车站设施。新增 5 张展示地铁出入口弧形玻璃罩棚、入口柱脚、站厅玻璃分隔栏和装饰格栅的两个视角。原图位于 `site/company/assets/works/` 和 `site/company/assets/station/`。相册对应关系、图注和取景范围在 `site/company/station.js`，审核清单在 `site/tools/company.py`。旧文件名继续提供给曾收到链接的客户。门店图单独维护，不计入上述 55 张。

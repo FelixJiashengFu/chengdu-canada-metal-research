@@ -12,6 +12,14 @@
       .replaceAll('aluminum', 'aluminium');
   const sections = [
     [
+      'china',
+      '国内项目',
+      'Projects in China',
+      '招标 投标 中标 在建 政府 国企 民营 私人 成都 四川 tender bid award'
+    ],
+    ['china-market', '国内市场数据', 'Market in China', '固定资产投资 房地产 城市轨道 investment metro'],
+    ['china-rules', '投标、资质与收款规则', 'Bidding and payment rules', '资质 保证金 付款期限 标准 qualification retention'],
+    [
       'market',
       '六省市场对比',
       'Market data',
@@ -46,6 +54,10 @@
         location.href = document.querySelector('[data-brief]').href;
       }
     );
+    const china = JSON.parse($('china-data').textContent);
+    for (const [key, values] of Object.entries({ family: china.families, area: china.areas, owner: china.owners }))
+      for (const [k, pair] of Object.entries(values))
+        add(t('国内项目', 'China projects'), word(pair), pair, () => window.openChina({ [key]: k }));
     for (const p of data.provinces)
       add(t('省份', 'Province'), name(p) + ' · ' + p, [p, ...survey.names[p]], () => {
         window.portalProvince(p);

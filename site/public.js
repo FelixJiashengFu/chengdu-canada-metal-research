@@ -9,7 +9,7 @@
   const names=Object.fromEntries(bars.map(b=>[b.dataset.prov,[b.querySelector('strong').textContent,b.dataset.english]]));
   const words=all('[data-en]').map(node=>[node,node.hasAttribute('data-zh-en')?[document.createTextNode(node.dataset.zhEn)]:Array.from(node.childNodes),node.dataset.en]);
   const labels=all('[data-label]').map(node=>[node,node.dataset.zhLabel||node.getAttribute('aria-label'),node.dataset.label]);
-  const zhTitle='中加金属研究 · 加拿大东部六省金属与幕墙市场研究';
+  const zhTitle='中加金属研究 · 国内工程项目与加拿大东部六省市场';
   const live=document.body.hasAttribute('data-live');
   const initialEn=document.documentElement.lang==='en';
   const requested=new URLSearchParams(location.search).get('lang');
@@ -105,7 +105,7 @@
   };
   function language(){
     document.documentElement.lang=en?'en':'zh-Hans';
-    document.title=t(zhTitle,'China–Canada Metal Research · Eastern Canada');
+    document.title=t(zhTitle,'China–Canada Metal Research · Projects in China and Eastern Canada');
     if(live){
       const canonical=document.querySelector('link[rel="canonical"]');
       canonical.href=document.querySelector('link[hreflang="'+t('zh-Hans','en')+'"]').href;

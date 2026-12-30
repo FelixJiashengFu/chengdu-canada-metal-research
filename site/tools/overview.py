@@ -6,6 +6,7 @@ import re
 from .markets import assets, market_sections
 from .brief import brief
 from .chapters import ROUTES
+from . import domestic
 from pathlib import Path
 from .catalog import SITE, GUIDE, REPORT, icon, read, region_stats, csv_rows, encoded, get_atlas, insights, sections
 from .company import ROOT as COMPANY, PHOTOS, PREVIEWS, CARDS, SHEETS, SCRIPTS, STOREFRONT, CHINA_MAP, MAP_DIGEST, LEGACY_PHOTOS, without_references
@@ -19,9 +20,12 @@ COMPANY_FILES = ('mark.svg',*(name+'.css' for name in SHEETS),'station.js',*(nam
 PUBLIC_PATHS = frozenset({
     '.nojekyll','index.html','market-brief.html','market-brief-en.html','assets/portal.js','assets/portal.css','assets/brand.svg',
     'assets/toronto.webp','assets/profiles.webp','assets/welding.webp',
-    'assets/toronto-small.avif','assets/toronto-wide.avif',
+    'assets/toronto-small.avif','assets/toronto-wide.avif', 'assets/station.webp', *domestic.FILES.values(),
     'company/index.html',*('company/'+name for name in COMPANY_FILES),
 })
+
+
+RESEARCH_PAGES = ('index.html', 'research.html', 'en/research.html')
 
 
 def public_map():
@@ -92,6 +96,12 @@ def validate_public(out, *, production=False):
             # Only the local export filename may mention CSV. Never publish a raw CSV asset.
             body=body.replace("a.download = name + '.csv';", "a.download = name + '.export';")
         if name in ('company/notes.js','company/website.js'):body=without_references(body)
+        if name in domestic.FILES.values():
+            # Reviewed notice links may end in .pdf or carry long record numbers. Check everything else.
+            body=domestic.without_sources(body)
+            if re.search(r'(?<!\d)1[3-9]\d{9}(?!\d)|[\w.+-]+@[\w-]+\.',body):
+                raise ValueError('Contact details do not belong in the project list')
+        if name in RESEARCH_PAGES:body=domestic.without_context(body)
         if forbidden.search(body):
             raise ValueError('Unexpected reference in public page: '+name)
     return True
@@ -101,8 +111,11 @@ def public_site(out):
     data=json.loads(read(REPORT/'data/research.json'))
     stats=region_stats(data)
     checks=csv_rows(GUIDE/'data/checklist.csv')
+    china, lists = domestic.sections(REPO)
+    out.update(lists)
     args={
-        **sections(), **market_sections(data),
+        **sections(), **market_sections(data), 'CHINA':china,
+        'CHINA_COUNT':domestic.total(),
         'INSIGHTS':encoded(insights(data,checks,sorted((GUIDE/'chapters').glob('*.md')))),
         'ICONS':read(SITE/'icons.svg'),'DATE':data['date'],'DISPLAY_DATE':data['date'].replace('-','.'),
         'REPO':REPO,'MAP':public_map(),'BARS':public_bars(stats,data),'REGIONS':encoded(stats),
@@ -123,7 +136,7 @@ def public_site(out):
     out['assets/portal.css']=shared+responsive[responsive.index('@media(max-width:1190px)'):]+'\n'+read(SITE/'public.css')+'\n'+read(SITE/'explore.css')
     out['assets/portal.js']='\n'.join(read(SITE/name) for name in ('feature.js','public.js','explore-data.js','explore.js'))
     for ext in ('css', 'js'):
-        out['assets/portal.'+ext] += assets(ext, public=True)
+        out['assets/portal.'+ext] += assets(ext, public=True) + domestic.assets(ext)
     for name in COMPANY_FILES:
         path=COMPANY/name
         out['company/'+name]=path.read_bytes() if name.endswith(('.webp','.png','.jpg','.avif')) else read(path)

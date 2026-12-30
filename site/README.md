@@ -88,9 +88,9 @@ python3 -B site/build.py --edition checkout --out ../repo-preview
 | --- | --- |
 | production | 正式域名站，从根路径访问。保留域名、验证和索引文件。 |
 | public | 研究首页与 `company/`，供旧路径预览、兼容测试和本机模拟收单。 |
-| private | 含完整索引和 18 个资料文件的离线包。解压后打开 `index.html`。名称沿用历史用语，不提供访问控制。 |
+| private | 含完整索引和 20 个资料文件的离线包。解压后打开 `index.html`。名称沿用历史用语，不提供访问控制。 |
 | company | 样式、脚本、照片和双语名片内嵌于 `index.html`，可单独打开。访问外部公告及二维码目标需联网。 |
-| checkout | 生成 7 个使用相对路径的文件。复核后更新仓库根目录 `index.html` 和[生成目录](generated/)。依赖完整仓库的原始资料与图片。 |
+| checkout | 生成 9 个使用相对路径的文件。复核后更新仓库根目录 `index.html` 和[生成目录](generated/)。依赖完整仓库的原始资料与图片。 |
 
 发布目录中请保留 `.nojekyll`、`CNAME`、百度验证文件、`robots.txt` 和 `sitemap.xml`。
 
@@ -155,6 +155,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory ../company-release
 - [markets/series.js](markets/series.js) 计算区间、同比和导出原值，`plot.js` 与 `market.js` 生成图表和等价表格。图内可点击或拖动，也可聚焦后按方向键、Home 或 End 逐点读取。自选区间最长 12 个月。
 - [markets/pack.js](markets/pack.js) 用最短集合覆盖计算需要查阅的档案下限，`match.js` 做产品交集或并集。复算时固定“同类”阈值并报告缺项。切换普通筛选的“部分相关”不会改变拆分计算。
 - [tools/brief.py](tools/brief.py) 和 [markets/brief.css](markets/brief.css) 从相同快照生成双语简报，打印采用 A4。快照更新时需重审解读段落、贸易措施、引用、链接与自动化测试基准。
+- [tools/domestic.py](tools/domestic.py) 把[国内项目](../research/china-projects-20261229/README.md)的四张表编译成名单与汇总，检查产品编号、日期、双语字段和出处。[domestic/projects.js](domestic/projects.js) 负责表格、筛选、导出和直达链接，样式在 [domestic/projects.css](domestic/projects.css)，版块模板是 [sections/domestic.html](sections/domestic.html)。完整名单按语言分成 `assets/china-projects.js` 和 `assets/china-projects-en.js`，访客滚动到该版块附近才下载当前语言的一份。正式站给两份都加版本号和完整性校验值。投标截止日按北京时间判断，过期的招标自动移出“可投标”。
+- 国内项目可直接链接到一条记录，例如 `research.html?cn=CN-001#china`。筛选链接使用 `cn-family`、`cn-owner`、`cn-stage`、`cn-area` 和 `cn-basis`，不带关键词。
 - `study-bundle.js` 在离线阅读器中解析白名单参数，提供多项筛选、补充证据卡和逐项导出。档案补充引用来自 [reviews.json](../research/eastern-markets-20261229/reviews.json)，不更改原始研究和校验清单。官网复制的链接只带公开筛选字段。
 
 ## 验证
@@ -178,7 +180,7 @@ node site/tests/browser.cjs ../pages-preview ../member-portal
 node site/tests/browser.cjs - .
 ```
 
-- **数据与链接**　核验章节、原始数据、PDF 摘要、检索目标、引用和产品统计，确认公开研究页不含加方企业名称。
+- **数据与链接**　核验章节、原始数据、PDF 摘要、检索目标、引用和产品统计，确认公开研究页不含加方企业名称。国内项目另按名单重算每格数字，并拒绝电话和邮箱。
 - **官网与离线包**　浏览器覆盖 37 种产品、17 项工程、7 类材料、17 章和 21 个术语。`browser.cjs` 可传 `msedge` 作为第三个参数。
 - **询价与后台**　使用 `node site/tests/quote-routes.cjs ../pages-preview chrome` 检查两种询价方式。该测试使用本地公开构建并阻止订单请求。部署到 GitHub Pages 后可将目录参数改成 `--live`，只读取公司站的静态文件。临时测试链接、私人审阅包和收单服务目录均不在发布清单内。
 - **发布清单**　发布校验检查正式目录、产品分组、域名、双语和规范链接、站点地图、结构化数据、内部跳转与收单来源。浏览器套件拦截所有请求，使用本地文件和模拟验证组件。要复测更多内核，可运行 `site/tests/node_modules/.bin/playwright install webkit firefox`，再把 `production.cjs` 最后的浏览器参数分别改为 `webkit`、`firefox`。Chrome 额外运行 axe。发布前还应使用读屏软件抽查动态状态、焦点返回和图片替代说明。
@@ -191,6 +193,7 @@ node site/tests/browser.cjs - .
 发布前从仓库根目录运行以下检查。测试模拟本机站点与剪贴板，不访问业务接口。
 
 ```sh
+node site/tests/domestic.cjs ../company-release ../member-portal chrome
 node site/tests/market-model.cjs ../company-release
 node site/tests/research.cjs ../company-release ../member-portal chrome
 node site/tests/research.cjs ../company-release . chrome
