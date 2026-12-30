@@ -16,6 +16,7 @@ const types = {
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.avif': 'image/avif'
 };
 const issues = [];

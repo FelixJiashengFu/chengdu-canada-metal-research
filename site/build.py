@@ -7,7 +7,7 @@ from tools.library import build_library
 from tools.markets import assets
 from tools.brief import brief
 from tools.readers import guide_reader, study_reader
-from tools import america, domestic
+from tools import america, domestic, kaiti
 
 
 REPO='https://github.com/FelixJiashengFu/chengdu-canada-metal-research'
@@ -26,7 +26,7 @@ def shared():
 
 
 def private_site():
-    out=shared()
+    out=shared()|kaiti.files(kaiti.OFFLINE)
     study=read(REPORT/'index.html')
     downloads,more=build_library(out)
     china,lists=domestic.sections(REPO)
@@ -34,7 +34,7 @@ def private_site():
     out['index.html'],out['assets/search-index.js']=pages(study,downloads,more,china)
     out['market-brief.html']=brief(edition='private')
     out['assets/portal.js']='\n'.join(read(SITE/key) for key in ['views.js','feature.js','portal.js','search.js','explore-data.js','explore.js'])
-    out['assets/portal.css']+='\n'+read(SITE/'explore.css')+assets('css')+domestic.assets('css')+america.assets('css')+'\n'+read(SITE/'views.css')
+    out['assets/portal.css']=kaiti.css(kaiti.OFFLINE)+out['assets/portal.css']+'\n'+read(SITE/'explore.css')+assets('css')+domestic.assets('css')+america.assets('css')+'\n'+read(SITE/'views.css')
     out['assets/portal.js']+=assets('js')+domestic.assets('js')+america.assets('js')
     out['assets/rail.webp']=(COMPANY/'assets/station/rail-joint.webp').read_bytes()
     out['research/index.html']=study_reader(study)

@@ -27,6 +27,12 @@
 
 `site/company/mark.svg` 为本站设计的 LS 字母组合，`site/brand.svg` 为研究页面设计的图形标识。二者均由矢量路径绘制，未经商标登记核查。页面中的实景不等同于特定公告所涉项目的履约证明。
 
+## 中文字体
+
+研究页的楷体取自[霞鹜文楷 GB](https://github.com/lxgw/LxgwWenKaiGB) Medium 1.530，由 LXGW 在 Klee One 基础上制作，采用 SIL Open Font License 1.1，可以免费商用和随网站分发。许可规定改动后的字体不能沿用原名，所以裁切后的文件改名为 Lisheng Kai，原作者的版权声明保留在字体文件内，许可全文见 [assets/kai-OFL.txt](assets/kai-OFL.txt)。
+
+字体文件是 `site/assets/kai-core.woff2`、`kai-home.woff2`、`kai-research.woff2`、`kai-names.woff2` 和 `kai-offline.woff2`，由 `site/tools/make_kaiti.py` 从 npm 包 `lxgw-wenkai-gb-web` 裁切。最后一个只放进离线资料包。
+
 ## 项目分布图
 
 公司首页采用[天地图·北京标准地图服务](https://beijing.tianditu.gov.cn/bzdt/)提供的[中国地图原图](https://beijing.tianditu.gov.cn/bzdt/img/homeimg/china.jpg)。自然资源部监制，底图审图号 GS（2016）2923 号。原图为 800 × 604 像素，完整保存在 `site/company/assets/china-gs2016-2923.jpg`，保留原有图例、南海诸岛附图和署名。联网版从本站加载，离线版内嵌同一份原图。`site/tools/company.py` 的 `MAP_DIGEST` 用于检查原图是否发生变化。

@@ -13,8 +13,8 @@ const profiles = {
   '--home': ['/', 145000],
   '--en': ['/en/', 145000],
   // Three country cards and the United States section are part of the page. Their photos are cropped to size.
-  '--research': ['/research.html', 256000],
-  '--en-research': ['/en/research.html', 256000],
+  '--research': ['/research.html', 320000],
+  '--en-research': ['/en/research.html', 262144],
   '--products': ['/products/', 225000],
   '--en-products': ['/en/products/', 225000],
   '--about': ['/about/', 270000],
@@ -41,6 +41,7 @@ const types = {
   '.css': 'text/css',
   '.js': 'text/javascript',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.avif': 'image/avif',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',

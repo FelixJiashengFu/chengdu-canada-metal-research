@@ -16,6 +16,7 @@ const types = {
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.avif': 'image/avif'
 };
 const issues = [];
@@ -314,6 +315,51 @@ async function america(browser, address, local) {
   await p.context().close();
 }
 
+// Every Chinese character on screen comes from the site's own Kaiti, so a phone without one shows it too.
+async function typeface(browser) {
+  if (engine === 'webkit' || engine === 'firefox') return;
+  const p = await open(browser, origin + '/research.html');
+  const fetched = () =>
+    p.evaluate(() =>
+      performance.getEntriesByType('resource').flatMap(r => r.name.match(/kai-\w+/) || []).sort().join()
+    );
+  assert.equal(await fetched(), 'kai-core,kai-home');
+  await p.keyboard.press('Shift');
+  await p.waitForFunction(() => performance.getEntriesByType('resource').some(r => r.name.includes('kai-research')));
+  assert.equal(await fetched(), 'kai-core,kai-home,kai-research');
+  const dev = await p.context().newCDPSession(p);
+  await dev.send('DOM.enable');
+  await dev.send('CSS.enable');
+  let seen = 0;
+  for (const view of await p.evaluate(() => portalViews.views.map(v => v.id))) {
+    await p.evaluate(id => portalViews.open(document.querySelector('#' + id + ' section').id), view);
+    await still(p);
+    // Fonts still wanted by this view only start loading once it is laid out.
+    await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await p.evaluate(() => document.fonts.ready);
+    const wanted = await p.evaluate(() => {
+      const count = n => (n.textContent.match(/[\u2e80-\u2fff\u3001-\u9fff\uff00-\uffef]/g) || []).length;
+      const leaves = [...document.body.querySelectorAll(':not(option, script, style, title, noscript)')].filter(
+        n => !n.children.length && count(n) && n.checkVisibility()
+      );
+      document.querySelectorAll('[data-leaf]').forEach(n => n.removeAttribute('data-leaf'));
+      leaves.forEach(n => n.setAttribute('data-leaf', ''));
+      return leaves.map(n => [n.textContent.trim().slice(0, 40), count(n)]);
+    });
+    const { root } = await dev.send('DOM.getDocument');
+    const { nodeIds } = await dev.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-leaf]' });
+    assert.equal(nodeIds.length, wanted.length);
+    const used = await Promise.all(nodeIds.map(nodeId => dev.send('CSS.getPlatformFontsForNode', { nodeId })));
+    used.forEach(({ fonts }, i) => {
+      const own = fonts.filter(f => f.isCustomFont).reduce((sum, f) => sum + f.glyphCount, 0);
+      if (own < wanted[i][1]) issues.push(['not in Kaiti', view, ...wanted[i], fonts]);
+    });
+    seen += used.length;
+  }
+  assert(seen > 1000, 'Too few texts checked: ' + seen);
+  await p.context().close();
+}
+
 async function layout(browser, width) {
   for (const address of [origin + '/research.html', origin + '/en/research.html']) {
     const p = await open(browser, address, { width });
@@ -341,6 +387,7 @@ async function layout(browser, width) {
       sliding(browser).then(() => console.log('PASS sliding, history, keys')),
       addresses(browser).then(() => console.log('PASS addresses, no script')),
       languages(browser).then(() => console.log('PASS place kept across languages')),
+      typeface(browser).then(() => console.log('PASS Kaiti')),
       touch(browser).then(() => console.log('PASS touch and phone menu')),
       america(browser, origin + '/research.html', false).then(() => console.log('PASS United States, public'))
     ]);

@@ -9,7 +9,7 @@ const {createServer}=require('node:http');
 const [publicPath,privatePath,channel='chrome']=process.argv.slice(2);
 const errors=[];
 const viewports=[320,390,768,1024,1440];
-const mime={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.pdf':'application/pdf','.csv':'text/csv'};
+const mime={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.jpg':'image/jpeg','.pdf':'application/pdf','.csv':'text/csv'};
 const prefix='/chengdu-canada-metal-research/';
 async function serve(folder){
   const base=resolve(folder);

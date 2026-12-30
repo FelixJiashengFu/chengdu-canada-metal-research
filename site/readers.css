@@ -4,9 +4,11 @@
   --rust:#c92b32;--clay:#8a4a12;--cloth:#edf1f4;--ecru:#fff;--sheet:#edf1f4;--sky:#edf1f4;
   --paper:#fff;--lite:#edf1f4;--muted:#52647a;--dim:#52647a;--faint:#52647a;--line:#102a4629;
   --ease:cubic-bezier(.2,.7,.2,1);
-  --sans:"Helvetica Neue",Arial,"PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --latin:"Helvetica Neue",Arial;--kai:"Lisheng Kai","Kaiti SC",STKaiti,KaiTi,"PingFang SC","Microsoft YaHei",sans-serif;
+  --sans:var(--latin),var(--kai);
   --serif:var(--sans);--mono:var(--sans)
 }
+:root:lang(zh){--sans:"Lisheng Kai Marks",var(--latin),var(--kai)}
 main a,main button,summary,select,input{transition:color .2s,background-color .2s,border-color .2s}
 :focus-visible,.head-inner .tools .btn:focus-visible{outline:3px solid var(--ink)!important;outline-offset:3px}
 ::selection{background:#f0c3c1;color:#102a46}

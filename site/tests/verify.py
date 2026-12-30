@@ -12,7 +12,7 @@ from build import private_site,shared
 from tools.catalog import GUIDE,REPORT,SITE,csv_rows,read
 from tools.overview import public_site,validate_public
 from tools.company import CITED,PHOTOS
-from tools import america,domestic
+from tools import america,domestic,kaiti
 
 class Document(HTMLParser):
     def __init__(self,text):
@@ -135,7 +135,7 @@ def check_links(package,is_private):
                 assert anchor in docs[name].ids,(path,name,anchor,'unknown anchor')
     for path,css in [(k,v) for k,v in package.items() if k.endswith('.css')]:
         for ref in re.findall(r'url\(([^)]+)\)',css):
-            assert (Path(path).parent / ref.strip('"\'')).as_posix() in package,(path,ref)
+            assert (Path(path).parent / ref.strip('"\'').split('?')[0]).as_posix() in package,(path,ref)
     if is_private:
         assert len(docs['index.html'].downloads)==26
         objects=json.loads(package['assets/search-index.js'].split('=',1)[1].rstrip(';\n'))
@@ -194,9 +194,26 @@ def check_reference_copy(public):
     print('OK',len(company)+len(portal),'cited links, provincial product totals, no company names on the public page')
 
 
+def check_kaiti(public,members):
+    """Every Chinese character has its place in one of the font files, and in one only."""
+    listed=kaiti.characters()
+    held=''.join(''.join(set(part)-set(kaiti.MARKS)) for part in listed.values())
+    assert len(held)==len(set(held)) and set(kaiti.MARKS)<=set(listed['home'])
+    for site,names in [(public,kaiti.ONLINE),(members,kaiti.OFFLINE)]:
+        for name,body in site.items():
+            # The company pages keep their own type.
+            if name.endswith(('.html','.js')) and not name.startswith('company/'):
+                new=kaiti.missing(body if isinstance(body,str) else body.decode('utf-8'),names)
+                assert not new,('Run tools/make_kaiti.py for',name,''.join(sorted(new)))
+        for name in names:
+            assert site[kaiti.path(name)]
+    assert len(public[kaiti.path('home')])<70000
+
+
 def main():
     public=public_site(shared())
     members=private_site()
+    check_kaiti(public,members)
     check_links(public,False)
     check_links(members,True)
     check_aggregates(public)

@@ -2,6 +2,7 @@
 from html import escape
 import json
 from urllib.parse import urlencode
+from . import kaiti
 from .catalog import SITE, REPORT, read
 from .compact import stylesheet
 from .markets import official_data, PROVINCES, LINKS
@@ -210,7 +211,7 @@ def brief(en=False, edition='production'):
     sheet('checks',t('核查与来源','Checks and sources'),t('把进口统计和准入判断分开','Before quoting a shipment'),
           t('以拟进口的具体产品、来源与日期为准。审核时须同时查阅最新商品定义、排除项和适用裁定。','Review the specific product, origin and shipment date. Always consult current definitions, exclusions and applicable orders.'),checks,
           anchor(t('回到六省市场对比','Back to the market explorer'),home+'#market'))
-    style=read(SITE/'markets/brief.css')
+    style=kaiti.css(('core',) if en else kaiti.BRIEF, '/assets/' if live else 'assets/')+read(SITE/'markets/brief.css')
     brand=read(SITE/'brand.svg').replace('<svg ', '<svg aria-hidden="true" ',1)
     if live:
         style=stylesheet(style)
@@ -232,7 +233,7 @@ def brief(en=False, edition='production'):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>{title} · 2026.12</title>
   <meta name="description" content="{subtitle}">
   {seo}
