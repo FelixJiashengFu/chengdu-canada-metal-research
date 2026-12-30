@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -57,6 +58,16 @@ class PhoneTest {
         return see(what, 2)
     }
     private fun find(text: String) = find(By.text(text))
+    /**
+     * The app explains a permission just before Android asks for it. Android's window then hides the app from the test, though not from a person.
+     * So this looks at once, without the usual wait for a quiet screen.
+     */
+    private fun seeExplanation(title: String) {
+        val settings = Configurator.getInstance()
+        val usual = settings.getWaitForIdleTimeout()
+        settings.setWaitForIdleTimeout(0)
+        try { seePart(title) } finally { settings.setWaitForIdleTimeout(usual) }
+    }
     /** The system ignores a tap while its permission window is still opening. */
     private fun allow(button: String) {
         val wanted = By.res(Pattern.compile(".*$button"))
@@ -131,7 +142,7 @@ class PhoneTest {
         tap("请选择所在的门店或工地"); tap("示例门店")
         tap("上班打卡")
         see("同意用位置核对打卡？"); shot("11-location-consent"); tap("同意")
-        seePart("位置权限使用说明"); shot("12-permission")
+        seeExplanation("位置权限使用说明"); shot("12-permission")
         allow("permission_allow_foreground_only_button")
         seePart("超出所选地点的打卡范围", 40); shot("13-out-of-range")
         tool("here"); Thread.sleep(3000)
@@ -149,7 +160,7 @@ class PhoneTest {
         start()
         tap("我的"); see("提醒"); shot("17-me")
         tap("询价与跟进")
-        seePart("通知权限使用说明"); shot("18-notice-permission"); allow("permission_allow_button")
+        seeExplanation("通知权限使用说明"); shot("18-notice-permission"); allow("permission_allow_button")
         phone.openNotification()
         seePart("有新的询价", 60); shot("19-notification"); unfoldNotices(); shot("19-notification-open"); seePart("有新的询价").click()
         seePart("询价收件箱", 40)
